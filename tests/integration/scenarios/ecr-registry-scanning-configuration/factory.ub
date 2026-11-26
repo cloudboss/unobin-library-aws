@@ -1,0 +1,45 @@
+factory: {
+  imports:         { ecr: 'github.com/cloudboss/unobin-library-aws//service/ecr' }
+  library-configs: { ecr: input.aws-config }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    scan-type: { type: string, default: 'ENHANCED' }
+    rules: {
+      type: list(
+        object(
+          {
+            scan-frequency: string
+            repository-filters: list(
+              object(
+                {
+                  filter:      string
+                  filter-type: string
+                },
+              ),
+            )
+          },
+        ),
+      )
+      default: [
+        {
+          scan-frequency:     'CONTINUOUS_SCAN'
+          repository-filters: [{ filter: 'unobin-*', filter-type: 'WILDCARD' }]
+        },
+      ]
+    }
+  }
+  resources: {
+    scanning: ecr.registry-scanning-configuration {
+      scan-type: input.scan-type
+      rules:     input.rules
+    }
+  }
+  outputs: {
+    registry-id:   { value: resource.scanning.registry-id }
+    region:        { value: resource.scanning.region }
+    configuration: { value: resource.scanning.scanning-configuration }
+  }
+}

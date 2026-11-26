@@ -1,0 +1,19 @@
+factory: {
+  imports:         { ecr: 'github.com/cloudboss/unobin-library-aws//service/ecr' }
+  library-configs: { ecr: {} }
+  resources: {
+    scanning: ecr.registry-scanning-configuration {
+      rules: [
+        {
+          scan-frequency:     'CONTINUOUS_SCAN'
+          repository-filters: [{ filter: 'app/*', filter-type: 'WILDCARD' }]
+        },
+      ]
+    }
+  }
+  outputs: {
+    account: { value: resource.scanning.registry-id }
+    region:  { value: resource.scanning.region }
+    config:  { value: resource.scanning.scanning-configuration }
+  }
+}

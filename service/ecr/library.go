@@ -38,6 +38,9 @@ func Library() *runtime.Library {
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
 			"repository": makeResource[svc.RepositoryResource, *svc.RepositoryResourceOutput](),
+			"registry-scanning-configuration": makeResource[
+				svc.RegistryScanningConfigurationResource, *svc.RegistryScanningConfigurationResourceOutput,
+			](),
 			"replication-configuration": makeResource[
 				svc.ReplicationConfigurationResource, *svc.ReplicationConfigurationResourceOutput,
 			](),

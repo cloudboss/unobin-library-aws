@@ -1,0 +1,7 @@
+stack: {
+  factory: { inputs: { scan-type: 'BASIC', rules: [] } }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}
