@@ -1,0 +1,25 @@
+factory: {
+  imports:         { ecr: 'github.com/cloudboss/unobin-library-aws//service/ecr' }
+  library-configs: { ecr: { endpoint-url: input.endpoint, region: input.region, max-attempts: 1 } }
+  inputs: {
+    endpoint:   { type: string }
+    region:     { type: string }
+    prefix:     { type: optional(string) }
+    url:        { type: optional(string) }
+    upstream:   { type: optional(string) }
+    credential: { type: optional(string) }
+    role:       { type: optional(string) }
+    trigger:    { type: string }
+  }
+
+  resources: {
+    cache: ecr.pull-through-cache-rule {
+      ecr-repository-prefix:      input.prefix
+      upstream-registry-url:      input.url
+      upstream-repository-prefix: input.upstream
+      credential-arn:             input.credential
+      custom-role-arn:            input.role
+    }
+  }
+  outputs: { prefix: { value: resource.cache.ecr-repository-prefix } }
+}

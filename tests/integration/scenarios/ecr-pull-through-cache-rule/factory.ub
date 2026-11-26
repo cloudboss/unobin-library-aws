@@ -1,0 +1,36 @@
+factory: {
+  imports: {
+    ecr: 'github.com/cloudboss/unobin-library-aws//service/ecr'
+    iam: 'github.com/cloudboss/unobin-library-aws//service/iam'
+  }
+  library-configs: { ecr: input.aws-config, iam: input.aws-config }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    authenticate: { type: boolean, default: false }
+  }
+  resources: {
+    role: iam.role {
+      role-name: 'unobin-it-pull-cache'
+      assume-role-policy-document: '''\-
+        {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":
+        {"Service":"pullthroughcache.ecr.amazonaws.com"},"Action":"sts:AssumeRole"}]}
+        '''
+    }
+    cache: ecr.pull-through-cache-rule {
+      ecr-repository-prefix: 'unobin-it-cache'
+      upstream-registry-url: 'public.ecr.aws'
+      custom-role-arn:       if input.authenticate then resource.role.arn else null
+    }
+  }
+  outputs: {
+    prefix:      { value: resource.cache.ecr-repository-prefix }
+    registry-id: { value: resource.cache.registry-id }
+    region:      { value: resource.cache.region }
+    upstream:    { value: resource.cache.upstream-repository-prefix }
+    credential:  { value: resource.cache.credential-arn }
+    role:        { value: resource.cache.custom-role-arn }
+  }
+}

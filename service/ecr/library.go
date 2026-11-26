@@ -37,6 +37,9 @@ func Library() *runtime.Library {
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
+			"pull-through-cache-rule": makeResource[
+				svc.PullThroughCacheRuleResource, *svc.PullThroughCacheRuleResourceOutput,
+			](),
 			"repository": makeResource[svc.RepositoryResource, *svc.RepositoryResourceOutput](),
 			"registry-scanning-configuration": makeResource[
 				svc.RegistryScanningConfigurationResource, *svc.RegistryScanningConfigurationResourceOutput,

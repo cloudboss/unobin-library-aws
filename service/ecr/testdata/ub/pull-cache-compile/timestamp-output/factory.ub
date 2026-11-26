@@ -1,0 +1,11 @@
+factory: {
+  imports:         { ecr: 'github.com/cloudboss/unobin-library-aws//service/ecr' }
+  library-configs: { ecr: {} }
+  resources: {
+    cache: ecr.pull-through-cache-rule {
+      ecr-repository-prefix: 'cache'
+      upstream-registry-url: 'url'
+    }
+  }
+  outputs: { created-at: { value: resource.cache.created-at } }
+}

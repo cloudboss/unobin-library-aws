@@ -1,0 +1,17 @@
+stack: {
+  factory: {
+    inputs: {
+      endpoint:   'ENDPOINT'
+      region:     'us-east-1'
+      prefix:     'cache'
+      url:        'public.ecr.aws'
+      credential: 'arn:aws::::credential'
+      role:       'arn:aws::::role'
+      trigger:    'initial'
+    }
+  }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}

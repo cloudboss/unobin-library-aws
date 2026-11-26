@@ -1,0 +1,1 @@
+{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.resolve","severity":"error","message":"unknown field \"created-at\" on ecr.pull-through-cache-rule","path":"timestamp-output/factory.ub","span":{"start":{"line":10,"column":35,"offset":297}}}],"files":[]}

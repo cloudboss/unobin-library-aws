@@ -1,0 +1,1 @@
+{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.resolve","severity":"error","message":"unknown field \"upstream-registry\" on ecr.pull-through-cache-rule","path":"enum-output/factory.ub","span":{"start":{"line":10,"column":42,"offset":304}}}],"files":[]}
