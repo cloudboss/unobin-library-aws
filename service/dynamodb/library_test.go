@@ -57,7 +57,6 @@ func TestLibraryRegistersDynamoDBLocalKinds(t *testing.T) {
 	require.Equal(t, []string{
 		"table",
 	}, sortedKeys(lib.Resources))
-	require.Empty(t, sortedKeys(lib.DataSources))
 
 	resourceOutputs := map[string]reflect.Type{
 		"table": reflect.TypeFor[*svc.TableResourceOutput](),
@@ -93,5 +92,4 @@ func TestReadDynamoDBServiceSchema(t *testing.T) {
 	require.Equal(t, []string{
 		"table",
 	}, sortedKeys(schema.Resources))
-	require.Empty(t, sortedKeys(schema.DataSources))
 }

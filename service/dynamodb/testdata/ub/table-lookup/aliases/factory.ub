@@ -1,0 +1,18 @@
+factory: {
+  imports:         { dynamodb: 'github.com/cloudboss/unobin-library-aws//service/dynamodb' }
+  library-configs: { dynamodb: { region: 'us-gov-west-1' } }
+  data-sources: {
+    lookup: dynamodb.table {
+      name:   'table'
+      tags:   {}
+      region: 'x'
+    }
+  }
+  outputs: {
+    arn:       { value: data-source.lookup.arn }
+    attribute: { value: data-source.lookup.attribute }
+    capacity:  { value: data-source.lookup.read-capacity }
+    stream:    { value: data-source.lookup.stream-arn }
+    actual:    { value: data-source.lookup.table-name-actual }
+  }
+}

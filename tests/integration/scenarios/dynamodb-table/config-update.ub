@@ -1,0 +1,7 @@
+stack: {
+  factory: { inputs: { marker: 'updated', stream-view: 'NEW_AND_OLD_IMAGES' } }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}

@@ -15,12 +15,14 @@ type awsCfg = awscfg.Configuration
 
 // newClient returns the AWS SDK Go v2 client for DynamoDB, configured from cfg.
 // It builds an aws.Config via awscfg.Load.
-func newClient(ctx context.Context, cfg *awsCfg) (*dynamodb.Client, error) {
+func newClient(
+	ctx context.Context, cfg *awsCfg, options ...func(*dynamodb.Options),
+) (*dynamodb.Client, error) {
 	awsCfg, err := awscfg.Load(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
-	return dynamodb.NewFromConfig(awsCfg), nil
+	return dynamodb.NewFromConfig(awsCfg, options...), nil
 }
 
 // isNotFound reports whether err is DynamoDB's ResourceNotFoundException, the

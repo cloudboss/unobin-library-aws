@@ -23,6 +23,15 @@ type actionPtr[T, Out any] interface {
 	runtime.TypedAction[Out, *awscfg.Configuration]
 }
 
+type dataSourcePtr[T, Out any] interface {
+	*T
+	runtime.TypedDataSource[Out, *awscfg.Configuration]
+}
+
+func makeDataSource[T, Out any, PT dataSourcePtr[T, Out]]() runtime.DataSourceRegistration {
+	return runtime.MakeDataSource[T, Out, *awscfg.Configuration, PT]()
+}
+
 func makeAction[T, Out any, PT actionPtr[T, Out]]() runtime.ActionRegistration {
 	return runtime.MakeAction[T, Out, *awscfg.Configuration, PT]()
 }
@@ -41,6 +50,9 @@ func Library() *runtime.Library {
 		},
 		Actions: map[string]runtime.ActionRegistration{
 			"create-backup": makeAction[svc.CreateBackupAction, *svc.CreateBackupActionOutput](),
+		},
+		DataSources: map[string]runtime.DataSourceRegistration{
+			"table": makeDataSource[svc.TableDataSource, *svc.TableDataSourceOutput](),
 		},
 	}
 }
