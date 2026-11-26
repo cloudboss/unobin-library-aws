@@ -40,5 +40,9 @@ func Library() *runtime.Library {
 				svc.ListenerCertificateResource,
 				*svc.ListenerCertificateResourceOutput](),
 		},
+		DataSources: map[string]runtime.DataSourceRegistration{
+			"load-balancer": runtime.MakeDataSource[
+				svc.LoadBalancerDataSource, *svc.LoadBalancerDataSourceOutput, *awscfg.Configuration](),
+		},
 	}
 }

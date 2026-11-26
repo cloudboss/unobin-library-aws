@@ -62,7 +62,6 @@ func TestLibraryRegistersELBv2LocalKinds(t *testing.T) {
 		"target-group",
 		"target-group-attachment",
 	}, sortedKeys(lib.Resources))
-	require.Empty(t, sortedKeys(lib.DataSources))
 	require.Empty(t, sortedKeys(lib.Actions))
 
 	resourceOutputs := map[string]reflect.Type{
@@ -109,6 +108,5 @@ func TestReadELBv2ServiceSchema(t *testing.T) {
 		"target-group",
 		"target-group-attachment",
 	}, sortedKeys(schema.Resources))
-	require.Empty(t, sortedKeys(schema.DataSources))
 	require.Empty(t, sortedKeys(schema.Actions))
 }

@@ -10,13 +10,20 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"slices"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/ec2"
+	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2"
 	elbv2types "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2/types"
 )
@@ -27,7 +34,6 @@ const (
 	targetIP         = "10.20.1.50"
 	targetPort       = int32(8080)
 	idleTimeoutKey   = "idle_timeout.timeout_seconds"
-	idleTimeoutValue = "120"
 	rulePriority     = "100"
 )
 
@@ -48,15 +54,22 @@ func run() error {
 
 	switch phase {
 	case "applied":
-		return verifyApplied(ctx, client)
+		return verifyApplied(ctx, client, "120", "initial")
+	case "updated":
+		return verifyApplied(ctx, client, "180", "updated")
 	case "destroyed":
-		return verifyDestroyed(ctx, client)
+		if err := verifyDestroyed(ctx, client); err != nil {
+			return err
+		}
+		return verifyNetworkDestroyed(ctx, ec2.NewFromConfig(cfg))
 	default:
-		return fmt.Errorf("VERIFY_PHASE must be applied or destroyed, got %q", phase)
+		return fmt.Errorf("VERIFY_PHASE must be applied, updated or destroyed, got %q", phase)
 	}
 }
 
-func verifyApplied(ctx context.Context, client *elasticloadbalancingv2.Client) error {
+func verifyApplied(
+	ctx context.Context, client *elasticloadbalancingv2.Client, timeout, stage string,
+) error {
 	lb, err := findLoadBalancer(ctx, client)
 	if err != nil {
 		return err
@@ -68,7 +81,10 @@ func verifyApplied(ctx context.Context, client *elasticloadbalancingv2.Client) e
 		return fmt.Errorf("load balancer %s is not active", loadBalancerName)
 	}
 	lbArn := aws.ToString(lb.LoadBalancerArn)
-	if err := checkIdleTimeout(ctx, client, lbArn); err != nil {
+	if err := checkIdleTimeout(ctx, client, lbArn, timeout); err != nil {
+		return err
+	}
+	if err := verifyLookup(ctx, client, lb, timeout, stage); err != nil {
 		return err
 	}
 
@@ -125,7 +141,7 @@ func verifyDestroyed(ctx context.Context, client *elasticloadbalancingv2.Client)
 // checkIdleTimeout confirms the load balancer has the idle-timeout attribute
 // the scenario set, proving the follow-on attribute reconcile ran.
 func checkIdleTimeout(
-	ctx context.Context, client *elasticloadbalancingv2.Client, lbArn string,
+	ctx context.Context, client *elasticloadbalancingv2.Client, lbArn, idleTimeoutValue string,
 ) error {
 	resp, err := client.DescribeLoadBalancerAttributes(ctx,
 		&elasticloadbalancingv2.DescribeLoadBalancerAttributesInput{
@@ -144,6 +160,105 @@ func checkIdleTimeout(
 		}
 	}
 	return fmt.Errorf("load balancer %s has no %s attribute", loadBalancerName, idleTimeoutKey)
+}
+
+type lookupOutput struct {
+	Arn            string            `json:"arn"`
+	NameArn        string            `json:"name-arn"`
+	TagsArn        string            `json:"tags-arn"`
+	Name           string            `json:"name"`
+	DNS            string            `json:"dns"`
+	Vpc            string            `json:"vpc"`
+	IdleTimeout    int               `json:"idle-timeout"`
+	Tags           map[string]string `json:"tags"`
+	Subnets        []string          `json:"subnets"`
+	SecurityGroups []string          `json:"security-groups"`
+	Internal       bool              `json:"internal"`
+	Type           string            `json:"type"`
+}
+
+func verifyLookup(
+	ctx context.Context, client *elasticloadbalancingv2.Client,
+	lb *elbv2types.LoadBalancer, timeout, stage string,
+) error {
+	arn := aws.ToString(lb.LoadBalancerArn)
+	remote, err := client.DescribeTags(ctx,
+		&elasticloadbalancingv2.DescribeTagsInput{ResourceArns: []string{arn}})
+	if err != nil {
+		return err
+	}
+	tags := map[string]string{}
+	for _, description := range remote.TagDescriptions {
+		for _, tag := range description.Tags {
+			tags[aws.ToString(tag.Key)] = aws.ToString(tag.Value)
+		}
+	}
+	if !reflect.DeepEqual(tags, map[string]string{"unobin": "alb-it", "stage": stage}) {
+		return fmt.Errorf("remote tags differ: %#v", tags)
+	}
+	directory, stack := os.Getenv("VERIFY_BUILD_DIR"), "config.ub"
+	if stage == "updated" {
+		stack = "update/config.ub"
+	}
+	command := exec.CommandContext(ctx, filepath.Join(directory, "elbv2-alb"),
+		"output", "lookup", "-c", stack, "--format", "json")
+	command.Dir = directory
+	body, err := command.Output()
+	if err != nil {
+		return err
+	}
+	var result struct {
+		Value lookupOutput `json:"value"`
+	}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return err
+	}
+	subnets := []string{}
+	for _, zone := range lb.AvailabilityZones {
+		subnets = append(subnets, aws.ToString(zone.SubnetId))
+	}
+	slices.Sort(subnets)
+	groups := slices.Clone(lb.SecurityGroups)
+	slices.Sort(groups)
+	seconds := 120
+	if timeout == "180" {
+		seconds = 180
+	}
+	want := lookupOutput{
+		Arn: arn, NameArn: arn, TagsArn: arn, Name: loadBalancerName,
+		DNS: aws.ToString(lb.DNSName), Vpc: aws.ToString(lb.VpcId), IdleTimeout: seconds,
+		Tags: tags, Subnets: subnets, SecurityGroups: groups, Internal: true, Type: "application",
+	}
+	if !reflect.DeepEqual(want, result.Value) {
+		return fmt.Errorf("lookup = %#v; want %#v", result.Value, want)
+	}
+	return os.WriteFile(filepath.Join(directory, "managed-vpc-id"), []byte(want.Vpc), 0o600)
+}
+
+func verifyNetworkDestroyed(ctx context.Context, client *ec2.Client) error {
+	id, err := os.ReadFile(filepath.Join(os.Getenv("VERIFY_BUILD_DIR"), "managed-vpc-id"))
+	if err != nil {
+		return err
+	}
+	filters := []ec2types.Filter{{Name: aws.String("vpc-id"), Values: []string{string(id)}}}
+	vpcs, err := client.DescribeVpcs(ctx, &ec2.DescribeVpcsInput{Filters: filters})
+	if err != nil {
+		return err
+	}
+	subnets, err := client.DescribeSubnets(ctx, &ec2.DescribeSubnetsInput{Filters: filters})
+	if err != nil {
+		return err
+	}
+	groups, err := client.DescribeSecurityGroups(ctx,
+		&ec2.DescribeSecurityGroupsInput{Filters: filters})
+	if err != nil {
+		return err
+	}
+	if len(vpcs.Vpcs)+len(subnets.Subnets)+len(groups.SecurityGroups) != 0 {
+		return fmt.Errorf("managed network remains: VPCs %#v, subnets %#v, groups %#v",
+			vpcs.Vpcs, subnets.Subnets, groups.SecurityGroups)
+	}
+	return nil
 }
 
 // checkTarget confirms the target-group attachment registered the scenario IP

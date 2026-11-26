@@ -20,6 +20,7 @@ factory: {
   }
 
   inputs: {
+    stage: { type: string, default: 'initial' }
     aws-config: {
       type:    library-config('github.com/cloudboss/unobin-library-aws//config')
       default: {}
@@ -44,6 +45,19 @@ factory: {
   data-sources: {
     ec2-availability-zones-available: aws-ec2.availability-zones {
       state: 'available'
+    }
+    by-arn: aws-elbv2.load-balancer {
+      @depends-on: [resource.elbv2-load-balancer-it]
+      arn:         resource.elbv2-load-balancer-it.arn
+      name:        'ignored-by-arn'
+    }
+    by-name: aws-elbv2.load-balancer {
+      @depends-on: [resource.elbv2-load-balancer-it]
+      name:        'unobin-it-alb'
+    }
+    by-tags: aws-elbv2.load-balancer {
+      @depends-on: [resource.elbv2-load-balancer-it]
+      tags:        { unobin: 'alb-it', stage: input.stage }
     }
   }
 
@@ -103,7 +117,7 @@ factory: {
       idle-timeout:               input.idle-timeout
       enable-deletion-protection: false
       enable-http2:               true
-      tags:                       { unobin: 'alb-it' }
+      tags:                       { unobin: 'alb-it', stage: input.stage }
     }
     elbv2-listener-it: aws-elbv2.listener {
       load-balancer-arn: resource.elbv2-load-balancer-it.arn
@@ -122,6 +136,22 @@ factory: {
   }
 
   outputs: {
+    lookup: {
+      value: {
+        arn:             data-source.by-arn.load-balancer-arn
+        name-arn:        data-source.by-name.load-balancer-arn
+        tags-arn:        data-source.by-tags.load-balancer-arn
+        name:            data-source.by-tags.load-balancer-name
+        dns:             data-source.by-tags.dns-name
+        vpc:             data-source.by-tags.vpc-id
+        idle-timeout:    data-source.by-tags.idle-timeout
+        tags:            data-source.by-tags.tags
+        subnets:         data-source.by-tags.subnets
+        security-groups: data-source.by-tags.security-groups
+        internal:        data-source.by-tags.internal
+        type:            data-source.by-tags.type
+      }
+    }
     load-balancer-arn: { value: resource.elbv2-load-balancer-it.arn }
     dns-name:          { value: resource.elbv2-load-balancer-it.dns-name }
     target-group-arn:  { value: resource.elbv2-target-group-it.arn }
