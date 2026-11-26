@@ -1,0 +1,19 @@
+factory: {
+  imports:         { api: 'github.com/cloudboss/unobin-library-aws//service/apigatewayv2' }
+  library-configs: { api: {} }
+  resources: {
+    subject: api.vpc-link {
+      security-group-ids: ['sg-b', 'sg-a', 'sg-b', '']
+      subnet-ids:         ['subnet-b', 'subnet-a']
+      tags:               { empty: '' }
+    }
+  }
+  outputs: {
+    id:      { value: resource.subject.vpc-link-id }
+    arn:     { value: resource.subject.arn }
+    name:    { value: resource.subject.name }
+    groups:  { value: resource.subject.security-group-ids }
+    subnets: { value: resource.subject.subnet-ids }
+    tags:    { value: resource.subject.tags }
+  }
+}

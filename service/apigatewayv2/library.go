@@ -28,6 +28,7 @@ func Library() *runtime.Library {
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
+			"vpc-link":    makeResource[svc.VpcLinkResource, *svc.VpcLinkResourceOutput](),
 			"api":         makeResource[svc.ApiResource, *svc.ApiResourceOutput](),
 			"integration": makeResource[svc.IntegrationResource, *svc.IntegrationResourceOutput](),
 			"authorizer":  makeResource[svc.AuthorizerResource, *svc.AuthorizerResourceOutput](),

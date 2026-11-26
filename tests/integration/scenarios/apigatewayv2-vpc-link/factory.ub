@@ -1,0 +1,54 @@
+factory: {
+  imports: {
+    api: 'github.com/cloudboss/unobin-library-aws//service/apigatewayv2'
+    ec2: 'github.com/cloudboss/unobin-library-aws//service/ec2'
+  }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    updated: { type: boolean, default: false }
+  }
+  library-configs: { api: input.aws-config, ec2: input.aws-config }
+  resources: {
+    vpc: ec2.vpc {
+      cidr-block: '10.93.0.0/16'
+    }
+    first: ec2.subnet {
+      vpc-id:     resource.vpc.vpc-id
+      cidr-block: '10.93.1.0/24'
+    }
+    second: ec2.subnet {
+      vpc-id:     resource.vpc.vpc-id
+      cidr-block: '10.93.2.0/24'
+    }
+    group: ec2.security-group {
+      vpc-id:      resource.vpc.vpc-id
+      name:        'unobin-vpc-link-it'
+      description: 'Managed VPC link integration prerequisite'
+    }
+    mutable: api.vpc-link {
+      name: if input.updated then 'unobin-vpc-link-updated-it' else 'unobin-vpc-link-it'
+      security-group-ids: [resource.group.id]
+      subnet-ids:         [resource.first.id]
+      tags: if input.updated
+        then { empty: '', pass: 'updated' }
+        else { remove: 'old', pass: 'initial' }
+    }
+    replacement: api.vpc-link {
+      name:               'unobin-vpc-link-replacement-it'
+      security-group-ids: [resource.group.id]
+      subnet-ids:         [if input.updated then resource.second.id else resource.first.id]
+    }
+  }
+  outputs: {
+    mutable-id:     { value: resource.mutable.vpc-link-id }
+    mutable-arn:    { value: resource.mutable.arn }
+    replacement-id: { value: resource.replacement.vpc-link-id }
+    group-id:       { value: resource.group.id }
+    vpc-id:         { value: resource.vpc.vpc-id }
+    first-id:       { value: resource.first.id }
+    second-id:      { value: resource.second.id }
+  }
+}
