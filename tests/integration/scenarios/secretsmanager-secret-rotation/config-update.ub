@@ -1,0 +1,7 @@
+stack: {
+  factory: { inputs: { schedule: 'cron(0 4 * * ? *)' } }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}

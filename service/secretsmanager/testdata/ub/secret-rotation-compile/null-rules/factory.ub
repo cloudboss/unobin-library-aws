@@ -1,0 +1,10 @@
+factory: {
+  imports:         { sm: 'github.com/cloudboss/unobin-library-aws//service/secretsmanager' }
+  library-configs: { sm: {} }
+  resources: {
+    rotation: sm.secret-rotation {
+      secret-id:      'alias'
+      rotation-rules: null
+    }
+  }
+}

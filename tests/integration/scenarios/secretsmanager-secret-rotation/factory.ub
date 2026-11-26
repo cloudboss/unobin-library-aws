@@ -1,0 +1,67 @@
+factory: {
+  imports: {
+    sm:     'github.com/cloudboss/unobin-library-aws//service/secretsmanager'
+    iam:    'github.com/cloudboss/unobin-library-aws//service/iam'
+    lambda: 'github.com/cloudboss/unobin-library-aws//service/lambda'
+  }
+  assets:          { code: './_output/function.zip' }
+  library-configs: { sm: input.aws-config, iam: input.aws-config, lambda: input.aws-config }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    managed:   { type: map(boolean), default: { rotation: true } }
+    immediate: { type: boolean, default: false }
+    schedule:  { type: string, default: 'cron(0 2 * * ? *)' }
+  }
+  resources: {
+    secret: sm.secret {
+      name:                    'unobin-it-secret-rotation'
+      secret-string:           'initial-rotation-value'
+      recovery-window-in-days: 0
+    }
+    role: iam.role {
+      role-name: 'unobin-it-secret-rotation-role'
+      assume-role-policy-document: '''\-
+        {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":
+        {"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}
+        '''
+    }
+    policy: iam.policy {
+      policy-name: 'unobin-it-secret-rotation-policy'
+      policy-document: $'''\-
+        {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["secretsmanager:
+        DescribeSecret","secretsmanager:GetSecretValue"],"Resource":"{{ resource.secret.arn }}"}]}
+        '''
+    }
+    attachment: iam.role-policy-attachment {
+      role-name:  resource.role.role-name
+      policy-arn: resource.policy.arn
+    }
+    function: lambda.function {
+      function-name: 'unobin-it-secret-rotation'
+      role:          resource.role.arn
+      runtime:       'python3.12'
+      handler:       'index.handler'
+      code:          { zip-file-path: asset.code.path }
+      @depends-on:   [resource.attachment]
+    }
+    permission: lambda.permission {
+      function-name: resource.function.function-name
+      statement-id:  'unobin-it-secret-rotation'
+      action:        'lambda:InvokeFunction'
+      principal:     'secretsmanager.amazonaws.com'
+      source-arn:    resource.secret.arn
+    }
+    rotation: sm.secret-rotation {
+      @for-each:           input.managed
+      @depends-on:         [resource.permission]
+      secret-id:           resource.secret.arn
+      rotation-lambda-arn: resource.function.arn
+      rotate-immediately:  input.immediate
+      rotation-rules:      { schedule-expression: input.schedule, duration: '2h' }
+    }
+  }
+  outputs: { secret-arn: { value: resource.secret.arn } }
+}

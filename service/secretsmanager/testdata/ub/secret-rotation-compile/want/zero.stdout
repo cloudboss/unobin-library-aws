@@ -1,0 +1,1 @@
+{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.schema","severity":"error","message":"resource.rotation: constraints[3] (predicate): automatically-after-days must be 1-1000","path":"zero/factory.ub","span":{"start":{"line":5,"column":34,"offset":182}}}],"files":[]}

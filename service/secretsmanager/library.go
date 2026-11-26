@@ -37,6 +37,8 @@ func Library() *runtime.Library {
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
+			"secret-rotation": makeResource[
+				svc.SecretRotationResource, *svc.SecretRotationResourceOutput](),
 			"secret-policy":  makeResource[svc.SecretPolicyResource, *svc.SecretPolicyResourceOutput](),
 			"secret":         makeResource[svc.SecretResource, *svc.SecretResourceOutput](),
 			"secret-version": makeResource[svc.SecretVersionResource, *svc.SecretVersionResourceOutput](),

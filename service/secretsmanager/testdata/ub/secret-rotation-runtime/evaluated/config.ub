@@ -1,0 +1,16 @@
+stack: {
+  factory: {
+    inputs: {
+      endpoint:  'ENDPOINT'
+      id:        'arn:aws:secretsmanager:us-east-1:123456789012:secret:test'
+      rules:     { automatically-after-days: 1 }
+      lambda:    null
+      immediate: true
+      trigger:   'initial'
+    }
+  }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}
