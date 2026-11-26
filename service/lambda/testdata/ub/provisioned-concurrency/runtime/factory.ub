@@ -1,0 +1,21 @@
+factory: {
+  imports: { lambda: 'github.com/cloudboss/unobin-library-aws//service/lambda' }
+  inputs: {
+    endpoint:  { type: string }
+    region:    { type: string }
+    name:      { type: string }
+    qualifier: { type: string }
+    count:     { type: integer }
+    retain:    { type: boolean, default: false }
+  }
+  library-configs: { lambda: { endpoint-url: input.endpoint, region: input.region } }
+  resources: {
+    settings: lambda.provisioned-concurrency-config {
+      function-name:                     input.name
+      qualifier:                         input.qualifier
+      provisioned-concurrent-executions: input.count
+      skip-destroy:                      input.retain
+    }
+  }
+  outputs: { allocated: { value: resource.settings.allocated-provisioned-concurrent-executions } }
+}

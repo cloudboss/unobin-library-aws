@@ -1,0 +1,21 @@
+factory: {
+  imports:         { lambda: 'github.com/cloudboss/unobin-library-aws//service/lambda' }
+  library-configs: { lambda: {} }
+  resources: {
+    empty-name: lambda.provisioned-concurrency-config {
+      function-name:                     ''
+      qualifier:                         '1'
+      provisioned-concurrent-executions: 1
+    }
+    empty-qualifier: lambda.provisioned-concurrency-config {
+      function-name:                     'fn'
+      qualifier:                         ''
+      provisioned-concurrent-executions: 1
+    }
+    invalid-count: lambda.provisioned-concurrency-config {
+      function-name:                     'fn'
+      qualifier:                         '1'
+      provisioned-concurrent-executions: 0
+    }
+  }
+}
