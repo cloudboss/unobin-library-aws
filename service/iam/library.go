@@ -61,7 +61,8 @@ func Library() *runtime.Library {
 			"user-policy":  makeResource[svc.UserPolicyResource, *svc.UserPolicyResourceOutput](),
 		},
 		DataSources: map[string]runtime.DataSourceRegistration{
-			"role": makeDataSource[svc.RoleDataSource, *svc.RoleDataSourceOutput](),
+			"role":   makeDataSource[svc.RoleDataSource, *svc.RoleDataSourceOutput](),
+			"policy": makeDataSource[svc.PolicyDataSource, *svc.PolicyDataSourceOutput](),
 			"openid-connect-provider": makeDataSource[
 				svc.OpenIDConnectProviderDataSource, *svc.OpenIDConnectProviderDataSourceOutput](),
 		},

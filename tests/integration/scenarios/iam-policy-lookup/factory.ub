@@ -1,0 +1,47 @@
+factory: {
+  imports:         { iam: 'github.com/cloudboss/unobin-library-aws//service/iam' }
+  inputs:          { updated: { type: boolean, default: false } }
+  library-configs: { iam: {} }
+  resources: {
+    policy: iam.policy {
+      policy-name: 'unobin-it-policy-lookup'
+      path:        '/unobin-policy-lookup/'
+      description: 'Managed policy lookup integration'
+      policy-document: if input.updated
+        then '''\-
+          {"Version":"2012-10-17","Statement":[{"Effect":"Allow",
+          "Action":["s3:GetObject","s3:ListBucket"],"Resource":"*"}]}
+          '''
+        else '''\-
+          {"Version":"2012-10-17","Statement":[{"Effect":
+          "Allow","Action":["s3:GetObject"],"Resource":"*"}]}
+          '''
+      tags: { Scenario: 'iam-policy-lookup' }
+    }
+  }
+  data-sources: {
+    by-arn: iam.policy {
+      @depends-on: [resource.policy]
+      arn:         resource.policy.arn
+    }
+    by-name: iam.policy {
+      @depends-on: [resource.policy]
+      policy-name: 'unobin-it-policy-lookup'
+    }
+    by-path: iam.policy {
+      @depends-on: [resource.policy]
+      path-prefix: '/unobin-policy-lookup/'
+    }
+    by-name-path: iam.policy {
+      @depends-on: [resource.policy]
+      policy-name: 'unobin-it-policy-lookup'
+      path-prefix: '/unobin-policy-lookup/'
+    }
+  }
+  outputs: {
+    arn:      { value: data-source.by-arn.arn }
+    name:     { value: data-source.by-name.policy-name }
+    document: { value: data-source.by-path.document }
+    tags:     { value: data-source.by-name-path.tags }
+  }
+}

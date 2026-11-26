@@ -1,0 +1,1 @@
+{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.schema","severity":"error","message":"data-source.lookup: constraints[2] (predicate): path-prefix must be at most 512 characters","path":"long/factory.ub","span":{"start":{"line":5,"column":24,"offset":187}}}],"files":[]}
