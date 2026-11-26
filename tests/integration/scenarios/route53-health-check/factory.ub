@@ -1,0 +1,64 @@
+factory: {
+  imports: {
+    route53:    'github.com/cloudboss/unobin-library-aws//service/route53'
+    cloudwatch: 'github.com/cloudboss/unobin-library-aws//service/cloudwatch'
+  }
+  library-configs: { route53: input.aws-config, cloudwatch: input.aws-config }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    path:      { type: string, default: '/initial?a=1&b=two' }
+    disabled:  { type: boolean, default: false }
+    threshold: { type: integer, default: 1 }
+    status:    { type: string, default: 'Healthy' }
+    refresh:   { type: string, default: 'first' }
+    tags:      { type: map(string), default: { env: 'initial', remove: 'yes' } }
+  }
+  resources: {
+    child: route53.health-check {
+      type:              'HTTPS'
+      fqdn:              'example.org'
+      resource-path:     input.path
+      port:              443
+      request-interval:  30
+      failure-threshold: 3
+      disabled:          input.disabled
+      reference-name:    'unobin-it-hc-child'
+      tags:              input.tags
+    }
+    parent: route53.health-check {
+      type:                   'CALCULATED'
+      child-health-threshold: input.threshold
+      child-healthchecks:     [resource.child.health-check-id]
+      reference-name:         'unobin-it-hc-parent'
+      tags:                   input.tags
+    }
+    alarm: cloudwatch.metric-alarm {
+      alarm-name:          'unobin-it-hc-alarm'
+      comparison-operator: 'GreaterThanThreshold'
+      evaluation-periods:  1
+      metric-name:         'CPUUtilization'
+      namespace:           'AWS/EC2'
+      period:              60
+      statistic:           'Average'
+      threshold:           80
+      tags:                { env: 'health-check' }
+    }
+    metric: route53.health-check {
+      type:                            'CLOUDWATCH_METRIC'
+      cloudwatch-alarm-name:           resource.alarm.alarm-name
+      cloudwatch-alarm-region:         'us-east-1'
+      insufficient-data-health-status: input.status
+      triggers:                        { refresh: input.refresh }
+      reference-name:                  'unobin-it-hc-metric'
+      tags:                            input.tags
+    }
+  }
+  outputs: {
+    child:  { value: resource.child.health-check-id }
+    parent: { value: resource.parent.health-check-id }
+    metric: { value: resource.metric.health-check-id }
+  }
+}

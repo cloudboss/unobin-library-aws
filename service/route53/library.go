@@ -37,8 +37,9 @@ func Library() *runtime.Library {
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
-			"hosted-zone": makeResource[svc.HostedZoneResource, *svc.HostedZoneResourceOutput](),
-			"record-set":  makeResource[svc.RecordSetResource, *svc.RecordSetResourceOutput](),
+			"health-check": makeResource[svc.HealthCheckResource, *svc.HealthCheckResourceOutput](),
+			"hosted-zone":  makeResource[svc.HostedZoneResource, *svc.HostedZoneResourceOutput](),
+			"record-set":   makeResource[svc.RecordSetResource, *svc.RecordSetResourceOutput](),
 		},
 		DataSources: map[string]runtime.DataSourceRegistration{
 			"zone": makeDataSource[svc.ZoneDataSource, *svc.ZoneDataSourceOutput](),

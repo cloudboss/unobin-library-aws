@@ -1,0 +1,80 @@
+factory: {
+  imports:         { route53: 'github.com/cloudboss/unobin-library-aws//service/route53' }
+  library-configs: { route53: { region: 'us-east-1' } }
+  resources: {
+    bounds: route53.health-check {
+      type:                   'CALCULATED'
+      child-health-threshold: -1
+      child-healthchecks:     ['xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']
+      fqdn: 'éééééééééééééééééééééééééééééééé' + '''\-
+        éééééééééééééééééééééééééééééééé
+        ''' + 'éééééééééééééééééééééééééééééééé' + '''\-
+        éééééééééééééééééééééééééééééééa
+        '''
+      resource-path: '''\-
+        ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+        ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+        ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+        '''
+      search-string: '''\-
+        sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+        sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+        sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+        '''
+      reference-name:    'rrrrrrrrrrrrrrrrrrrrrrrrrrr'
+      failure-threshold: 1
+      port:              1
+      request-interval:  30
+      regions:           ['us-east-1', 'us-west-1', 'us-west-2']
+    }
+    health: route53.health-check {
+      type:                            'HTTPS'
+      child-health-threshold:          0
+      child-healthchecks:              ['', 'child']
+      cloudwatch-alarm-name:           ''
+      cloudwatch-alarm-region:         'eusc-de-east-1'
+      disabled:                        false
+      measure-latency:                 false
+      enable-sni:                      false
+      failure-threshold:               10
+      fqdn:                            ''
+      resource-path:                   '/ready?a=1&b=2'
+      search-string:                   ''
+      insufficient-data-health-status: 'Healthy'
+      invert-healthcheck:              false
+      ip-address:                      '2001:db8::1'
+      port:                            65535
+      reference-name:                  ''
+      regions:                         ['us-east-1', 'us-west-1', 'us-west-2']
+      request-interval:                10
+      routing-control-arn:             'arn:aws:any:::resource'
+      tags:                            { env: 'test' }
+      triggers:                        { refresh: 'first' }
+    }
+  }
+  outputs: {
+    health-check-id:                 { value: resource.health.health-check-id }
+    arn:                             { value: resource.health.arn }
+    type:                            { value: resource.health.type }
+    health-threshold:                { value: resource.health.health-threshold }
+    child-health-checks:             { value: resource.health.child-health-checks }
+    alarm-identifier:                { value: resource.health.alarm-identifier }
+    alarm-name:                      { value: resource.health.alarm-identifier?.name }
+    alarm-region:                    { value: resource.health.alarm-identifier?.region }
+    disabled:                        { value: resource.health.disabled }
+    measure-latency:                 { value: resource.health.measure-latency }
+    enable-sni:                      { value: resource.health.enable-sni }
+    failure-threshold:               { value: resource.health.failure-threshold }
+    fully-qualified-domain-name:     { value: resource.health.fully-qualified-domain-name }
+    resource-path:                   { value: resource.health.resource-path }
+    search-string:                   { value: resource.health.search-string }
+    insufficient-data-health-status: { value: resource.health.insufficient-data-health-status }
+    inverted:                        { value: resource.health.inverted }
+    ip-address:                      { value: resource.health.ip-address }
+    port:                            { value: resource.health.port }
+    regions:                         { value: resource.health.regions }
+    request-interval:                { value: resource.health.request-interval }
+    routing-control-arn:             { value: resource.health.routing-control-arn }
+    tags:                            { value: resource.health.tags }
+  }
+}

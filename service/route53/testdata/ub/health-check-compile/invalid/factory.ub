@@ -1,0 +1,67 @@
+factory: {
+  imports:         { route53: 'github.com/cloudboss/unobin-library-aws//service/route53' }
+  library-configs: { route53: { region: 'us-east-1' } }
+  resources: {
+    health: route53.health-check {
+      type:                    'invalid'
+      child-health-threshold:  257
+      child-healthchecks:      ['xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']
+      cloudwatch-alarm-name:   ''
+      cloudwatch-alarm-region: 'invalid'
+      disabled:                false
+      measure-latency:         false
+      enable-sni:              false
+      failure-threshold:       0
+      fqdn: '''\-
+        ééééééééééééééééééééééééééééééééééééééééééé
+        ééééééééééééééééééééééééééééééééééééééééééé
+        éééééééééééééééééééééééééééééééééééééééééé
+        '''
+      resource-path: '''\-
+        xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+        xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+        xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+        '''
+      search-string: '''\-
+        xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+        xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+        xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+        '''
+      insufficient-data-health-status: 'invalid'
+      invert-healthcheck:              false
+      ip-address:                      'bad-ip'
+      port:                            0
+      reference-name:                  'éééééééééééééé'
+      regions:                         ['bad-region']
+      request-interval:                20
+      routing-control-arn:             'arn:aws:any:::resource'
+      tags:                            { env: 'test' }
+      triggers:                        { refresh: 'first' }
+    }
+  }
+  outputs: {
+    health-check-id:                 { value: resource.health.health-check-id }
+    arn:                             { value: resource.health.arn }
+    type:                            { value: resource.health.type }
+    health-threshold:                { value: resource.health.health-threshold }
+    child-health-checks:             { value: resource.health.child-health-checks }
+    alarm-identifier:                { value: resource.health.alarm-identifier }
+    alarm-name:                      { value: resource.health.alarm-identifier?.name }
+    alarm-region:                    { value: resource.health.alarm-identifier?.region }
+    disabled:                        { value: resource.health.disabled }
+    measure-latency:                 { value: resource.health.measure-latency }
+    enable-sni:                      { value: resource.health.enable-sni }
+    failure-threshold:               { value: resource.health.failure-threshold }
+    fully-qualified-domain-name:     { value: resource.health.fully-qualified-domain-name }
+    resource-path:                   { value: resource.health.resource-path }
+    search-string:                   { value: resource.health.search-string }
+    insufficient-data-health-status: { value: resource.health.insufficient-data-health-status }
+    inverted:                        { value: resource.health.inverted }
+    ip-address:                      { value: resource.health.ip-address }
+    port:                            { value: resource.health.port }
+    regions:                         { value: resource.health.regions }
+    request-interval:                { value: resource.health.request-interval }
+    routing-control-arn:             { value: resource.health.routing-control-arn }
+    tags:                            { value: resource.health.tags }
+  }
+}

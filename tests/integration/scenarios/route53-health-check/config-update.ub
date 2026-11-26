@@ -1,0 +1,16 @@
+stack: {
+  factory: {
+    inputs: {
+      path:      '/updated?a=2&b=three'
+      disabled:  true
+      threshold: 0
+      status:    'LastKnownStatus'
+      refresh:   'second'
+      tags:      { env: 'updated', added: 'yes' }
+    }
+  }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}

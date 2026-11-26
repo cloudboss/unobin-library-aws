@@ -1,0 +1,60 @@
+factory: {
+  imports: { route53: 'github.com/cloudboss/unobin-library-aws//service/route53' }
+  library-configs: {
+    route53: { endpoint-url: input.endpoint, region: 'us-east-1', max-attempts: input.max-attempts }
+  }
+  inputs: {
+    max-attempts:                    { type: integer }
+    endpoint:                        { type: string }
+    seed-trigger:                    { type: string }
+    type:                            { type: string }
+    child-health-threshold:          { type: integer }
+    child-healthchecks:              { type: list(string) }
+    cloudwatch-alarm-name:           { type: string }
+    cloudwatch-alarm-region:         { type: string }
+    disabled:                        { type: boolean }
+    measure-latency:                 { type: boolean }
+    enable-sni:                      { type: boolean }
+    failure-threshold:               { type: integer }
+    fqdn:                            { type: string }
+    resource-path:                   { type: string }
+    search-string:                   { type: string }
+    insufficient-data-health-status: { type: string }
+    invert-healthcheck:              { type: boolean }
+    ip-address:                      { type: string }
+    port:                            { type: integer }
+    reference-name:                  { type: string }
+    regions:                         { type: list(string) }
+    request-interval:                { type: integer }
+    routing-control-arn:             { type: string }
+    tags:                            { type: map(string) }
+    triggers:                        { type: map(string) }
+  }
+  resources: {
+    health: route53.health-check {
+      type:                            input.type
+      child-health-threshold:          input.child-health-threshold
+      child-healthchecks:              input.child-healthchecks
+      cloudwatch-alarm-name:           input.cloudwatch-alarm-name
+      cloudwatch-alarm-region:         input.cloudwatch-alarm-region
+      disabled:                        input.disabled
+      measure-latency:                 input.measure-latency
+      enable-sni:                      input.enable-sni
+      failure-threshold:               input.failure-threshold
+      fqdn:                            input.fqdn
+      resource-path:                   input.resource-path
+      search-string:                   input.search-string
+      insufficient-data-health-status: input.insufficient-data-health-status
+      invert-healthcheck:              input.invert-healthcheck
+      ip-address:                      input.ip-address
+      port:                            input.port
+      reference-name:                  input.reference-name
+      regions:                         input.regions
+      request-interval:                input.request-interval
+      routing-control-arn:             input.routing-control-arn
+      tags:                            input.tags
+      triggers:                        input.triggers
+    }
+  }
+  outputs: { id: { value: resource.health.health-check-id } }
+}
