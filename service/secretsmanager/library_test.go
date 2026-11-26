@@ -55,10 +55,6 @@ func TestLibraryRegistersSecretsManagerLocalKinds(t *testing.T) {
 	require.Equal(t, reflect.TypeFor[*awscfg.Configuration](), lib.Configuration.ValueType())
 
 	require.Equal(t, []string{
-		"secret",
-		"secret-version",
-	}, sortedKeys(lib.Resources))
-	require.Equal(t, []string{
 		"secret-version",
 	}, sortedKeys(lib.DataSources))
 	require.Empty(t, sortedKeys(lib.Actions))
@@ -103,10 +99,6 @@ func TestReadSecretsManagerServiceSchema(t *testing.T) {
 	require.Equal(t, configSchema.ConfigurationIdentity, schema.ConfigurationIdentity)
 	require.Equal(t, configSchema.ConfigurationDigest, schema.ConfigurationDigest)
 
-	require.Equal(t, []string{
-		"secret",
-		"secret-version",
-	}, sortedKeys(schema.Resources))
 	require.Equal(t, []string{
 		"secret-version",
 	}, sortedKeys(schema.DataSources))

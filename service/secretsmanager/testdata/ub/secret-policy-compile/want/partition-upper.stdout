@@ -1,0 +1,1 @@
+{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.schema","severity":"error","message":"resource.policy: constraints[3] (predicate): secret-arn must be a valid ARN or empty","path":"partition-upper/factory.ub","span":{"start":{"line":5,"column":30,"offset":178}}}],"files":[]}

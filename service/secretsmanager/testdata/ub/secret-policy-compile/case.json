@@ -1,0 +1,366 @@
+{
+  "commands": [
+    {
+      "name": "valid",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "valid/factory.ub",
+        "-o",
+        "build-valid",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/valid.stdout",
+      "exitCode": 0
+    },
+    {
+      "name": "empty",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "empty/factory.ub",
+        "-o",
+        "build-empty",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/empty.stdout",
+      "exitCode": 0
+    },
+    {
+      "name": "generic",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "generic/factory.ub",
+        "-o",
+        "build-generic",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/generic.stdout",
+      "exitCode": 0
+    },
+    {
+      "name": "missing-arn",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "missing-arn/factory.ub",
+        "-o",
+        "build-missing-arn",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/missing-arn.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "missing-policy",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "missing-policy/factory.ub",
+        "-o",
+        "build-missing-policy",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/missing-policy.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-arn",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "wrong-arn/factory.ub",
+        "-o",
+        "build-wrong-arn",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/wrong-arn.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-policy",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "wrong-policy/factory.ub",
+        "-o",
+        "build-wrong-policy",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/wrong-policy.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-block",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "wrong-block/factory.ub",
+        "-o",
+        "build-wrong-block",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/wrong-block.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "null-arn",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "null-arn/factory.ub",
+        "-o",
+        "build-null-arn",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/null-arn.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "null-policy",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "null-policy/factory.ub",
+        "-o",
+        "build-null-policy",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/null-policy.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "malformed",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "malformed/factory.ub",
+        "-o",
+        "build-malformed",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/malformed.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "multiple-json",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "multiple-json/factory.ub",
+        "-o",
+        "build-multiple-json",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/multiple-json.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "prefix",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "prefix/factory.ub",
+        "-o",
+        "build-prefix",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/prefix.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "partition",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "partition/factory.ub",
+        "-o",
+        "build-partition",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/partition.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "partition-upper",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "partition-upper/factory.ub",
+        "-o",
+        "build-partition-upper",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/partition-upper.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "region",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "region/factory.ub",
+        "-o",
+        "build-region",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/region.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "region-digits",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "region-digits/factory.ub",
+        "-o",
+        "build-region-digits",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/region-digits.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "account",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "account/factory.ub",
+        "-o",
+        "build-account",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/account.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "resource",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "resource/factory.ub",
+        "-o",
+        "build-resource",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/resource.stdout",
+      "exitCode": 1
+    }
+  ],
+  "name": "secret-policy-literals"
+}

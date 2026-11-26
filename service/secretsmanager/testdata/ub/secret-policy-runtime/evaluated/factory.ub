@@ -1,0 +1,23 @@
+factory: {
+  imports:         { sm: 'github.com/cloudboss/unobin-library-aws//service/secretsmanager' }
+  library-configs: { sm: { endpoint-url: input.endpoint, region: 'us-east-1', max-attempts: 1 } }
+  inputs: {
+    endpoint: { type: string }
+    arn:      { type: string }
+    policy:   { type: string }
+    block:    { type: optional(boolean) }
+    trigger:  { type: string }
+  }
+
+  resources: {
+    policy: sm.secret-policy {
+      secret-arn:          input.arn
+      policy:              input.policy
+      block-public-policy: input.block
+    }
+  }
+  outputs: {
+    arn:    { value: resource.policy.arn }
+    policy: { value: resource.policy.policy }
+  }
+}

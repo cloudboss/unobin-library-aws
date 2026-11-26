@@ -1,17 +1,22 @@
 factory: {
   description: '''>-
-    Manages a Secrets Manager secret whose string value and description come from inputs
-    so the update pass writes a new version through PutSecretValue and updates the
-    description in place. It also creates a separate labeled secret version and reads
-    both values through secret-version data sources. The recovery window is zero so
-    destroy force-deletes the secret and a re-run can recreate it.
+    Manages a Secrets Manager secret whose string value and description come from
+    inputs so the update pass writes a new version through PutSecretValue and
+    updates the description in place. It also creates a separate labeled secret
+    version and reads both values through secret-version data sources. The recovery
+    window is zero so destroy force-deletes the secret and a re-run can recreate it.
     '''
 
-  imports: { aws-secretsmanager: 'github.com/cloudboss/unobin-library-aws//service/secretsmanager' }
+  imports: {
+    aws-secretsmanager: 'github.com/cloudboss/unobin-library-aws//service/secretsmanager'
+    sts:                'github.com/cloudboss/unobin-library-aws//service/sts'
+  }
 
-  library-configs: { aws-secretsmanager: input.aws-config }
+  library-configs: { aws-secretsmanager: input.aws-config, sts: input.aws-config }
 
   inputs: {
+    policies:      { type: map(boolean), default: { managed: true } }
+    policy-action: { type: string, default: 'secretsmanager:GetSecretValue' }
     aws-config: {
       type:    library-config('github.com/cloudboss/unobin-library-aws//config')
       default: {}
@@ -34,6 +39,17 @@ factory: {
   }
 
   resources: {
+    secret-policy-it: aws-secretsmanager.secret-policy {
+      @for-each:  input.policies
+      secret-arn: resource.secretsmanager-secret-it.arn
+      policy: $'''>-
+        {"Version":"2012-10-17","Statement":[{"Effect":"Allow",
+        "Principal":{"AWS":"{{ data-source.caller.account }}"},
+        "Action":"{{ input.policy-action }}","Resource":"{{ resource.secretsmanager-secret-it.arn }}"}]}
+        '''
+      block-public-policy: true
+    }
+
     secretsmanager-secret-it: aws-secretsmanager.secret {
       name:                    'unobin-it-secret'
       description:             input.description
@@ -43,21 +59,22 @@ factory: {
     }
 
     secretsmanager-secret-version-it: aws-secretsmanager.secret-version {
-      secret-id:       resource.secretsmanager-secret-it.arn
-      secret-string:   'managed-version-secret'
-      version-stages:  input.managed-version-stages
+      secret-id:      resource.secretsmanager-secret-it.arn
+      secret-string:  'managed-version-secret'
+      version-stages: input.managed-version-stages
     }
   }
 
   data-sources: {
+    caller: sts.caller-identity {}
     secretsmanager-secret-current-lookup: aws-secretsmanager.secret-version {
       secret-id: resource.secretsmanager-secret-it.arn
     }
 
     secretsmanager-secret-managed-version-lookup: aws-secretsmanager.secret-version {
-      secret-id:      resource.secretsmanager-secret-it.arn
-      version-id:     resource.secretsmanager-secret-version-it.version-id
-      version-stage:  'AWSCURRENT'
+      secret-id:     resource.secretsmanager-secret-it.arn
+      version-id:    resource.secretsmanager-secret-version-it.version-id
+      version-stage: 'AWSCURRENT'
     }
   }
 

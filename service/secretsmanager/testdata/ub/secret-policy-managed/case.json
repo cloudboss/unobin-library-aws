@@ -1,0 +1,39 @@
+{
+  "name": "secret-policy-managed",
+  "factoryPath": "src",
+  "libraryPath": "example.com/unobin/secretsmanager-policy",
+  "build": true,
+  "commands": [
+    {
+      "name": "validate-config",
+      "args": [
+        "validate",
+        "-c",
+        "stacks/config.ub"
+      ],
+      "stdout": "want/validate.stdout",
+      "stderr": "want/validate.stderr"
+    },
+    {
+      "name": "validate-update",
+      "args": [
+        "validate",
+        "-c",
+        "stacks/update.ub"
+      ],
+      "stdout": "want/validate.stdout",
+      "stderr": "want/validate.stderr"
+    },
+    {
+      "name": "validate-removed",
+      "args": [
+        "validate",
+        "-c",
+        "stacks/removed.ub"
+      ],
+      "stdout": "want/validate.stdout",
+      "stderr": "want/validate.stderr"
+    }
+  ],
+  "deterministic": true
+}

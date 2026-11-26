@@ -1,0 +1,17 @@
+stack: {
+  factory: {
+    inputs: {
+      policies:               {}
+      policy-action:          'secretsmanager:DescribeSecret'
+      secret-value:           'rotated-secret'
+      description:            'unobin integration test secret (updated)'
+      managed-version-stages: ['']
+    }
+  }
+
+  state: local {
+    path: '.unobin/state'
+  }
+
+  encryption: noop {}
+}

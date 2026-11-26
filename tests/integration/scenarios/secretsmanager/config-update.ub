@@ -1,9 +1,10 @@
 stack: {
   factory: {
     inputs: {
-      secret-value:            'rotated-secret'
-      description:             'unobin integration test secret (updated)'
-      managed-version-stages:  ['']
+      policy-action:          'secretsmanager:DescribeSecret'
+      secret-value:           'rotated-secret'
+      description:            'unobin integration test secret (updated)'
+      managed-version-stages: ['']
     }
   }
 
