@@ -174,6 +174,9 @@ func peeringRuntimeLibrary(t *testing.T) map[string]*runtime.Library {
 	lib := Library()
 	lib.LibraryPath = "github.com/cloudboss/unobin-library-aws//service/ec2"
 	schema := readLibrarySchema(t)
+	lib.Defaults = map[string][]lang.DefaultSpec{
+		"resource.vpc": schema.Resources["vpc"].Defaults,
+	}
 	lib.Constraints = map[string][]lang.ConstraintSpec{
 		"resource.vpc-peering-connection": schema.Resources["vpc-peering-connection"].Constraints,
 	}

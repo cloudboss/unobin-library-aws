@@ -1,6 +1,12 @@
 stack: {
   factory: {
-    inputs: { cidr-block: '10.42.0.0/16', ssh-port: { from: 2222 } }
+    inputs: {
+      cidr-block:                    '10.42.0.0/16'
+      ssh-port:                      { from: 2222 }
+      dns-hostnames:                 false
+      dns-support:                   false
+      network-address-usage-metrics: false
+    }
   }
 
   state: local {

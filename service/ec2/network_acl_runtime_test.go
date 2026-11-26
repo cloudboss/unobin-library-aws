@@ -77,6 +77,10 @@ func (c *networkACLCloud) endpoint(t *testing.T) string {
 					"<cidrBlock>10.70.0.0/16</cidrBlock></item>")
 			}
 			fmt.Fprint(w, "</vpcSet></DescribeVpcsResponse>")
+		case "DescribeVpcAttribute":
+			attribute := r.PostForm.Get("Attribute")
+			fmt.Fprintf(w, "<DescribeVpcAttributeResponse><%s><value>%t</value></%s>"+
+				"</DescribeVpcAttributeResponse>", attribute, attribute == "enableDnsSupport", attribute)
 		case "DeleteVpc":
 			assert.False(t, c.exists)
 			assert.False(t, c.subnet)
@@ -238,8 +242,12 @@ func networkACLRuntimeLibraries(t *testing.T) map[string]*runtime.Library {
 	t.Helper()
 	lib := Library()
 	lib.LibraryPath = "github.com/cloudboss/unobin-library-aws//service/ec2"
+	schema := readLibrarySchema(t)
+	lib.Defaults = map[string][]lang.DefaultSpec{
+		"resource.vpc": schema.Resources["vpc"].Defaults,
+	}
 	lib.Constraints = map[string][]lang.ConstraintSpec{
-		"resource.network-acl": readLibrarySchema(t).Resources["network-acl"].Constraints,
+		"resource.network-acl": schema.Resources["network-acl"].Constraints,
 	}
 	return map[string]*runtime.Library{"aws-ec2": lib,
 		"fixture": {Actions: map[string]runtime.ActionRegistration{

@@ -99,6 +99,10 @@ func (c *flowLogCloud) endpoint(t *testing.T, name string) string {
 					`<state>available</state></item>`)
 			}
 			fmt.Fprint(w, `</vpcSet></DescribeVpcsResponse>`)
+		case "DescribeVpcAttribute":
+			attribute := r.PostForm.Get("Attribute")
+			fmt.Fprintf(w, "<DescribeVpcAttributeResponse><%s><value>%t</value></%s>"+
+				"</DescribeVpcAttributeResponse>", attribute, attribute == "enableDnsSupport", attribute)
 		case "DeleteVpc":
 			if c.exists {
 				t.Error("VPC deleted before flow log")
@@ -188,8 +192,12 @@ func flowLogRuntimeLibrary(t *testing.T) map[string]*runtime.Library {
 	t.Helper()
 	lib := Library()
 	lib.LibraryPath = "github.com/cloudboss/unobin-library-aws//service/ec2"
+	schema := readLibrarySchema(t)
+	lib.Defaults = map[string][]lang.DefaultSpec{
+		"resource.vpc": schema.Resources["vpc"].Defaults,
+	}
 	lib.Constraints = map[string][]lang.ConstraintSpec{
-		"resource.flow-log": readLibrarySchema(t).Resources["flow-log"].Constraints,
+		"resource.flow-log": schema.Resources["flow-log"].Constraints,
 	}
 	return map[string]*runtime.Library{
 		"aws-ec2": lib,

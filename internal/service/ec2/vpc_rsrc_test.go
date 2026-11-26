@@ -54,9 +54,12 @@ func TestVpcCreateSucceedsThroughPostCreatePropagation(t *testing.T) {
 		}
 		return 200, describeVpcsAvailableXML
 	})
+	fake.on("DescribeVpcAttribute", func(_ int, form url.Values) (int, string) {
+		return 200, attributeXML(form.Get("Attribute"), form.Get("Attribute") == "enableDnsSupport")
+	})
 	cfg := fake.configuration()
 
-	r := &VpcResource{CidrBlock: aws.String("10.0.0.0/16")}
+	r := &VpcResource{CidrBlock: aws.String("10.0.0.0/16"), EnableDnsSupport: true}
 	out, err := r.Create(context.Background(), cfg)
 	require.NoError(t, err,
 		"a transient post-create InvalidVpcID.NotFound must not fail Create")

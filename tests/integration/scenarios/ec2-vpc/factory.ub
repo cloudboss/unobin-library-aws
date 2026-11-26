@@ -10,7 +10,10 @@ factory: {
       type:    library-config('github.com/cloudboss/unobin-library-aws//config')
       default: {}
     }
-    cidr-block: { type: string, description: 'IPv4 CIDR block for the VPC' }
+    dns-hostnames:                 { type: boolean, default: true }
+    dns-support:                   { type: boolean, default: true }
+    network-address-usage-metrics: { type: boolean, default: true }
+    cidr-block:                    { type: string, description: 'IPv4 CIDR block for the VPC' }
     ssh-port: {
       type:        optional(object({ from: integer, to: optional(integer) }))
       description: 'Ingress port range; omitted, port 22, and `to` falls back to `from`'
@@ -34,7 +37,10 @@ factory: {
 
   resources: {
     ec2-vpc-it: aws-ec2.vpc {
-      cidr-block: input.cidr-block
+      cidr-block:                           input.cidr-block
+      enable-dns-hostnames:                 input.dns-hostnames
+      enable-dns-support:                   input.dns-support
+      enable-network-address-usage-metrics: input.network-address-usage-metrics
     }
     ec2-security-group-it: aws-ec2.security-group {
       name:        'unobin-it-sg'
@@ -77,8 +83,13 @@ factory: {
   }
 
   outputs: {
-    vpc-id:                            { value: resource.ec2-vpc-it.vpc-id }
-    security-group-id:                 { value: resource.ec2-security-group-it.id }
+    dns-hostnames: { value: resource.ec2-vpc-it.enable-dns-hostnames }
+    dns-support:   { value: resource.ec2-vpc-it.enable-dns-support }
+    network-address-usage-metrics: {
+      value: resource.ec2-vpc-it.enable-network-address-usage-metrics
+    }
+    vpc-id:            { value: resource.ec2-vpc-it.vpc-id }
+    security-group-id: { value: resource.ec2-security-group-it.id }
     ingress-rule-id: {
       value: resource.ec2-security-group-ingress-rule-it.security-group-rule-id
     }

@@ -33,6 +33,9 @@ func TestEc2VpcSchema(t *testing.T) {
 
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
+			"enable-dns-hostnames":                 typecheck.TOptional(typecheck.TBoolean()),
+			"enable-dns-support":                   typecheck.TBoolean(),
+			"enable-network-address-usage-metrics": typecheck.TOptional(typecheck.TBoolean()),
 			"cidr-block":                           typecheck.TOptional(typecheck.TString()),
 			"instance-tenancy":                     typecheck.TOptional(typecheck.TString()),
 			"amazon-provided-ipv6-cidr-block":      typecheck.TOptional(typecheck.TBoolean()),
@@ -44,10 +47,14 @@ func TestEc2VpcSchema(t *testing.T) {
 			"ipv6-netmask-length":                  typecheck.TOptional(typecheck.TInteger()),
 		},
 		Outputs: map[string]typecheck.Type{
-			"vpc-id":          typecheck.TString(),
-			"dhcp-options-id": typecheck.TString(),
-			"owner-id":        typecheck.TString(),
+			"enable-dns-hostnames":                 typecheck.TBoolean(),
+			"enable-dns-support":                   typecheck.TBoolean(),
+			"enable-network-address-usage-metrics": typecheck.TBoolean(),
+			"vpc-id":                               typecheck.TString(),
+			"dhcp-options-id":                      typecheck.TString(),
+			"owner-id":                             typecheck.TString(),
 		},
+		Defaults: []lang.DefaultSpec{{Field: "input.enable-dns-support", Value: "true"}},
 		Constraints: []lang.ConstraintSpec{
 			{
 				Kind:    "predicate",

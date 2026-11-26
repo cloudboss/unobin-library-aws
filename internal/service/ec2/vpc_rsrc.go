@@ -2,6 +2,7 @@ package ec2
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	ec2 "github.com/aws/aws-sdk-go-v2/service/ec2"
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/cloudboss/unobin/pkg/constraint"
+	"github.com/cloudboss/unobin/pkg/defaults"
 	"github.com/cloudboss/unobin/pkg/runtime"
 
 	"github.com/cloudboss/unobin-library-aws/internal/ptr"
@@ -16,22 +18,38 @@ import (
 	"github.com/cloudboss/unobin-library-aws/internal/wait"
 )
 
+// VpcResource manages a VPC and its DNS and network usage attributes.
+// Omitted hostnames and metrics remain unmanaged; DNS support defaults to true.
 type VpcResource struct {
-	CidrBlock                       *string `ub:"cidr-block"`
-	InstanceTenancy                 *string `ub:"instance-tenancy"`
-	AmazonProvidedIpv6CidrBlock     *bool   `ub:"amazon-provided-ipv6-cidr-block"`
-	Ipv4IpamPoolId                  *string `ub:"ipv4-ipam-pool-id"`
-	Ipv4NetmaskLength               *int64  `ub:"ipv4-netmask-length"`
-	Ipv6CidrBlock                   *string `ub:"ipv6-cidr-block"`
-	Ipv6CidrBlockNetworkBorderGroup *string `ub:"ipv6-cidr-block-network-border-group"`
-	Ipv6IpamPoolId                  *string `ub:"ipv6-ipam-pool-id"`
-	Ipv6NetmaskLength               *int64  `ub:"ipv6-netmask-length"`
+	// EnableDnsHostnames manages DNS hostnames when set; null leaves AWS unchanged.
+	EnableDnsHostnames *bool `ub:"enable-dns-hostnames"`
+	// EnableDnsSupport manages DNS resolution and defaults to true when omitted.
+	EnableDnsSupport bool `ub:"enable-dns-support"`
+	// EnableNetworkAddressUsageMetrics manages usage metrics when set; null leaves AWS unchanged.
+	EnableNetworkAddressUsageMetrics *bool   `ub:"enable-network-address-usage-metrics"`
+	CidrBlock                        *string `ub:"cidr-block"`
+	InstanceTenancy                  *string `ub:"instance-tenancy"`
+	AmazonProvidedIpv6CidrBlock      *bool   `ub:"amazon-provided-ipv6-cidr-block"`
+	Ipv4IpamPoolId                   *string `ub:"ipv4-ipam-pool-id"`
+	Ipv4NetmaskLength                *int64  `ub:"ipv4-netmask-length"`
+	Ipv6CidrBlock                    *string `ub:"ipv6-cidr-block"`
+	Ipv6CidrBlockNetworkBorderGroup  *string `ub:"ipv6-cidr-block-network-border-group"`
+	Ipv6IpamPoolId                   *string `ub:"ipv6-ipam-pool-id"`
+	Ipv6NetmaskLength                *int64  `ub:"ipv6-netmask-length"`
 }
 
+// VpcResourceOutput includes all three current AWS attribute values, including unmanaged ones.
 type VpcResourceOutput struct {
-	VpcId         string `ub:"vpc-id"`
-	DhcpOptionsId string `ub:"dhcp-options-id"`
-	OwnerId       string `ub:"owner-id"`
+	EnableDnsHostnames               bool   `ub:"enable-dns-hostnames"`
+	EnableDnsSupport                 bool   `ub:"enable-dns-support"`
+	EnableNetworkAddressUsageMetrics bool   `ub:"enable-network-address-usage-metrics"`
+	VpcId                            string `ub:"vpc-id"`
+	DhcpOptionsId                    string `ub:"dhcp-options-id"`
+	OwnerId                          string `ub:"owner-id"`
+}
+
+func (r VpcResource) Defaults() []defaults.Default {
+	return []defaults.Default{defaults.Value(r.EnableDnsSupport, true)}
 }
 
 func (r *VpcResource) SchemaVersion() int { return 1 }
@@ -76,7 +94,9 @@ func (r VpcResource) Constraints() []constraint.Constraint {
 	}
 }
 
-func (r *VpcResource) Create(ctx context.Context, cfg *awsCfg) (*VpcResourceOutput, error) {
+func (r *VpcResource) Create(
+	ctx context.Context, cfg *awsCfg,
+) (output *VpcResourceOutput, err error) {
 	client, err := newClient(ctx, cfg)
 	if err != nil {
 		return nil, err
@@ -96,7 +116,20 @@ func (r *VpcResource) Create(ctx context.Context, cfg *awsCfg) (*VpcResourceOutp
 	if err != nil {
 		return nil, err
 	}
-	id := aws.ToString(resp.Vpc.VpcId)
+	if resp == nil || resp.Vpc == nil || aws.ToString(resp.Vpc.VpcId) == "" {
+		return nil, errors.New("create VPC returned no VPC ID")
+	}
+	id := *resp.Vpc.VpcId
+	defer func() {
+		if err == nil {
+			return
+		}
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+		defer cancel()
+		if cleanupErr := deleteVpc(cleanup, client, id); cleanupErr != nil {
+			err = errors.Join(err, fmt.Errorf("compensating delete VPC %s: %w", id, cleanupErr))
+		}
+	}()
 	// A describe right after CreateVpc can answer InvalidVpcID.NotFound from a
 	// lagging replica. The SDK's VpcAvailable waiter fails on the first
 	// not-found rather than riding the window out, so poll through
@@ -104,6 +137,9 @@ func (r *VpcResource) Create(ctx context.Context, cfg *awsCfg) (*VpcResourceOutp
 	// reads as available.
 	what := fmt.Sprintf("vpc %s to become available", id)
 	err = wait.Until(ctx, what, func(ctx context.Context) (bool, error) {
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
 		vpc, err := describeVpc(ctx, client, id)
 		if err != nil {
 			if err == runtime.ErrNotFound {
@@ -116,11 +152,12 @@ func (r *VpcResource) Create(ctx context.Context, cfg *awsCfg) (*VpcResourceOutp
 	if err != nil {
 		return nil, err
 	}
-	return &VpcResourceOutput{
-		VpcId:         id,
-		DhcpOptionsId: aws.ToString(resp.Vpc.DhcpOptionsId),
-		OwnerId:       aws.ToString(resp.Vpc.OwnerId),
-	}, nil
+	c := newVpcAttributeClient(client)
+	baseline := &VpcResourceOutput{EnableDnsSupport: true}
+	if err := r.reconcileAttributes(ctx, c, id, baseline); err != nil {
+		return nil, err
+	}
+	return c.read(ctx, id, true)
 }
 
 func (r *VpcResource) Read(
@@ -133,36 +170,47 @@ func (r *VpcResource) Read(
 	if err != nil {
 		return nil, err
 	}
-	vpc, err := describeVpc(ctx, client, prior.VpcId)
-	if err != nil {
-		return nil, err
-	}
-	return &VpcResourceOutput{
-		VpcId:         aws.ToString(vpc.VpcId),
-		DhcpOptionsId: aws.ToString(vpc.DhcpOptionsId),
-		OwnerId:       aws.ToString(vpc.OwnerId),
-	}, nil
+	return newVpcAttributeClient(client).read(ctx, prior.VpcId, false)
 }
 
 func (r *VpcResource) Update(
 	ctx context.Context, cfg *awsCfg, prior runtime.Prior[VpcResource, *VpcResourceOutput, *awsCfg],
 ) (*VpcResourceOutput, error) {
-	return prior.Outputs, nil
+	client, err := newClient(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	known := prior.Observed
+	if known == nil {
+		known = prior.Outputs
+	}
+	c := newVpcAttributeClient(client)
+	if err := r.reconcileAttributes(ctx, c, prior.Outputs.VpcId, known); err != nil {
+		return nil, err
+	}
+	return c.read(ctx, prior.Outputs.VpcId, false)
 }
 
-func (r *VpcResource) Delete(ctx context.Context, cfg *awsCfg, recordedPrior runtime.Prior[VpcResource, *VpcResourceOutput, *awsCfg]) error {
+func (r *VpcResource) Delete(
+	ctx context.Context, cfg *awsCfg,
+	recordedPrior runtime.Prior[VpcResource, *VpcResourceOutput, *awsCfg],
+) error {
 	prior := recordedPrior.Outputs
 	client, err := newClient(ctx, cfg)
 	if err != nil {
 		return err
 	}
+	return deleteVpc(ctx, client, prior.VpcId)
+}
+
+func deleteVpc(ctx context.Context, client *ec2.Client, id string) error {
 	// A subnet, gateway, or network interface still in the VPC blocks the
 	// delete; EC2 reports that as DependencyViolation, which clears once the
 	// dependency is gone, so retry the delete through it. A VPC that is
 	// already gone is a successful delete with nothing to do.
-	err = retry.OnError(ctx, isDependencyViolation, func(ctx context.Context) error {
+	err := retry.OnError(ctx, isDependencyViolation, func(ctx context.Context) error {
 		_, err := client.DeleteVpc(ctx, &ec2.DeleteVpcInput{
-			VpcId: aws.String(prior.VpcId),
+			VpcId: aws.String(id),
 		})
 		return err
 	}, retry.WithTimeout(15*time.Minute))

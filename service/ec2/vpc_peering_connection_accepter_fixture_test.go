@@ -58,6 +58,10 @@ func (c *accepterFixtureCloud) endpoint(t *testing.T) string {
 					`<state>available</state></item>`, id, cidr)
 			}
 			fmt.Fprint(w, `</vpcSet></DescribeVpcsResponse>`)
+		case "DescribeVpcAttribute":
+			attribute := r.PostForm.Get("Attribute")
+			fmt.Fprintf(w, "<DescribeVpcAttributeResponse><%s><value>%t</value></%s>"+
+				"</DescribeVpcAttributeResponse>", attribute, attribute == "enableDnsSupport", attribute)
 		case "DeleteVpc":
 			if c.connection {
 				t.Error("VPC deleted before peering connection")

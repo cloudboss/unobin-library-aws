@@ -1,0 +1,48 @@
+factory: {
+  imports: { aws-ec2: 'github.com/cloudboss/unobin-library-aws//service/ec2' }
+  inputs: {
+    aws-config:       { type: library-config('github.com/cloudboss/unobin-library-aws//config') }
+    cidr-block:       { type: optional(string) }
+    instance-tenancy: { type: optional(string) }
+    amazon-provided-ipv6-cidr-block:      { type: optional(boolean) }
+    ipv4-ipam-pool-id:                    { type: optional(string) }
+    ipv4-netmask-length:                  { type: optional(integer) }
+    ipv6-cidr-block:                      { type: optional(string) }
+    ipv6-cidr-block-network-border-group: { type: optional(string) }
+    ipv6-ipam-pool-id:                    { type: optional(string) }
+    ipv6-netmask-length:                  { type: optional(integer) }
+    enable-dns-hostnames:                 { type: optional(boolean) }
+    enable-dns-support:                   { type: optional(boolean) }
+    enable-network-address-usage-metrics: { type: optional(boolean) }
+  }
+  library-configs: { aws-ec2: input.aws-config }
+  actions: {
+    seed: fixture.seed {
+      tenancy: input.instance-tenancy
+      support: input.enable-dns-support
+      cidr:    input.cidr-block
+    }
+  }
+  resources: {
+    connection: aws-ec2.vpc {
+      cidr-block:                           action.seed.resolved-cidr
+      instance-tenancy:                     action.seed.resolved-tenancy
+      amazon-provided-ipv6-cidr-block:      input.amazon-provided-ipv6-cidr-block
+      ipv4-ipam-pool-id:                    input.ipv4-ipam-pool-id
+      ipv4-netmask-length:                  input.ipv4-netmask-length
+      ipv6-cidr-block:                      input.ipv6-cidr-block
+      ipv6-cidr-block-network-border-group: input.ipv6-cidr-block-network-border-group
+      ipv6-ipam-pool-id:                    input.ipv6-ipam-pool-id
+      ipv6-netmask-length:                  input.ipv6-netmask-length
+      enable-dns-hostnames:                 input.enable-dns-hostnames
+      enable-dns-support:                   action.seed.resolved-support
+      enable-network-address-usage-metrics: input.enable-network-address-usage-metrics
+    }
+  }
+  outputs: {
+    hostnames: { value: resource.connection.enable-dns-hostnames }
+    support:   { value: resource.connection.enable-dns-support }
+    metrics:   { value: resource.connection.enable-network-address-usage-metrics }
+    id:        { value: resource.connection.vpc-id }
+  }
+}

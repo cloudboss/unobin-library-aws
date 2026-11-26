@@ -1,18 +1,14 @@
-// verify checks the VPC group the scenario applied against the phase named in
-// the VERIFY_PHASE environment variable. The test driver passes no plan outputs
-// in, so resources are found by stable attributes: the VPC by its CIDR, the
-// security group by its name, and each rule by reading the rules of that group.
-// It only reads cloud state: applied requires the VPC, the security group, its
-// marker tag, and the ssh ingress and https egress rules to be present;
-// destroyed requires the VPC and the security group to be gone. Tearing the
-// group down is the destroy plan's job, not the verifier's.
+// Verify the VPC attributes, security group, rules, outputs, and deletion.
 package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
+	"os/exec"
+	"path/filepath"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -43,22 +39,30 @@ func run() error {
 	client := ec2.NewFromConfig(cfg)
 
 	switch phase {
-	case "applied":
-		return verifyApplied(ctx, client)
+	case "applied", "updated":
+		return verifyApplied(ctx, client, phase)
 	case "destroyed":
 		return verifyDestroyed(ctx, client)
 	default:
-		return fmt.Errorf("VERIFY_PHASE must be applied or destroyed, got %q", phase)
+		return fmt.Errorf("VERIFY_PHASE must be applied, updated, or destroyed, got %q", phase)
 	}
 }
 
-func verifyApplied(ctx context.Context, client *ec2.Client) error {
+func verifyApplied(ctx context.Context, client *ec2.Client, phase string) error {
 	vpcID, err := findVPC(ctx, client)
 	if err != nil {
 		return err
 	}
 	if vpcID == "" {
 		return fmt.Errorf("no vpc with cidr %s", cidr)
+	}
+
+	if err := verifyAttributes(ctx, client, vpcID, phase); err != nil {
+		return err
+	}
+	port := int32(sshPort)
+	if phase == "updated" {
+		port = 2222
 	}
 
 	sg, err := findSecurityGroup(ctx, client)
@@ -77,7 +81,7 @@ func verifyApplied(ctx context.Context, client *ec2.Client) error {
 	}
 	sgID := aws.ToString(sg.GroupId)
 
-	if err := requireRule(ctx, client, sgID, "ssh ingress", false, "tcp", sshPort, cidr); err != nil {
+	if err := requireRule(ctx, client, sgID, "ssh ingress", false, "tcp", port, cidr); err != nil {
 		return err
 	}
 	if err := requireRule(ctx, client, sgID, "https egress", true, "tcp", httpsPort,
@@ -209,4 +213,75 @@ func defaultEgressPresent(ctx context.Context, client *ec2.Client, sgID string) 
 		}
 	}
 	return false, nil
+}
+
+func verifyAttributes(ctx context.Context, client *ec2.Client, id, phase string) error {
+	build := os.Getenv("VERIFY_BUILD_DIR")
+	identityPath := filepath.Join(build, "vpc-id")
+	if phase == "applied" {
+		if err := os.WriteFile(identityPath, []byte(id), 0o600); err != nil {
+			return err
+		}
+	} else {
+		initial, err := os.ReadFile(identityPath)
+		if err != nil {
+			return err
+		}
+		if string(initial) != id {
+			return fmt.Errorf("updated VPC %s replaced %s", id, initial)
+		}
+	}
+	configPath := "config.ub"
+	if phase == "updated" {
+		configPath = "update/config.ub"
+	}
+	cmd := exec.CommandContext(ctx, filepath.Join(build, "ec2-vpc"), "output",
+		"--config", configPath, "--format", "json")
+	cmd.Dir = build
+	body, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("read factory outputs: %w", err)
+	}
+	var result struct {
+		Outputs map[string]any `json:"outputs"`
+	}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return err
+	}
+	wanted := phase == "applied"
+	for _, item := range []struct {
+		name   ec2types.VpcAttributeName
+		output string
+	}{
+		{ec2types.VpcAttributeNameEnableDnsHostnames, "dns-hostnames"},
+		{ec2types.VpcAttributeNameEnableDnsSupport, "dns-support"},
+		{ec2types.VpcAttributeNameEnableNetworkAddressUsageMetrics, "network-address-usage-metrics"},
+	} {
+		response, err := client.DescribeVpcAttribute(ctx, &ec2.DescribeVpcAttributeInput{
+			VpcId: aws.String(id), Attribute: item.name,
+		})
+		if err != nil {
+			return fmt.Errorf("describe VPC %s attribute %s: %w", id, item.name, err)
+		}
+		var observed *ec2types.AttributeBooleanValue
+		switch item.name {
+		case ec2types.VpcAttributeNameEnableDnsHostnames:
+			observed = response.EnableDnsHostnames
+		case ec2types.VpcAttributeNameEnableDnsSupport:
+			observed = response.EnableDnsSupport
+		case ec2types.VpcAttributeNameEnableNetworkAddressUsageMetrics:
+			observed = response.EnableNetworkAddressUsageMetrics
+		}
+		if observed == nil || aws.ToBool(observed.Value) != wanted {
+			return fmt.Errorf("VPC %s attribute %s: observed %v, wanted %t", id, item.name, observed, wanted)
+		}
+		if result.Outputs[item.output] != wanted {
+			return fmt.Errorf("output %s: got %v, wanted %t",
+				item.output, result.Outputs[item.output], wanted)
+		}
+	}
+	if result.Outputs["vpc-id"] != id {
+		return fmt.Errorf("VPC output does not match %s", id)
+	}
+	return nil
 }

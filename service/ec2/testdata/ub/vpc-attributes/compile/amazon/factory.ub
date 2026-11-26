@@ -1,0 +1,16 @@
+factory: {
+  imports:         { aws-ec2: 'github.com/cloudboss/unobin-library-aws//service/ec2' }
+  library-configs: { aws-ec2: {} }
+  resources: {
+    connection: aws-ec2.vpc {
+      amazon-provided-ipv6-cidr-block: true
+      ipv6-ipam-pool-id:               'pool'
+    }
+  }
+  outputs: {
+    hostnames: { value: resource.connection.enable-dns-hostnames }
+    support:   { value: resource.connection.enable-dns-support }
+    metrics:   { value: resource.connection.enable-network-address-usage-metrics }
+    id:        { value: resource.connection.vpc-id }
+  }
+}
