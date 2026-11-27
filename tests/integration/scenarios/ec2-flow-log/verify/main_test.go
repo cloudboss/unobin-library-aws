@@ -1,9 +1,12 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -12,6 +15,53 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type bucketHTTPClient struct {
+	status   int
+	err      error
+	requests []string
+}
+
+func (c *bucketHTTPClient) Do(r *http.Request) (*http.Response, error) {
+	c.requests = append(c.requests, r.Method+" "+r.URL.String())
+	if c.err != nil {
+		return nil, c.err
+	}
+	return &http.Response{
+		StatusCode: c.status, Header: http.Header{}, Body: io.NopCloser(strings.NewReader("")),
+		Request: r,
+	}, nil
+}
+
+func TestVerifyBucketDestroyed(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		err    error
+	}{
+		{name: "removed", status: http.StatusNotFound},
+		{name: "still exists", status: http.StatusOK},
+		{name: "access denied", status: http.StatusForbidden},
+		{name: "connection failure", err: errors.New("connection failed")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := &bucketHTTPClient{status: tc.status, err: tc.err}
+			cfg := aws.Config{
+				Region: "us-east-1", Credentials: aws.AnonymousCredentials{},
+				BaseEndpoint: aws.String("http://unobin-library-aws-floci:4566"),
+				HTTPClient:   client, RetryMaxAttempts: 1,
+			}
+			err := verifyBucketDestroyed(t.Context(), cfg)
+			if tc.status == http.StatusNotFound {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, "expected removed bucket")
+			}
+			assert.Equal(t, []string{"HEAD http://unobin-library-aws-floci:4566/" + bucketName},
+				client.requests)
+		})
+	}
+}
 
 func TestCheckFlowLogDestinationOptions(t *testing.T) {
 	for _, tc := range []struct {

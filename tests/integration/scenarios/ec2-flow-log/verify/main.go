@@ -63,14 +63,7 @@ func run() error {
 		} else if len(vpcs.Vpcs) > 0 {
 			return fmt.Errorf("monitored VPC still exists: %s", vpcID)
 		}
-		_, err = s3.NewFromConfig(cfg).HeadBucket(ctx, &s3.HeadBucketInput{
-			Bucket: aws.String(bucketName),
-		})
-		var response interface{ HTTPStatusCode() int }
-		if !errors.As(err, &response) || response.HTTPStatusCode() != 404 {
-			return fmt.Errorf("expected removed bucket, got %v", err)
-		}
-		return nil
+		return verifyBucketDestroyed(ctx, cfg)
 	}
 	if mode != "applied" && mode != "updated" {
 		return fmt.Errorf("unknown verification mode %q", mode)
@@ -86,6 +79,20 @@ func run() error {
 		return err
 	}
 	return os.WriteFile(idFile, []byte(aws.ToString(flow.FlowLogId)), 0o600)
+}
+
+func verifyBucketDestroyed(ctx context.Context, cfg aws.Config) error {
+	client := s3.NewFromConfig(cfg, func(options *s3.Options) {
+		options.UsePathStyle = cfg.BaseEndpoint != nil
+	})
+	_, err := client.HeadBucket(ctx, &s3.HeadBucketInput{
+		Bucket: aws.String(bucketName),
+	})
+	var response interface{ HTTPStatusCode() int }
+	if !errors.As(err, &response) || response.HTTPStatusCode() != 404 {
+		return fmt.Errorf("expected removed bucket, got %v", err)
+	}
+	return nil
 }
 
 func findFlowLog(
