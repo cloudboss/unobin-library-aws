@@ -37,6 +37,8 @@ func Library() *runtime.Library {
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
+			"api-destination": makeResource[
+				svc.ApiDestinationResource, *svc.ApiDestinationResourceOutput](),
 			"archive":    makeResource[svc.ArchiveResource, *svc.ArchiveResourceOutput](),
 			"connection": makeResource[svc.ConnectionResource, *svc.ConnectionResourceOutput](),
 			"event-bus-policy": makeResource[

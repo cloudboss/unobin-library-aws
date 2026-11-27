@@ -1,0 +1,34 @@
+factory: {
+  imports:         { eventbridge: 'github.com/cloudboss/unobin-library-aws//service/eventbridge' }
+  library-configs: { eventbridge: input.aws-config }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    description: { type: string, default: 'initial destination' }
+    method:      { type: string, default: 'POST' }
+    endpoint:    { type: string, default: 'https://endpoint.invalid/initial' }
+    rate:        { type: integer, default: 300 }
+  }
+  resources: {
+    connection: eventbridge.connection {
+      name:               'unobin-it-api-destination-connection'
+      authorization-type: 'BASIC'
+      auth-parameters:    { basic: { username: 'dummy-user', password: 'dummy-password' } }
+    }
+    destination: eventbridge.api-destination {
+      name:                             'unobin-it-api-destination'
+      connection-arn:                   resource.connection.connection-arn
+      http-method:                      input.method
+      invocation-endpoint:              input.endpoint
+      description:                      input.description
+      invocation-rate-limit-per-second: input.rate
+    }
+  }
+  outputs: {
+    arn:        { value: resource.destination.api-destination-arn }
+    connection: { value: resource.destination.connection-arn }
+    name:       { value: resource.destination.name }
+  }
+}

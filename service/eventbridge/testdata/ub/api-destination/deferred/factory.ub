@@ -1,0 +1,49 @@
+factory: {
+  imports:         { eventbridge: 'github.com/cloudboss/unobin-library-aws//service/eventbridge' }
+  library-configs: { eventbridge: { endpoint-url: input.endpoint, region: input.region } }
+  inputs: {
+    endpoint:    { type: string }
+    region:      { type: string }
+    name:        { type: string }
+    connection:  { type: string }
+    method:      { type: string }
+    url:         { type: string }
+    description: { type: string }
+    rate:        { type: integer }
+    trigger:     { type: string }
+  }
+  actions: {
+    seed: test.seed {
+      @trigger: input.trigger
+      echo: {
+        name:        input.name
+        connection:  input.connection
+        method:      input.method
+        url:         input.url
+        description: input.description
+        rate:        input.rate
+      }
+    }
+  }
+  resources: {
+    destination: eventbridge.api-destination {
+      name:                             action.seed.value.name
+      connection-arn:                   action.seed.value.connection
+      http-method:                      action.seed.value.method
+      invocation-endpoint:              action.seed.value.url
+      description:                      action.seed.value.description
+      invocation-rate-limit-per-second: action.seed.value.rate
+    }
+  }
+  outputs: {
+    api-destination-arn: { value: resource.destination.api-destination-arn }
+    connection-arn:      { value: resource.destination.connection-arn }
+    http-method:         { value: resource.destination.http-method }
+    invocation-endpoint: { value: resource.destination.invocation-endpoint }
+    description:         { value: resource.destination.description }
+    invocation-rate-limit-per-second: {
+      value: resource.destination.invocation-rate-limit-per-second
+    }
+    name: { value: resource.destination.name }
+  }
+}

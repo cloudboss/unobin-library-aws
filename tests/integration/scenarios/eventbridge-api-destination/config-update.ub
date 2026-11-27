@@ -1,0 +1,14 @@
+stack: {
+  factory: {
+    inputs: {
+      description: 'updated destination'
+      method:      'PATCH'
+      endpoint:    'https://endpoint.invalid/updated'
+      rate:        100
+    }
+  }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}

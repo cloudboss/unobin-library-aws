@@ -1,0 +1,21 @@
+factory: {
+  imports:         { events: 'github.com/cloudboss/unobin-library-aws//service/eventbridge' }
+  library-configs: { events: {} }
+  resources: {
+    bad: events.api-destination {
+      name:                '!bad'
+      connection-arn:      ''
+      http-method:         'post'
+      invocation-endpoint: ''
+      description: '''\-
+        ééééééééééééééééééééééééééééééééééééééééééé
+        ééééééééééééééééééééééééééééééééééééééééééé
+        ééééééééééééééééééééééééééééééééééééééééééé
+        ééééééééééééééééééééééééééééééééééééééééééé
+        ééééééééééééééééééééééééééééééééééééééééééé
+        éééééééééééééééééééééééééééééééééééééééééé
+        '''
+      invocation-rate-limit-per-second: 0
+    }
+  }
+}
