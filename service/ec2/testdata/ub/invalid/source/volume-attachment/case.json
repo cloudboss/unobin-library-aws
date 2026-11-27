@@ -2,7 +2,7 @@
   "name": "volume-attachment",
   "rootPath": ".",
   "executor": "root",
-  "cliVersion": "v0.13.0",
+  "cliVersion": "v0.13.2-a.1",
   "commands": [
     {
       "name": "missing-device-name",

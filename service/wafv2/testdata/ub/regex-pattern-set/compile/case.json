@@ -2,7 +2,7 @@
   "name": "compile-wafv2-regex-pattern-set",
   "rootPath": ".",
   "executor": "root",
-  "cliVersion": "v0.13.0",
+  "cliVersion": "v0.13.2-a.1",
   "commands": [
     {
       "name": "valid",
