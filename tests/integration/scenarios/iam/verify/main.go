@@ -122,7 +122,7 @@ func verifyRoleLookup(role *iamtypes.Role) error {
 		"role-id":                     aws.ToString(role.RoleId),
 		"arn":                         aws.ToString(role.Arn),
 		"assume-role-policy-document": policy,
-		"max-session-duration":        float64(aws.ToInt32(role.MaxSessionDuration)),
+		"max-session-duration":        int64(aws.ToInt32(role.MaxSessionDuration)),
 		"tags":                        tags,
 	} {
 		if got := lookup.Outputs[field]; !reflect.DeepEqual(want, got) {
