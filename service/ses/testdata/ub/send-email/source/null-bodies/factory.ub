@@ -1,0 +1,12 @@
+factory: {
+  imports:         { ses: 'github.com/cloudboss/unobin-library-aws//service/ses' }
+  library-configs: { ses: {} }
+  actions: {
+    send-email: ses.send-email {
+      source:    ''
+      subject:   ''
+      text-body: null
+      html-body: null
+    }
+  }
+}

@@ -1,0 +1,255 @@
+{
+  "name": "compile-ses-send-email",
+  "rootPath": ".",
+  "executor": "root",
+  "cliVersion": "v0.13.2-a.1",
+  "commands": [
+    {
+      "name": "valid",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "valid/factory.ub",
+        "-o",
+        "build-valid",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/valid.stdout",
+      "exitCode": 0
+    },
+    {
+      "name": "missing",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "missing/factory.ub",
+        "-o",
+        "build-missing",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/missing.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "null-source",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "null-source/factory.ub",
+        "-o",
+        "build-null-source",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/null-source.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "null-subject",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "null-subject/factory.ub",
+        "-o",
+        "build-null-subject",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/null-subject.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "omitted-bodies",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "omitted-bodies/factory.ub",
+        "-o",
+        "build-omitted-bodies",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/omitted-bodies.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "null-bodies",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "null-bodies/factory.ub",
+        "-o",
+        "build-null-bodies",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/null-bodies.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-type",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "wrong-type/factory.ub",
+        "-o",
+        "build-wrong-type",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/wrong-type.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "null-elements",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "null-elements/factory.ub",
+        "-o",
+        "build-null-elements",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/null-elements.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-elements",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "wrong-elements/factory.ub",
+        "-o",
+        "build-wrong-elements",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/wrong-elements.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "unknown-inputs",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "unknown-inputs/factory.ub",
+        "-o",
+        "build-unknown-inputs",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/unknown-inputs.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "unknown-output",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "unknown-output/factory.ub",
+        "-o",
+        "build-unknown-output",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/unknown-output.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "missing-source",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "missing-source/factory.ub",
+        "-o",
+        "build-missing-source",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/missing-source.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "missing-subject",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "missing-subject/factory.ub",
+        "-o",
+        "build-missing-subject",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/missing-subject.stdout",
+      "exitCode": 1
+    }
+  ]
+}

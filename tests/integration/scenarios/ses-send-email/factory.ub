@@ -1,0 +1,29 @@
+factory: {
+  imports:         { ses: 'github.com/cloudboss/unobin-library-aws//service/ses' }
+  library-configs: { ses: input.aws-config }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    batch: { type: string, default: 'applied' }
+  }
+  resources: {
+    sender: ses.email-identity {
+      email: 'unobin-ses-sender@sender.invalid'
+    }
+    recipient: ses.email-identity {
+      email: 'unobin-ses-recipient@recipient.invalid'
+    }
+  }
+  actions: {
+    send-email: ses.send-email {
+      @trigger:     input.batch
+      source:       resource.sender.email
+      subject:      input.batch
+      text-body:    ''
+      to-addresses: [resource.recipient.email]
+    }
+  }
+  outputs: { message-id: { value: action.send-email.message-id } }
+}

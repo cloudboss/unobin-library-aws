@@ -1,0 +1,30 @@
+factory: {
+  imports:         { ses: 'github.com/cloudboss/unobin-library-aws//service/ses' }
+  library-configs: { ses: {} }
+  actions: {
+    text: ses.send-email {
+      source:    ''
+      subject:   ''
+      text-body: ''
+    }
+    html: ses.send-email {
+      source:    'bad address'
+      subject:   '雪'
+      html-body: ''
+      region:    null
+    }
+    both: ses.send-email {
+      source:             'sender'
+      subject:            'subject'
+      text-body:          ''
+      html-body:          ''
+      region:             ''
+      to-addresses:       ['b', '', 'b', 'a']
+      cc-addresses:       []
+      bcc-addresses:      null
+      reply-to-addresses: ['r', 'r']
+      return-path:        ''
+    }
+  }
+  outputs: { message-id: { value: action.text.message-id } }
+}

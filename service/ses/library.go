@@ -15,6 +15,11 @@ func Library() *runtime.Library {
 			RequiredAPI: "1.1", SuggestedUnobinVersion: "v0.13.0",
 		},
 		Configuration: config.LibraryConfiguration(),
+		Actions: map[string]runtime.ActionRegistration{
+			"send-email": runtime.MakeAction[
+				svc.SendEmailAction, *svc.SendEmailActionOutput, *awscfg.Configuration,
+			](),
+		},
 		Resources: map[string]runtime.ResourceRegistration{
 			"email-identity": runtime.MakeResource[
 				svc.EmailIdentityResource, *svc.EmailIdentityResourceOutput, *awscfg.Configuration,
