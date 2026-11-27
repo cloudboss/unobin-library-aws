@@ -1,0 +1,24 @@
+factory: {
+  imports:         { eventbridge: 'github.com/cloudboss/unobin-library-aws//service/eventbridge' }
+  library-configs: { eventbridge: input.aws-config }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    description: { type: string, default: 'initial connection' }
+    username:    { type: string, default: 'dummy-initial' }
+  }
+  resources: {
+    connection: eventbridge.connection {
+      name:               'unobin-it-connection'
+      authorization-type: 'BASIC'
+      auth-parameters:    { basic: { username: input.username, password: 'dummy-password' } }
+      description:        input.description
+    }
+  }
+  outputs: {
+    name: { value: resource.connection.name }
+    arn:  { value: resource.connection.connection-arn }
+  }
+}

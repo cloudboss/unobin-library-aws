@@ -1,0 +1,61 @@
+factory: {
+  imports:         { eventbridge: 'github.com/cloudboss/unobin-library-aws//service/eventbridge' }
+  library-configs: { eventbridge: { region: 'us-east-1' } }
+  resources: {
+    basic: eventbridge.connection {
+      name:               'a!'
+      authorization-type: 'BASIC'
+      auth-parameters: {
+        basic:                      { username: 'u', password: 'p' }
+        invocation-http-parameters: { body: [] }
+      }
+    }
+    key: eventbridge.connection {
+      name:               'key'
+      authorization-type: 'API_KEY'
+      auth-parameters: {
+        api-key:                 { key: 'key', value: 'secret' }
+        connectivity-parameters: { resource-parameters: { resource-configuration-arn: '' } }
+      }
+      invocation-connectivity-parameters: {
+        resource-parameters: { resource-configuration-arn: '' }
+      }
+      kms-key-identifier: ''
+    }
+    oauth: eventbridge.connection {
+      name:               'oauth'
+      authorization-type: 'OAUTH_CLIENT_CREDENTIALS'
+      auth-parameters: {
+        oauth: {
+          authorization-endpoint: 'endpoint.invalid'
+          http-method:            'POST'
+          oauth-http-parameters: {
+            header: [{}, null, { key: '', value: '', is-value-secret: null }]
+          }
+          client-parameters: { client-id: 'id', client-secret: 'secret' }
+        }
+      }
+    }
+    optional-client: eventbridge.connection {
+      name:               'optional-client'
+      authorization-type: 'BASIC'
+      auth-parameters: {
+        oauth: {
+          authorization-endpoint: 'not a URL'
+          http-method:            'GET'
+          oauth-http-parameters:  { query-string: [] }
+        }
+      }
+    }
+  }
+  outputs: {
+    key:    { value: resource.key.auth-parameters?.api-key-auth-parameters?.key }
+    value:  { value: resource.key.auth-parameters?.api-key-auth-parameters?.value }
+    basic:  { value: resource.basic.auth-parameters?.basic }
+    client: { value: resource.oauth.auth-parameters?.oauth.client-parameters }
+    body:   { value: resource.basic.auth-parameters?.invocation-http-parameters?.body }
+    header: { value: resource.basic.auth-parameters?.invocation-http-parameters?.header }
+    query:  { value: resource.basic.auth-parameters?.invocation-http-parameters?.query-string }
+    association-input: { value: resource.key.actual-name }
+  }
+}

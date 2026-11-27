@@ -1,0 +1,160 @@
+factory: {
+  imports:         { eventbridge: 'github.com/cloudboss/unobin-library-aws//service/eventbridge' }
+  library-configs: { eventbridge: { endpoint-url: input.endpoint, region: input.region } }
+  inputs: {
+    endpoint:      { type: string }
+    region:        { type: string }
+    trigger:       { type: string }
+    name:          { type: string }
+    authorization: { type: string }
+    auth: {
+      type: optional(
+        object(
+          {
+            api-key: optional(object({ key: string, value: string }))
+            basic:   optional(object({ username: string, password: string }))
+            oauth: optional(
+              object(
+                {
+                  authorization-endpoint: string
+                  http-method:            string
+                  client-parameters: optional(object({ client-id: string, client-secret: string }))
+                  oauth-http-parameters: optional(
+                    object(
+                      {
+                        body: optional(
+                          list(
+                            optional(
+                              object(
+                                {
+                                  key:             optional(string)
+                                  value:           optional(string)
+                                  is-value-secret: optional(boolean)
+                                },
+                              ),
+                            ),
+                          ),
+                        )
+                        header: optional(
+                          list(
+                            optional(
+                              object(
+                                {
+                                  key:             optional(string)
+                                  value:           optional(string)
+                                  is-value-secret: optional(boolean)
+                                },
+                              ),
+                            ),
+                          ),
+                        )
+                        query-string: optional(
+                          list(
+                            optional(
+                              object(
+                                {
+                                  key:             optional(string)
+                                  value:           optional(string)
+                                  is-value-secret: optional(boolean)
+                                },
+                              ),
+                            ),
+                          ),
+                        )
+                      },
+                    ),
+                  )
+                },
+              ),
+            )
+            invocation-http-parameters: optional(
+              object(
+                {
+                  body: optional(
+                    list(
+                      optional(
+                        object(
+                          {
+                            key:             optional(string)
+                            value:           optional(string)
+                            is-value-secret: optional(boolean)
+                          },
+                        ),
+                      ),
+                    ),
+                  )
+                  header: optional(
+                    list(
+                      optional(
+                        object(
+                          {
+                            key:             optional(string)
+                            value:           optional(string)
+                            is-value-secret: optional(boolean)
+                          },
+                        ),
+                      ),
+                    ),
+                  )
+                  query-string: optional(
+                    list(
+                      optional(
+                        object(
+                          {
+                            key:             optional(string)
+                            value:           optional(string)
+                            is-value-secret: optional(boolean)
+                          },
+                        ),
+                      ),
+                    ),
+                  )
+                },
+              ),
+            )
+            connectivity-parameters: optional(
+              object(
+                { resource-parameters: optional(object({ resource-configuration-arn: string })) },
+              ),
+            )
+          },
+        ),
+      )
+    }
+    description: { type: string }
+    key:         { type: string }
+    connectivity: {
+      type: optional(
+        object({ resource-parameters: optional(object({ resource-configuration-arn: string })) }),
+      )
+    }
+  }
+  actions: {
+    seed: test.seed {
+      @trigger: input.trigger
+      echo: {
+        name:          input.name
+        authorization: input.authorization
+        auth:          input.auth
+        description:   input.description
+        key:           input.key
+        connectivity:  input.connectivity
+      }
+    }
+  }
+  resources: {
+    connection: eventbridge.connection {
+      name:                               action.seed.value.name
+      authorization-type:                 action.seed.value.authorization
+      auth-parameters:                    action.seed.value.auth
+      description:                        action.seed.value.description
+      kms-key-identifier:                 action.seed.value.key
+      invocation-connectivity-parameters: action.seed.value.connectivity
+    }
+  }
+  outputs: {
+    name:     { value: resource.connection.name }
+    auth:     { value: resource.connection.auth-parameters }
+    password: { value: resource.connection.auth-parameters?.basic-auth-parameters?.password }
+  }
+}

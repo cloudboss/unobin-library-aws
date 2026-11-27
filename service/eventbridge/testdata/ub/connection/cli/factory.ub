@@ -1,0 +1,22 @@
+factory: {
+  imports:         { eventbridge: 'github.com/cloudboss/unobin-library-aws//service/eventbridge' }
+  library-configs: { eventbridge: { endpoint-url: input.endpoint, region: 'us-east-1' } }
+  inputs: {
+    endpoint: { type: string }
+    name:     { type: string, default: 'cli' }
+  }
+  resources: {
+    connection: eventbridge.connection {
+      name:               input.name
+      authorization-type: 'BASIC'
+      auth-parameters:    { basic: { username: 'user', password: 'secret-marker' } }
+      description:        'initial'
+      kms-key-identifier: 'alias/key'
+    }
+  }
+  outputs: {
+    name:     { value: resource.connection.name }
+    auth:     { value: resource.connection.auth-parameters }
+    password: { value: resource.connection.auth-parameters?.basic-auth-parameters?.password }
+  }
+}

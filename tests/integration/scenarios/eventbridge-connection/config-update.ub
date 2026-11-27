@@ -1,0 +1,9 @@
+stack: {
+  factory: {
+    inputs: { description: 'updated connection', username: 'dummy-updated' }
+  }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}
