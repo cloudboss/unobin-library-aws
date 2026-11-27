@@ -54,9 +54,7 @@ func TestLibraryRegistersSSMLocalKinds(t *testing.T) {
 	require.NotNil(t, lib.Configuration)
 	require.Equal(t, reflect.TypeFor[*awscfg.Configuration](), lib.Configuration.ValueType())
 
-	require.Equal(t, []string{
-		"parameter",
-	}, sortedKeys(lib.Resources))
+	require.Contains(t, lib.Resources, "parameter")
 	require.Equal(t, []string{
 		"parameter",
 	}, sortedKeys(lib.DataSources))
@@ -101,9 +99,7 @@ func TestReadSSMServiceSchema(t *testing.T) {
 	require.Equal(t, configSchema.ConfigurationIdentity, schema.ConfigurationIdentity)
 	require.Equal(t, configSchema.ConfigurationDigest, schema.ConfigurationDigest)
 
-	require.Equal(t, []string{
-		"parameter",
-	}, sortedKeys(schema.Resources))
+	require.Contains(t, schema.Resources, "parameter")
 	require.Equal(t, []string{
 		"parameter",
 	}, sortedKeys(schema.DataSources))

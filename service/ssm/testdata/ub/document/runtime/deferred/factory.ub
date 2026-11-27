@@ -1,0 +1,44 @@
+factory: {
+  imports: { ssm: 'github.com/cloudboss/unobin-library-aws//service/ssm' }
+  inputs: {
+    endpoint: { type: string }
+    region:   { type: string }
+    document: {
+      type: object(
+        {
+          name:            optional(string)
+          content:         optional(string)
+          document-type:   optional(string)
+          document-format: optional(string)
+          attachments-source: optional(
+            list(object({ key: string, name: optional(string), values: list(string) })),
+          )
+          target-type:  optional(string)
+          version-name: optional(string)
+          permissions:  optional(map(string))
+          tags:         optional(map(string))
+        },
+      )
+    }
+  }
+  library-configs: { ssm: { region: input.region, endpoint-url: input.endpoint, max-attempts: 1 } }
+  actions: {
+    seed: test.seed {
+      value: input.document
+    }
+  }
+  resources: {
+    subject: ssm.document {
+      name:               action.seed.name
+      content:            action.seed.content
+      document-type:      action.seed.document-type
+      document-format:    action.seed.document-format
+      attachments-source: action.seed.attachments-source
+      target-type:        action.seed.target-type
+      version-name:       action.seed.version-name
+      permissions:        action.seed.permissions
+      tags:               action.seed.tags
+    }
+  }
+  outputs: { name: { value: resource.subject.name }, arn: { value: resource.subject.arn } }
+}

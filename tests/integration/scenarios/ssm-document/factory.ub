@@ -1,0 +1,39 @@
+factory: {
+  imports: { ssm: 'github.com/cloudboss/unobin-library-aws//service/ssm' }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    message: { type: string, default: 'initial' }
+    tag:     { type: string, default: 'initial' }
+  }
+  library-configs: { ssm: input.aws-config }
+  resources: {
+    document: ssm.document {
+      name:          'unobin-document-it'
+      document-type: 'Command'
+      content: @core.to-json(
+        {
+          schemaVersion: '2.2'
+          description:   'Unobin managed document integration'
+          mainSteps: [
+            {
+              action: 'aws:runShellScript'
+              name:   'script'
+              inputs: { runCommand: [input.message] }
+            },
+          ]
+        },
+      )
+      tags: { unobin: 'ssm-document-it', state: input.tag }
+    }
+  }
+  outputs: {
+    arn:     { value: resource.document.arn }
+    name:    { value: resource.document.name }
+    version: { value: resource.document.document-version }
+    content: { value: resource.document.content }
+    tags:    { value: resource.document.tags }
+  }
+}
