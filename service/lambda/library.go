@@ -64,6 +64,8 @@ func Library() *runtime.Library {
 		},
 		DataSources: map[string]runtime.DataSourceRegistration{
 			"function": makeDataSource[svc.FunctionDataSource, *svc.FunctionDataSourceOutput](),
+			"layer-version": makeDataSource[
+				svc.LayerVersionDataSource, *svc.LayerVersionDataSourceOutput](),
 		},
 		Actions: map[string]runtime.ActionRegistration{
 			"invoke": makeAction[svc.InvokeAction, *svc.InvokeActionOutput](),

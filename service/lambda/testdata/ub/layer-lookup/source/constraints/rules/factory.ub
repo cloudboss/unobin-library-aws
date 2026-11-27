@@ -1,0 +1,55 @@
+factory: {
+  imports:         { lambda: 'github.com/cloudboss/unobin-library-aws//service/lambda' }
+  library-configs: { lambda: {} }
+  data-sources: {
+    missing: lambda.layer-version {}
+    empty: lambda.layer-version {
+      layer-name: ''
+    }
+    empty-arn: lambda.layer-version {
+      layer-version-arn: ''
+    }
+    both: lambda.layer-version {
+      layer-name:        'layer'
+      layer-version-arn: ''
+    }
+    arn-version: lambda.layer-version {
+      layer-version-arn: 'arn:aws:s3:::x'
+      version-number:    0
+    }
+    arn-runtime: lambda.layer-version {
+      layer-version-arn:  'arn:aws:s3:::x'
+      compatible-runtime: 'python3.12'
+    }
+    arn-architecture: lambda.layer-version {
+      layer-version-arn:       'arn:aws:s3:::x'
+      compatible-architecture: 'arm64'
+    }
+    version-runtime: lambda.layer-version {
+      layer-name:         'layer'
+      version-number:     0
+      compatible-runtime: 'python3.12'
+    }
+    version-architecture: lambda.layer-version {
+      layer-name:              'layer'
+      version-number:          1
+      compatible-architecture: 'arm64'
+    }
+    runtime: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'Python3.12'
+    }
+    empty-runtime: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: ''
+    }
+    architecture: lambda.layer-version {
+      layer-name:              'layer'
+      compatible-architecture: 'ARM64'
+    }
+    empty-architecture: lambda.layer-version {
+      layer-name:              'layer'
+      compatible-architecture: ''
+    }
+  }
+}

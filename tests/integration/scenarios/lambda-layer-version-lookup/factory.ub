@@ -1,0 +1,112 @@
+factory: {
+  imports: { aws-lambda: 'github.com/cloudboss/unobin-library-aws//service/lambda' }
+  assets: {
+    first:  './_output/first.zip'
+    second: './_output/second.zip'
+  }
+  library-configs: { aws-lambda: {} }
+  inputs:          { updated: { type: boolean, default: false } }
+  resources: {
+    layer: aws-lambda.layer-version {
+      layer-name: 'unobin-it-layer-lookup'
+      content:    { zip-file-path: if input.updated then asset.second.path else asset.first.path }
+      source-code-hash:         if input.updated then 'second' else 'first'
+      compatible-architectures: ['x86_64']
+      compatible-runtimes:      ['python3.12']
+    }
+  }
+  data-sources: {
+    latest: aws-lambda.layer-version {
+      @depends-on: [resource.layer]
+      layer-name:  resource.layer.layer-name
+    }
+    explicit: aws-lambda.layer-version {
+      @depends-on:    [resource.layer]
+      layer-name:     resource.layer.layer-name
+      version-number: resource.layer.version
+    }
+    versioned-arn: aws-lambda.layer-version {
+      @depends-on:       [resource.layer]
+      layer-version-arn: resource.layer.layer-version-arn
+    }
+    unversioned-arn: aws-lambda.layer-version {
+      @depends-on:       [resource.layer]
+      layer-version-arn: resource.layer.layer-arn
+    }
+    filtered: aws-lambda.layer-version {
+      @depends-on:             [resource.layer]
+      layer-name:              resource.layer.layer-name
+      compatible-architecture: 'x86_64'
+      compatible-runtime:      'python3.12'
+    }
+  }
+  outputs: {
+    lookups: {
+      value: [
+
+        {
+          arn:           data-source.latest.layer-version-arn
+          layer-arn:     data-source.latest.layer-arn
+          name:          data-source.latest.layer-name
+          version:       data-source.latest.version
+          checksum:      data-source.latest.content.code-sha256
+          size:          data-source.latest.content.code-size
+          architectures: data-source.latest.compatible-architectures
+          runtimes:      data-source.latest.compatible-runtimes
+        },
+        {
+          arn:           data-source.explicit.layer-version-arn
+          layer-arn:     data-source.explicit.layer-arn
+          name:          data-source.explicit.layer-name
+          version:       data-source.explicit.version
+          checksum:      data-source.explicit.content.code-sha256
+          size:          data-source.explicit.content.code-size
+          architectures: data-source.explicit.compatible-architectures
+          runtimes:      data-source.explicit.compatible-runtimes
+        },
+        {
+          arn:           data-source.versioned-arn.layer-version-arn
+          layer-arn:     data-source.versioned-arn.layer-arn
+          name:          data-source.versioned-arn.layer-name
+          version:       data-source.versioned-arn.version
+          checksum:      data-source.versioned-arn.content.code-sha256
+          size:          data-source.versioned-arn.content.code-size
+          architectures: data-source.versioned-arn.compatible-architectures
+          runtimes:      data-source.versioned-arn.compatible-runtimes
+        },
+        {
+          arn:           data-source.unversioned-arn.layer-version-arn
+          layer-arn:     data-source.unversioned-arn.layer-arn
+          name:          data-source.unversioned-arn.layer-name
+          version:       data-source.unversioned-arn.version
+          checksum:      data-source.unversioned-arn.content.code-sha256
+          size:          data-source.unversioned-arn.content.code-size
+          architectures: data-source.unversioned-arn.compatible-architectures
+          runtimes:      data-source.unversioned-arn.compatible-runtimes
+        },
+        {
+          arn:           data-source.filtered.layer-version-arn
+          layer-arn:     data-source.filtered.layer-arn
+          name:          data-source.filtered.layer-name
+          version:       data-source.filtered.version
+          checksum:      data-source.filtered.content.code-sha256
+          size:          data-source.filtered.content.code-size
+          architectures: data-source.filtered.compatible-architectures
+          runtimes:      data-source.filtered.compatible-runtimes
+        },
+      ]
+    }
+    published: {
+      value: {
+        arn:           resource.layer.layer-version-arn
+        layer-arn:     resource.layer.layer-arn
+        name:          resource.layer.layer-name
+        version:       resource.layer.version
+        checksum:      resource.layer.code-sha256
+        size:          resource.layer.code-size
+        architectures: resource.layer.compatible-architectures
+        runtimes:      resource.layer.compatible-runtimes
+      }
+    }
+  }
+}

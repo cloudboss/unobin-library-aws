@@ -1,0 +1,21 @@
+factory: {
+  imports:         { lambda: 'github.com/cloudboss/unobin-library-aws//service/lambda' }
+  library-configs: { lambda: {} }
+  data-sources: {
+    lookup: lambda.layer-version {
+      layer-name:          'layer'
+      version:             1
+      compatible-runtimes: ['x']
+      arn:                 'x'
+      source-code-hash:    'x'
+      content:             {}
+    }
+  }
+  outputs: {
+    bad-0: { value: data-source.lookup.arn }
+    bad-1: { value: data-source.lookup.source-code-hash }
+    bad-2: { value: data-source.lookup.source-code-size }
+    bad-3: { value: data-source.lookup.code-sha256 }
+    bad-4: { value: data-source.lookup.content.location }
+  }
+}

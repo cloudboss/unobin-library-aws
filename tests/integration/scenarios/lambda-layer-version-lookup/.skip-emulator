@@ -1,0 +1,1 @@
+Installed emulators do not resolve unversioned layer ARNs in Lambda ListLayerVersions.

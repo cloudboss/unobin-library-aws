@@ -1,0 +1,232 @@
+factory: {
+  imports:         { lambda: 'github.com/cloudboss/unobin-library-aws//service/lambda' }
+  library-configs: { lambda: {} }
+  data-sources: {
+    runtime-0: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs'
+    }
+    runtime-1: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs4.3'
+    }
+    runtime-2: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs6.10'
+    }
+    runtime-3: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs8.10'
+    }
+    runtime-4: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs10.x'
+    }
+    runtime-5: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs12.x'
+    }
+    runtime-6: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs14.x'
+    }
+    runtime-7: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs16.x'
+    }
+    runtime-8: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs18.x'
+    }
+    runtime-9: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs20.x'
+    }
+    runtime-10: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs22.x'
+    }
+    runtime-11: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs24.x'
+    }
+    runtime-12: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'java8'
+    }
+    runtime-13: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'java8.al2'
+    }
+    runtime-14: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'java11'
+    }
+    runtime-15: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'java17'
+    }
+    runtime-16: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'java21'
+    }
+    runtime-17: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'java25'
+    }
+    runtime-18: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python2.7'
+    }
+    runtime-19: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python3.6'
+    }
+    runtime-20: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python3.7'
+    }
+    runtime-21: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python3.8'
+    }
+    runtime-22: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python3.9'
+    }
+    runtime-23: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python3.10'
+    }
+    runtime-24: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python3.11'
+    }
+    runtime-25: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python3.12'
+    }
+    runtime-26: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python3.13'
+    }
+    runtime-27: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'python3.14'
+    }
+    runtime-28: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'dotnetcore1.0'
+    }
+    runtime-29: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'dotnetcore2.0'
+    }
+    runtime-30: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'dotnetcore2.1'
+    }
+    runtime-31: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'dotnetcore3.1'
+    }
+    runtime-32: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'dotnet6'
+    }
+    runtime-33: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'dotnet8'
+    }
+    runtime-34: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'dotnet10'
+    }
+    runtime-35: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'nodejs4.3-edge'
+    }
+    runtime-36: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'go1.x'
+    }
+    runtime-37: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'ruby2.5'
+    }
+    runtime-38: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'ruby2.7'
+    }
+    runtime-39: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'ruby3.2'
+    }
+    runtime-40: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'ruby3.3'
+    }
+    runtime-41: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'ruby3.4'
+    }
+    runtime-42: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'ruby4.0'
+    }
+    runtime-43: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'provided'
+    }
+    runtime-44: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'provided.al2'
+    }
+    runtime-45: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'provided.al2023'
+    }
+    runtime-46: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'java8.al2023'
+    }
+    runtime-47: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'java11.al2023'
+    }
+    runtime-48: lambda.layer-version {
+      layer-name:         'layer'
+      compatible-runtime: 'java17.al2023'
+    }
+    arm: lambda.layer-version {
+      layer-name:              'layer'
+      compatible-architecture: 'arm64'
+    }
+    x86: lambda.layer-version {
+      layer-name:              'layer'
+      compatible-architecture: 'x86_64'
+    }
+    explicit: lambda.layer-version {
+      layer-name:     'layer'
+      version-number: -1
+    }
+    arn: lambda.layer-version {
+      layer-version-arn: 'arn:aws:s3:::bucket'
+    }
+  }
+  outputs: {
+    field-0:  { value: data-source.explicit.layer-version-arn }
+    field-1:  { value: data-source.explicit.layer-arn }
+    field-2:  { value: data-source.explicit.layer-name }
+    field-3:  { value: data-source.explicit.version }
+    field-4:  { value: data-source.explicit.compatible-architectures }
+    field-5:  { value: data-source.explicit.compatible-runtimes }
+    field-6:  { value: data-source.explicit.created-date }
+    field-7:  { value: data-source.explicit.description }
+    field-8:  { value: data-source.explicit.license-info }
+    field-9:  { value: data-source.explicit.content.code-sha256 }
+    field-10: { value: data-source.explicit.content.code-size }
+    field-11: { value: data-source.explicit.content.signing-job-arn }
+    field-12: { value: data-source.explicit.content.signing-profile-version-arn }
+  }
+}
