@@ -120,6 +120,8 @@ func emailEndpoint(t *testing.T) *emailAPI {
 		case "GetIdentityVerificationAttributes":
 			if api.cancelRead != nil {
 				api.cancelRead()
+				<-r.Context().Done()
+				return
 			}
 			entry := ""
 			if api.identities[key] && !api.absentRead {
@@ -367,6 +369,9 @@ func TestEmailNativeFailedCreatePersistence(t *testing.T) {
 			}
 			_, err := executor.ApplyPlan(ctx, savedEmailPlan(t, executor))
 			require.Error(t, err)
+			if mode == "cancel" {
+				require.ErrorIs(t, err, context.Canceled)
+			}
 			if mode == "read-cleanup" {
 				require.ErrorContains(t, err, "GetIdentityVerificationAttributes failed")
 				require.ErrorContains(t, err, "DeleteIdentity failed")
