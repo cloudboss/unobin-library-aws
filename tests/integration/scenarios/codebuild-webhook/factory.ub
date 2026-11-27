@@ -1,0 +1,53 @@
+factory: {
+  description: 'Manages a manual CodeBuild webhook with its project and IAM role.'
+  imports: {
+    codebuild: 'github.com/cloudboss/unobin-library-aws//service/codebuild'
+    iam:       'github.com/cloudboss/unobin-library-aws//service/iam'
+  }
+  library-configs: { codebuild: input.aws-config, iam: input.aws-config }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    pattern:    { type: string, default: '^refs/heads/main$' }
+    build-type: { type: string, default: 'BUILD' }
+  }
+  resources: {
+    role: iam.role {
+      role-name: 'unobin-it-codebuild-webhook-role'
+      assume-role-policy-document: @core.to-json(
+        {
+          Version: '2012-10-17'
+          Statement: [
+            {
+              Effect:    'Allow'
+              Principal: { Service: 'codebuild.amazonaws.com' }
+              Action:    'sts:AssumeRole'
+            },
+          ]
+        },
+      )
+    }
+    project: codebuild.project {
+      name:         'unobin-it-codebuild-webhook'
+      service-role: resource.role.arn
+      artifacts:    { type: 'NO_ARTIFACTS' }
+      environment: {
+        compute-type: 'BUILD_GENERAL1_SMALL'
+        image:        'aws/codebuild/standard:7.0'
+        type:         'LINUX_CONTAINER'
+      }
+      source: { type: 'GITHUB', location: 'https://github.com/unobin-fixture/synthetic-project' }
+    }
+    webhook: codebuild.webhook {
+      project-name:    resource.project.name
+      manual-creation: true
+      build-type:      input.build-type
+      filter-groups: [
+        [{ type: 'EVENT', pattern: 'PUSH' }, { type: 'HEAD_REF', pattern: input.pattern }],
+      ]
+    }
+  }
+  outputs: { project: { value: resource.webhook.project-name } }
+}

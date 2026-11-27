@@ -1,0 +1,37 @@
+factory: {
+  imports:         { codebuild: 'github.com/cloudboss/unobin-library-aws//service/codebuild' }
+  library-configs: { codebuild: { region: 'us-east-1' } }
+  resources: {
+    webhook: codebuild.webhook {
+      project-name:    'project'
+      build-type:      'BUILD'
+      manual-creation: true
+      filter-groups: [
+        [
+          { type: 'EVENT', pattern: 'unusual [' },
+          { type: 'BASE_REF', pattern: 'unusual [' },
+          { type: 'HEAD_REF', pattern: 'unusual [' },
+          { type: 'ACTOR_ACCOUNT_ID', pattern: 'unusual [' },
+          { type: 'FILE_PATH', pattern: 'unusual [' },
+          { type: 'COMMIT_MESSAGE', pattern: 'unusual [' },
+          { type: 'WORKFLOW_NAME', pattern: 'unusual [' },
+          { type: 'TAG_NAME', pattern: 'unusual [' },
+          { type: 'RELEASE_NAME', pattern: 'unusual [' },
+          { type: 'REPOSITORY_NAME', pattern: 'unusual [' },
+          { type: 'ORGANIZATION_NAME', pattern: 'unusual [' },
+        ],
+      ]
+      pull-request-build-policy: {
+        requires-comment-approval: 'DISABLED'
+        approver-roles: [
+          'GITHUB_READ', 'GITHUB_TRIAGE', 'GITHUB_WRITE', 'GITHUB_MAINTAIN',
+          'GITHUB_ADMIN', 'GITLAB_GUEST', 'GITLAB_PLANNER', 'GITLAB_REPORTER',
+          'GITLAB_DEVELOPER', 'GITLAB_MAINTAINER', 'GITLAB_OWNER',
+          'BITBUCKET_READ', 'BITBUCKET_WRITE', 'BITBUCKET_ADMIN',
+        ]
+      }
+      scope-configuration: { name: '[', domain: '[', scope: 'GITHUB_ORGANIZATION' }
+    }
+  }
+  outputs: { all: { value: resource.webhook } }
+}

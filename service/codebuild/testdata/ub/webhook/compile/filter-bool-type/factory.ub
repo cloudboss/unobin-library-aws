@@ -1,0 +1,11 @@
+factory: {
+  imports:         { codebuild: 'github.com/cloudboss/unobin-library-aws//service/codebuild' }
+  library-configs: { codebuild: { region: 'us-east-1' } }
+  resources: {
+    webhook: codebuild.webhook {
+      project-name:  'project'
+      filter-groups: [[{ type: 'EVENT', pattern: 'PUSH', exclude-matched-pattern: 'false' }]]
+    }
+  }
+  outputs: { all: { value: resource.webhook } }
+}

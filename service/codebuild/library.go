@@ -30,6 +30,9 @@ func Library() *runtime.Library {
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
 			"project": makeResource[svc.ProjectResource, *svc.ProjectResourceOutput](),
+			"webhook": runtime.MakeResource[
+				svc.WebhookResource, *svc.WebhookResourceOutput, *awscfg.Configuration,
+			]((&svc.WebhookResource{}).ResourceDefinition()),
 		},
 		Actions: map[string]runtime.ActionRegistration{
 			"start-build": runtime.MakeAction[

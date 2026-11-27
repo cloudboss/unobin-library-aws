@@ -1,0 +1,7 @@
+stack: {
+  factory: { inputs: { endpoint: 'ENDPOINT', value: { project-name: 'project' } } }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}
