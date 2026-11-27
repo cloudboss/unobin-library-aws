@@ -1,0 +1,1 @@
+{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.schema","severity":"error","message":"resource.subject: constraints[15] (predicate): output bucket must be 3 to 63 bytes","path":"bucket-short/factory.ub","span":{"start":{"line":5,"column":30,"offset":169}}}],"files":[]}

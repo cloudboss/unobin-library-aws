@@ -1,0 +1,57 @@
+factory: {
+  imports: { ssm: 'github.com/cloudboss/unobin-library-aws//service/ssm' }
+  inputs: {
+    endpoint: { type: string }
+    region:   { type: string }
+    association: {
+      type: object(
+        {
+          name:                             optional(string)
+          apply-only-at-cron-interval:      optional(boolean)
+          association-name:                 optional(string)
+          automation-target-parameter-name: optional(string)
+          calendar-names:                   optional(list(string))
+          compliance-severity:              optional(string)
+          document-version:                 optional(string)
+          max-concurrency:                  optional(string)
+          max-errors:                       optional(string)
+          output-location: optional(
+            object(
+              {
+                s3-bucket-name: optional(string)
+                s3-key-prefix:  optional(string)
+                s3-region:      optional(string)
+              },
+            ),
+          )
+          parameters:          optional(map(string))
+          schedule-expression: optional(string)
+          sync-compliance:     optional(string)
+          targets: optional(list(object({ key: optional(string), values: optional(list(string)) })))
+          tags:    optional(map(string))
+          wait-for-success-timeout-seconds: optional(integer)
+        },
+      )
+    }
+  }
+  library-configs: { ssm: { region: input.region, endpoint-url: input.endpoint, max-attempts: 1 } }
+  resources: {
+    subject: ssm.association {
+      name:                             input.association.name
+      association-name:                 input.association.association-name
+      automation-target-parameter-name: input.association.automation-target-parameter-name
+      calendar-names:                   input.association.calendar-names
+      compliance-severity:              input.association.compliance-severity
+      document-version:                 input.association.document-version
+      max-concurrency:                  input.association.max-concurrency
+      max-errors:                       input.association.max-errors
+      output-location:                  input.association.output-location
+      parameters:                       input.association.parameters
+      schedule-expression:              input.association.schedule-expression
+      sync-compliance:                  input.association.sync-compliance
+      targets:                          input.association.targets
+      tags:                             input.association.tags
+    }
+  }
+  outputs: { id: { value: resource.subject.association-id }, arn: { value: resource.subject.arn } }
+}

@@ -1,0 +1,64 @@
+factory: {
+  imports: { ssm: 'github.com/cloudboss/unobin-library-aws//service/ssm' }
+  inputs: {
+    endpoint: { type: string }
+    region:   { type: string }
+    association: {
+      type: object(
+        {
+          name:                             optional(string)
+          apply-only-at-cron-interval:      optional(boolean)
+          association-name:                 optional(string)
+          automation-target-parameter-name: optional(string)
+          calendar-names:                   optional(list(string))
+          compliance-severity:              optional(string)
+          document-version:                 optional(string)
+          max-concurrency:                  optional(string)
+          max-errors:                       optional(string)
+          output-location: optional(
+            object(
+              {
+                s3-bucket-name: optional(string)
+                s3-key-prefix:  optional(string)
+                s3-region:      optional(string)
+              },
+            ),
+          )
+          parameters:          optional(map(string))
+          schedule-expression: optional(string)
+          sync-compliance:     optional(string)
+          targets: optional(list(object({ key: optional(string), values: optional(list(string)) })))
+          tags:    optional(map(string))
+          wait-for-success-timeout-seconds: optional(integer)
+        },
+      )
+    }
+  }
+  library-configs: { ssm: { region: input.region, endpoint-url: input.endpoint, max-attempts: 1 } }
+  actions: {
+    seed: test.seed {
+      value: input.association
+    }
+  }
+  resources: {
+    subject: ssm.association {
+      name:                             action.seed.name
+      apply-only-at-cron-interval:      action.seed.apply-only-at-cron-interval
+      association-name:                 action.seed.association-name
+      automation-target-parameter-name: action.seed.automation-target-parameter-name
+      calendar-names:                   action.seed.calendar-names
+      compliance-severity:              action.seed.compliance-severity
+      document-version:                 action.seed.document-version
+      max-concurrency:                  action.seed.max-concurrency
+      max-errors:                       action.seed.max-errors
+      output-location:                  action.seed.output-location
+      parameters:                       action.seed.parameters
+      schedule-expression:              action.seed.schedule-expression
+      sync-compliance:                  action.seed.sync-compliance
+      targets:                          action.seed.targets
+      tags:                             action.seed.tags
+      wait-for-success-timeout-seconds: action.seed.wait-for-success-timeout-seconds
+    }
+  }
+  outputs: { id: { value: resource.subject.association-id }, arn: { value: resource.subject.arn } }
+}

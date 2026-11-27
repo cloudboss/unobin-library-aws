@@ -37,8 +37,9 @@ func Library() *runtime.Library {
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
-			"document":  makeResource[svc.DocumentResource, *svc.DocumentResourceOutput](),
-			"parameter": makeResource[svc.ParameterResource, *svc.ParameterResourceOutput](),
+			"association": makeResource[svc.AssociationResource, *svc.AssociationResourceOutput](),
+			"document":    makeResource[svc.DocumentResource, *svc.DocumentResourceOutput](),
+			"parameter":   makeResource[svc.ParameterResource, *svc.ParameterResourceOutput](),
 		},
 		DataSources: map[string]runtime.DataSourceRegistration{
 			"parameter": makeDataSource[svc.ParameterDataSource, *svc.ParameterDataSourceOutput](),

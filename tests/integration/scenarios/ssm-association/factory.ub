@@ -1,0 +1,56 @@
+factory: {
+  imports: { ssm: 'github.com/cloudboss/unobin-library-aws//service/ssm' }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    message:     { type: string, default: 'initial' }
+    concurrency: { type: string, default: '1' }
+    tag:         { type: string, default: 'initial' }
+  }
+  library-configs: { ssm: input.aws-config }
+  resources: {
+    document: ssm.document {
+      name:          'unobin-association-document-it'
+      document-type: 'Command'
+      content: @core.to-json(
+        {
+          schemaVersion: '2.2'
+          description:   'Unobin managed association integration'
+          parameters:    { Message: { type: 'String' } }
+          mainSteps: [
+            {
+              action: 'aws:runShellScript'
+              name:   'script'
+              inputs: { runCommand: ['echo {{ Message }}'] }
+            },
+          ]
+        },
+      )
+      tags: { unobin: 'ssm-association-it' }
+    }
+    subject: ssm.association {
+      name:                resource.document.name
+      association-name:    'unobin-association-it'
+      document-version:    '$DEFAULT'
+      parameters:          { Message: input.message }
+      targets:             [{ key: 'tag:unobin-association-it', values: ['managed-test-target'] }]
+      max-concurrency:     input.concurrency
+      max-errors:          '0'
+      compliance-severity: 'LOW'
+      schedule-expression: 'rate(1 day)'
+      tags:                { unobin: 'ssm-association-it', state: input.tag }
+      wait-for-success-timeout-seconds: 0
+    }
+  }
+  outputs: {
+    id:               { value: resource.subject.association-id }
+    arn:              { value: resource.subject.arn }
+    name:             { value: resource.subject.name }
+    document-version: { value: resource.subject.document-version }
+    parameters:       { value: resource.subject.parameters }
+    targets:          { value: resource.subject.targets }
+    tags:             { value: resource.subject.tags }
+  }
+}

@@ -1,0 +1,634 @@
+{
+  "name": "compile-association",
+  "rootPath": ".",
+  "executor": "root",
+  "commands": [
+    {
+      "name": "valid",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "valid/factory.ub",
+        "-o",
+        "build-valid",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/valid.stdout",
+      "exitCode": 0
+    },
+    {
+      "name": "populated",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "populated/factory.ub",
+        "-o",
+        "build-populated",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/populated.stdout",
+      "exitCode": 0
+    },
+    {
+      "name": "empty-name",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "empty-name/factory.ub",
+        "-o",
+        "build-empty-name",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/empty-name.stdout",
+      "exitCode": 0
+    },
+    {
+      "name": "empty-collections",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "empty-collections/factory.ub",
+        "-o",
+        "build-empty-collections",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/empty-collections.stdout",
+      "exitCode": 0
+    },
+    {
+      "name": "omitted-name",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "omitted-name/factory.ub",
+        "-o",
+        "build-omitted-name",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/omitted-name.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "null-name",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "null-name/factory.ub",
+        "-o",
+        "build-null-name",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/null-name.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-type",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "wrong-type/factory.ub",
+        "-o",
+        "build-wrong-type",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/wrong-type.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "bad-association-name",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "bad-association-name/factory.ub",
+        "-o",
+        "build-bad-association-name",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/bad-association-name.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "short-association-name",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "short-association-name/factory.ub",
+        "-o",
+        "build-short-association-name",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/short-association-name.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "long-association-name",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "long-association-name/factory.ub",
+        "-o",
+        "build-long-association-name",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/long-association-name.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "automation-empty",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "automation-empty/factory.ub",
+        "-o",
+        "build-automation-empty",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/automation-empty.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "automation-bytes",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "automation-bytes/factory.ub",
+        "-o",
+        "build-automation-bytes",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/automation-bytes.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "schedule-empty",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "schedule-empty/factory.ub",
+        "-o",
+        "build-schedule-empty",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/schedule-empty.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "schedule-bytes",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "schedule-bytes/factory.ub",
+        "-o",
+        "build-schedule-bytes",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/schedule-bytes.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "bad-version",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "bad-version/factory.ub",
+        "-o",
+        "build-bad-version",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/bad-version.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "bad-concurrency",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "bad-concurrency/factory.ub",
+        "-o",
+        "build-bad-concurrency",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/bad-concurrency.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "bad-errors",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "bad-errors/factory.ub",
+        "-o",
+        "build-bad-errors",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/bad-errors.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "bad-severity",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "bad-severity/factory.ub",
+        "-o",
+        "build-bad-severity",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/bad-severity.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "bad-sync",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "bad-sync/factory.ub",
+        "-o",
+        "build-bad-sync",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/bad-sync.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "targets-over",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "targets-over/factory.ub",
+        "-o",
+        "build-targets-over",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/targets-over.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "values-over",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "values-over/factory.ub",
+        "-o",
+        "build-values-over",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/values-over.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "target-null-key",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "target-null-key/factory.ub",
+        "-o",
+        "build-target-null-key",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/target-null-key.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "target-null-values",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "target-null-values/factory.ub",
+        "-o",
+        "build-target-null-values",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/target-null-values.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "target-missing-key",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "target-missing-key/factory.ub",
+        "-o",
+        "build-target-missing-key",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/target-missing-key.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "target-key-over",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "target-key-over/factory.ub",
+        "-o",
+        "build-target-key-over",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/target-key-over.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "bucket-missing",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "bucket-missing/factory.ub",
+        "-o",
+        "build-bucket-missing",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/bucket-missing.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "bucket-null",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "bucket-null/factory.ub",
+        "-o",
+        "build-bucket-null",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/bucket-null.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "bucket-short",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "bucket-short/factory.ub",
+        "-o",
+        "build-bucket-short",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/bucket-short.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "prefix-over",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "prefix-over/factory.ub",
+        "-o",
+        "build-prefix-over",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/prefix-over.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "region-short",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "region-short/factory.ub",
+        "-o",
+        "build-region-short",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/region-short.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "excluded-version",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "excluded-version/factory.ub",
+        "-o",
+        "build-excluded-version",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/excluded-version.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "excluded-dispatch-role",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "excluded-dispatch-role/factory.ub",
+        "-o",
+        "build-excluded-dispatch-role",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/excluded-dispatch-role.stdout",
+      "exitCode": 1
+    },
+    {
+      "name": "managed-scenario",
+      "args": [
+        "compile",
+        "--format",
+        "json",
+        "-p",
+        "modules/local/aws/tests/integration/scenarios/ssm-association",
+        "-o",
+        "build-scenario",
+        "--replace-unobin",
+        "$REPO_ROOT",
+        "--replace-go-module",
+        "github.com/cloudboss/unobin-library-aws=$WORKSPACE/modules/local/aws"
+      ],
+      "normalize": "json",
+      "stdout": "want/managed-scenario.stdout",
+      "exitCode": 0
+    }
+  ]
+}

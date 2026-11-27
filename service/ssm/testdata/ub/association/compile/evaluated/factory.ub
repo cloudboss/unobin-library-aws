@@ -1,0 +1,22 @@
+factory: {
+  imports: { ssm: 'github.com/cloudboss/unobin-library-aws//service/ssm' }
+  inputs: {
+    endpoint: { type: string }
+    name:     { type: string }
+    severity: { type: optional(string) }
+  }
+  library-configs: { ssm: { region: 'us-east-1', endpoint-url: input.endpoint, max-attempts: 1 } }
+  resources: {
+    subject: ssm.association {
+      name:                input.name
+      compliance-severity: input.severity
+      targets:             [{ key: 'tag:key', values: [] }]
+    }
+  }
+  outputs: {
+    arn:        { value: resource.subject.arn }
+    version:    { value: resource.subject.document-version }
+    parameters: { value: resource.subject.parameters }
+    targets:    { value: resource.subject.targets }
+  }
+}
