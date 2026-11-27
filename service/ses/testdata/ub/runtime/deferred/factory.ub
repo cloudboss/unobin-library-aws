@@ -1,0 +1,25 @@
+factory: {
+  imports:         { ses: 'github.com/cloudboss/unobin-library-aws//service/ses' }
+  library-configs: { ses: { endpoint-url: input.endpoint, region: input.region, max-attempts: 1 } }
+  inputs: {
+    endpoint: { type: string }
+    region:   { type: string }
+    email:    { type: string }
+    trigger:  { type: string }
+  }
+  actions: {
+    seed: test.seed {
+      @trigger: input.trigger
+      echo:     input.email
+    }
+  }
+  resources: {
+    identity: ses.email-identity {
+      email: action.seed.value
+    }
+  }
+  outputs: {
+    email: { value: resource.identity.email }
+    arn:   { value: resource.identity.arn }
+  }
+}

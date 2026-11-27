@@ -1,0 +1,14 @@
+stack: {
+  factory: {
+    inputs: {
+      endpoint: 'ENDPOINT'
+      region:   'us-east-1'
+      email:    'a@example.test.'
+      trigger:  'initial'
+    }
+  }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}

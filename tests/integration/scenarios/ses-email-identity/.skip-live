@@ -1,0 +1,1 @@
+Email verification requests use emulator-owned identities and must not contact external recipients.

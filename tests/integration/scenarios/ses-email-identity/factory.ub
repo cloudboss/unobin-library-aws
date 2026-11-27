@@ -1,0 +1,20 @@
+factory: {
+  imports:         { ses: 'github.com/cloudboss/unobin-library-aws//service/ses' }
+  library-configs: { ses: input.aws-config }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    email: { type: string, default: 'unobin-ses-initial@example.test.' }
+  }
+  resources: {
+    identity: ses.email-identity {
+      email: input.email
+    }
+  }
+  outputs: {
+    email: { value: resource.identity.email }
+    arn:   { value: resource.identity.arn }
+  }
+}

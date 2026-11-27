@@ -218,6 +218,13 @@
       "alias": "aws-secretsmanager"
     },
     {
+      "title": "SES",
+      "slug": "ses",
+      "package": "service/ses",
+      "module": "github.com/cloudboss/unobin-library-aws//service/ses",
+      "alias": "aws-ses"
+    },
+    {
       "title": "Step Functions",
       "slug": "sfn",
       "package": "service/sfn",
