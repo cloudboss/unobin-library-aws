@@ -1,1 +1,0 @@
-{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.resolve","severity":"error","message":"library \"eks\" has no action \"cluster-auth\"","path":"old-action/factory.ub","span":{"start":{"line":5,"column":28,"offset":165}}}],"files":[]}

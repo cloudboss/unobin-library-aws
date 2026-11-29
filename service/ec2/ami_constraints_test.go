@@ -9,7 +9,7 @@ import (
 )
 
 func TestAMIInputConstraints(t *testing.T) {
-	schema := readLibrarySchema(t).DataSources["ami"]
+	schema := testutil.ReadLibrarySchema(t).DataSources["ami"]
 	for _, tt := range []struct {
 		name   string
 		inputs map[string]any

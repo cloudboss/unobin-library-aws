@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/ssm"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersSsm checks the runtime registration: the SSM parameter
@@ -42,7 +43,7 @@ func TestLibraryRegistersSsm(t *testing.T) {
 // resource and data source: input and output field types, sensitivity, defaults,
 // and the resource's derived constraints.
 func TestSsmSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"parameter": {
@@ -104,7 +105,7 @@ func TestSsmSchemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run("resource/"+key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 
@@ -131,7 +132,7 @@ func TestSsmSchemas(t *testing.T) {
 	for key, want := range dataSources {
 		t.Run("data-source/"+key, func(t *testing.T) {
 			require.Contains(t, schema.DataSources, key)
-			assertTypeSchemaEqual(t, want, schema.DataSources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.DataSources[key])
 		})
 	}
 }

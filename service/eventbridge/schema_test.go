@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/eventbridge"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersEventbridge checks the runtime registration: the event
@@ -41,7 +42,7 @@ func TestLibraryRegistersEventbridge(t *testing.T) {
 // Nested object fields are listed in goschema's declaration order, which the
 // comparison checks directly.
 func TestEventbridgeSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"event-bus": {
@@ -354,7 +355,7 @@ func TestEventbridgeSchemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }

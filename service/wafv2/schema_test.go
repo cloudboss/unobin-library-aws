@@ -10,10 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/wafv2"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 func TestWebACLSchemaTopLevelContract(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Empty(t, schema.DataSources)
 	require.Empty(t, schema.Actions)
 	got := schema.Resources["web-acl"]
@@ -51,7 +52,7 @@ func TestWebACLSchemaTopLevelContract(t *testing.T) {
 }
 
 func TestWebACLAssociationSchemaContract(t *testing.T) {
-	resource := readLibrarySchema(t).Resources["web-acl-association"]
+	resource := testutil.ReadLibrarySchema(t).Resources["web-acl-association"]
 	require.NotNil(t, resource)
 
 	assert.Equal(t, []string{"resource-arn", "web-acl-arn"}, typeKeys(resource.Inputs))
@@ -70,7 +71,7 @@ func TestWebACLAssociationSchemaContract(t *testing.T) {
 }
 
 func TestWebACLSchemaContainsNoUnknownOrOpaqueTypes(t *testing.T) {
-	resource := readLibrarySchema(t).Resources["web-acl"]
+	resource := testutil.ReadLibrarySchema(t).Resources["web-acl"]
 	require.NotNil(t, resource)
 	for name, value := range resource.Inputs {
 		assertConcreteSchemaType(t, value, "input."+name)
@@ -81,7 +82,7 @@ func TestWebACLSchemaContainsNoUnknownOrOpaqueTypes(t *testing.T) {
 }
 
 func TestWebACLStatementSchemaHasFiniteLogicalLevels(t *testing.T) {
-	resource := readLibrarySchema(t).Resources["web-acl"]
+	resource := testutil.ReadLibrarySchema(t).Resources["web-acl"]
 	require.NotNil(t, resource)
 	rules := requireOptionalSchemaType(t, resource.Inputs["rules"], "input.rules")
 	rule := requireListSchemaType(t, rules, "input.rules")
@@ -125,7 +126,7 @@ func TestWebACLStatementSchemaHasFiniteLogicalLevels(t *testing.T) {
 }
 
 func TestWebACLRuleActionSchemaExcludesMonetize(t *testing.T) {
-	resource := readLibrarySchema(t).Resources["web-acl"]
+	resource := testutil.ReadLibrarySchema(t).Resources["web-acl"]
 	rules := requireOptionalSchemaType(t, resource.Inputs["rules"], "input.rules")
 	rule := requireListSchemaType(t, rules, "input.rules")
 	action := requireObjectField(t, rule, "action", "input.rules[].action")

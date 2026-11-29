@@ -9,10 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/scheduler"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 func TestScheduleSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "schedule")
 	got := schema.Resources["schedule"]
 

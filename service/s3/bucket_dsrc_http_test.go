@@ -86,12 +86,6 @@ func newBucketLookupAPI(t *testing.T, response bucketLookupResponse) *bucketLook
 	return api
 }
 
-func (a *bucketLookupAPI) setResponse(response bucketLookupResponse) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.response = response
-}
-
 func (a *bucketLookupAPI) requireCalls(t *testing.T, want ...string) {
 	t.Helper()
 	a.mu.Lock()

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/ecr"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersEcr checks the runtime registration: the repository
@@ -42,7 +43,7 @@ func TestLibraryRegistersEcr(t *testing.T) {
 // input and output field types, the mutability and encryption enums, the
 // exclusion-filter rules, and the optional defaults.
 func TestEcrSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"repository": {
@@ -113,7 +114,7 @@ func TestEcrSchemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 
@@ -163,13 +164,13 @@ func TestEcrSchemas(t *testing.T) {
 	for key, want := range dataSources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.DataSources, key)
-			assertTypeSchemaEqual(t, want, schema.DataSources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.DataSources[key])
 		})
 	}
 }
 
 func TestImageDataSourceDerivedConstraints(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	imageSchema := schema.DataSources["image"]
 	require.NotNil(t, imageSchema)
 	entries, parseErrors := lang.ParseSpecs(imageSchema.Constraints)

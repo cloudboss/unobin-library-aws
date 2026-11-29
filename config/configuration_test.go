@@ -1,10 +1,8 @@
 package config_test
 
 import (
-	"os/exec"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
 
 	"github.com/cloudboss/unobin/pkg/awscfg"
@@ -16,20 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	awslibconfig "github.com/cloudboss/unobin-library-aws/config"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
-
-const unobinModulePath = "github.com/cloudboss/unobin"
-
-func unobinModuleRoot(t *testing.T) goschema.ModuleRoot {
-	t.Helper()
-	out, err := exec.Command(
-		"go", "list", "-m", "-f", "{{.Dir}}", unobinModulePath,
-	).Output()
-	require.NoError(t, err)
-	dir := strings.TrimSpace(string(out))
-	require.NotEmpty(t, dir)
-	return goschema.ModuleRoot{Path: unobinModulePath, Dir: dir}
-}
 
 func TestLibraryConfigurationView(t *testing.T) {
 	registration := awslibconfig.LibraryConfiguration()
@@ -74,7 +60,7 @@ func TestReadLibraryConfiguration(t *testing.T) {
 	view, err := cfg.View(awslibconfig.LibraryConfiguration())
 	require.NoError(t, err)
 
-	schema, warnings, err := goschema.ReadLibraryConfiguration(".", unobinModuleRoot(t))
+	schema, warnings, err := goschema.ReadLibraryConfiguration(".", testutil.UnobinModuleRoot(t))
 	require.NoError(t, err)
 	require.Empty(t, warnings)
 	require.True(t, schema.HasConfiguration)

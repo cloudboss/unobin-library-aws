@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/sns"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersSns checks the runtime registration: every SNS resource
@@ -34,7 +35,7 @@ func TestLibraryRegistersSns(t *testing.T) {
 // input and output field types, the cross-field and enum constraints each
 // Constraints method declares, and the optional defaults.
 func TestSnsSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"topic": {
@@ -42,30 +43,30 @@ func TestSnsSchemas(t *testing.T) {
 				"application-failure-feedback-role-arn":    typecheck.TOptional(typecheck.TString()),
 				"application-success-feedback-role-arn":    typecheck.TOptional(typecheck.TString()),
 				"application-success-feedback-sample-rate": typecheck.TOptional(typecheck.TInteger()),
-				"archive-policy":                           typecheck.TOptional(typecheck.TString()),
-				"content-based-deduplication":              typecheck.TOptional(typecheck.TBoolean()),
-				"delivery-policy":                          typecheck.TOptional(typecheck.TString()),
-				"display-name":                             typecheck.TOptional(typecheck.TString()),
-				"fifo-throughput-scope":                    typecheck.TOptional(typecheck.TString()),
-				"fifo-topic":                               typecheck.TOptional(typecheck.TBoolean()),
-				"firehose-failure-feedback-role-arn":       typecheck.TOptional(typecheck.TString()),
-				"firehose-success-feedback-role-arn":       typecheck.TOptional(typecheck.TString()),
-				"firehose-success-feedback-sample-rate":    typecheck.TOptional(typecheck.TInteger()),
-				"http-failure-feedback-role-arn":           typecheck.TOptional(typecheck.TString()),
-				"http-success-feedback-role-arn":           typecheck.TOptional(typecheck.TString()),
-				"http-success-feedback-sample-rate":        typecheck.TOptional(typecheck.TInteger()),
-				"kms-master-key-id":                        typecheck.TOptional(typecheck.TString()),
-				"lambda-failure-feedback-role-arn":         typecheck.TOptional(typecheck.TString()),
-				"lambda-success-feedback-role-arn":         typecheck.TOptional(typecheck.TString()),
-				"lambda-success-feedback-sample-rate":      typecheck.TOptional(typecheck.TInteger()),
-				"name":                                     typecheck.TString(),
-				"policy":                                   typecheck.TOptional(typecheck.TString()),
-				"signature-version":                        typecheck.TOptional(typecheck.TString()),
-				"sqs-failure-feedback-role-arn":            typecheck.TOptional(typecheck.TString()),
-				"sqs-success-feedback-role-arn":            typecheck.TOptional(typecheck.TString()),
-				"sqs-success-feedback-sample-rate":         typecheck.TOptional(typecheck.TInteger()),
-				"tags":                                     typecheck.TOptional(typecheck.TMap(typecheck.TString())),
-				"tracing-config":                           typecheck.TOptional(typecheck.TString()),
+				"archive-policy":                        typecheck.TOptional(typecheck.TString()),
+				"content-based-deduplication":           typecheck.TOptional(typecheck.TBoolean()),
+				"delivery-policy":                       typecheck.TOptional(typecheck.TString()),
+				"display-name":                          typecheck.TOptional(typecheck.TString()),
+				"fifo-throughput-scope":                 typecheck.TOptional(typecheck.TString()),
+				"fifo-topic":                            typecheck.TOptional(typecheck.TBoolean()),
+				"firehose-failure-feedback-role-arn":    typecheck.TOptional(typecheck.TString()),
+				"firehose-success-feedback-role-arn":    typecheck.TOptional(typecheck.TString()),
+				"firehose-success-feedback-sample-rate": typecheck.TOptional(typecheck.TInteger()),
+				"http-failure-feedback-role-arn":        typecheck.TOptional(typecheck.TString()),
+				"http-success-feedback-role-arn":        typecheck.TOptional(typecheck.TString()),
+				"http-success-feedback-sample-rate":     typecheck.TOptional(typecheck.TInteger()),
+				"kms-master-key-id":                     typecheck.TOptional(typecheck.TString()),
+				"lambda-failure-feedback-role-arn":      typecheck.TOptional(typecheck.TString()),
+				"lambda-success-feedback-role-arn":      typecheck.TOptional(typecheck.TString()),
+				"lambda-success-feedback-sample-rate":   typecheck.TOptional(typecheck.TInteger()),
+				"name":                                  typecheck.TString(),
+				"policy":                                typecheck.TOptional(typecheck.TString()),
+				"signature-version":                     typecheck.TOptional(typecheck.TString()),
+				"sqs-failure-feedback-role-arn":         typecheck.TOptional(typecheck.TString()),
+				"sqs-success-feedback-role-arn":         typecheck.TOptional(typecheck.TString()),
+				"sqs-success-feedback-sample-rate":      typecheck.TOptional(typecheck.TInteger()),
+				"tags":                                  typecheck.TOptional(typecheck.TMap(typecheck.TString())),
+				"tracing-config":                        typecheck.TOptional(typecheck.TString()),
 			},
 			Outputs: map[string]typecheck.Type{
 				"arn":   typecheck.TString(),
@@ -241,7 +242,7 @@ func TestSnsSchemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }

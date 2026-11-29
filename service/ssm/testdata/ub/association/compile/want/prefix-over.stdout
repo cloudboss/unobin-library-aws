@@ -1,1 +1,0 @@
-{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.schema","severity":"error","message":"resource.subject: constraints[16] (predicate): output prefix must be at most 500 bytes","path":"prefix-over/factory.ub","span":{"start":{"line":5,"column":30,"offset":169}}}],"files":[]}

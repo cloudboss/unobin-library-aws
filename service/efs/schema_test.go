@@ -1,23 +1,18 @@
 package efs
 
 import (
-	"os/exec"
-	"strings"
 	"testing"
 
-	"github.com/cloudboss/unobin/pkg/goschema"
-	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/cloudboss/unobin/pkg/typecheck"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/efs"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
-const unobinModulePath = "github.com/cloudboss/unobin"
-
 func TestAccessPointSchema(t *testing.T) {
-	schema := readEFSSchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "access-point")
 	accessPoint := schema.Resources["access-point"]
 
@@ -70,7 +65,7 @@ func TestAccessPointSchema(t *testing.T) {
 }
 
 func TestFileSystemSchema(t *testing.T) {
-	schema := readEFSSchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "file-system")
 	fileSystem := schema.Resources["file-system"]
 
@@ -189,7 +184,7 @@ func TestFileSystemSchema(t *testing.T) {
 }
 
 func TestMountTargetSchema(t *testing.T) {
-	schema := readEFSSchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "mount-target")
 	mountTarget := schema.Resources["mount-target"]
 
@@ -219,27 +214,4 @@ func TestMountTargetSchema(t *testing.T) {
 	require.Len(t, mountTarget.Constraints, 1)
 	assert.Equal(t, "ip-address-type must be IPV4_ONLY, IPV6_ONLY, or DUAL_STACK",
 		mountTarget.Constraints[0].Message)
-}
-
-func readEFSSchema(t *testing.T) *runtime.LibrarySchema {
-	t.Helper()
-	moduleRoot := goModuleRoot(t, "")
-	unobinRoot := goModuleRoot(t, unobinModulePath)
-	schema, warnings, err := goschema.Read(".", moduleRoot, unobinRoot)
-	require.NoError(t, err)
-	require.Empty(t, warnings)
-	return schema
-}
-
-func goModuleRoot(t *testing.T, module string) goschema.ModuleRoot {
-	t.Helper()
-	args := []string{"list", "-m", "-f", "{{.Path}}\n{{.Dir}}"}
-	if module != "" {
-		args = append(args, module)
-	}
-	out, err := exec.Command("go", args...).Output()
-	require.NoError(t, err)
-	parts := strings.Split(strings.TrimSpace(string(out)), "\n")
-	require.Len(t, parts, 2)
-	return goschema.ModuleRoot{Path: parts[0], Dir: parts[1]}
 }

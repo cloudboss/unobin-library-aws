@@ -174,6 +174,17 @@ func (a *associationAPI) takeCalls() []associationCall {
 	return calls
 }
 
+func associationMutations(calls []associationCall) []associationCall {
+	var out []associationCall
+	for _, c := range calls {
+		if c.Operation != "DescribeAssociation" && c.Operation != "ListTagsForResource" &&
+			c.Operation != "GetCallerIdentity" {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 func associationConfiguration(a *associationAPI) *awscfg.Configuration {
 	return &awscfg.Configuration{Region: aws.String("us-east-1"),
 		EndpointURL: aws.String(a.endpoint), MaxAttempts: aws.Int64(1)}

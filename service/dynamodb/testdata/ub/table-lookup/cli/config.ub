@@ -1,7 +1,0 @@
-stack: {
-  factory: { inputs: { endpoint: 'ENDPOINT', lookup: 'selector' } }
-  state: local {
-    path: '.unobin/state'
-  }
-  encryption: noop {}
-}

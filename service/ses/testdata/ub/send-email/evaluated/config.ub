@@ -1,7 +1,0 @@
-stack: {
-  factory: { inputs: { endpoint: 'ENDPOINT', source: '', subject: '', text: '', trigger: 'fixed' } }
-  state: local {
-    path: '.unobin/state'
-  }
-  encryption: noop {}
-}

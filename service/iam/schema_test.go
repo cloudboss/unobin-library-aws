@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/iam"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersIamResources checks the runtime registration: every
@@ -45,7 +46,7 @@ func TestLibraryRegistersIamResources(t *testing.T) {
 // the cross-field constraints derived from each Constraints method. The whole
 // TypeSchema is asserted so a stray field or tag is caught.
 func TestIamSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	cases := map[string]*runtime.TypeSchema{
 		"role": {
@@ -273,7 +274,7 @@ func TestIamSchemas(t *testing.T) {
 	for key, want := range cases {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }
@@ -292,7 +293,7 @@ func TestLibraryRegistersIamOpenIDConnectProviderDataSource(t *testing.T) {
 // the OIDC provider data source: the arn/url lookup keys (exactly one of them),
 // and the resolved provider outputs.
 func TestIamOpenIDConnectProviderDataSourceSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "openid-connect-provider")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -313,5 +314,5 @@ func TestIamOpenIDConnectProviderDataSourceSchema(t *testing.T) {
 			},
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.DataSources["openid-connect-provider"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["openid-connect-provider"])
 }

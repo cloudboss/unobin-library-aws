@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/lambdamicrovms"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 func TestLibraryRegistersLambdaMicrovms(t *testing.T) {
@@ -122,7 +123,7 @@ type constructRegistration struct {
 }
 
 func TestLambdaMicrovmSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	assertSchemaFieldsEqual(t, &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -343,7 +344,7 @@ func assertSchemaConstraints(t *testing.T, schema *runtime.LibrarySchema) {
 	image := schema.Resources["microvm-image"]
 	assertConstraintMessage(t, image.Constraints,
 		"logging must set exactly one of cloud-watch or disabled")
-	assertConstraintsContain(t, image.Constraints, lang.ConstraintSpec{
+	testutil.AssertConstraintsContain(t, image.Constraints, lang.ConstraintSpec{
 		Kind:    "predicate",
 		When:    "(input.logging.disabled != null)",
 		Require: "(input.logging.disabled == true)",
@@ -362,7 +363,7 @@ func assertSchemaConstraints(t *testing.T, schema *runtime.LibrarySchema) {
 	assertConstraintMessage(t, image.Constraints,
 		"microvm image hook timeouts must be between 1 and 3600")
 
-	assertConstraintsContain(t,
+	testutil.AssertConstraintsContain(t,
 		schema.DataSources["microvm-image"].Constraints,
 		lang.ConstraintSpec{
 			Kind: "exactly-one-of",
@@ -379,7 +380,7 @@ func assertSchemaConstraints(t *testing.T, schema *runtime.LibrarySchema) {
 		"chipset must be GRAVITON")
 
 	run := schema.Actions["run-microvm"]
-	assertConstraintsContain(t, run.Constraints, lang.ConstraintSpec{
+	testutil.AssertConstraintsContain(t, run.Constraints, lang.ConstraintSpec{
 		Kind: "at-most-one-of",
 		Fields: []string{
 			"input.run-hook-payload-content",

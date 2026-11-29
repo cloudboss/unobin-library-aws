@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/cloudwatchlogs"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersCloudwatchlogsResources checks the runtime registration:
@@ -36,7 +37,7 @@ func TestLibraryRegistersCloudwatchlogsResources(t *testing.T) {
 // CloudWatch Logs resources: their input and output field types, constraints,
 // and defaults.
 func TestCloudwatchlogsSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	cases := map[string]*runtime.TypeSchema{
 		"log-group": {
@@ -217,7 +218,7 @@ func TestCloudwatchlogsSchemas(t *testing.T) {
 	for key, want := range cases {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }

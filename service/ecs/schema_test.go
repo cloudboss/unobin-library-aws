@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/ecs"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersEcs checks the runtime registration: the capacity
@@ -36,7 +37,7 @@ func TestLibraryRegistersEcs(t *testing.T) {
 // provider resource: the top-level inputs and computed outputs, the critical
 // provider-selection constraints, and the nested optional collection defaults.
 func TestEcsCapacityProviderSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	got := schema.Resources["capacity-provider"]
 	require.NotNil(t, got)
 
@@ -55,24 +56,24 @@ func TestEcsCapacityProviderSchema(t *testing.T) {
 	require.Contains(t, got.Outputs, "auto-scaling-group-provider")
 	require.Contains(t, got.Outputs, "managed-instances-provider")
 
-	assertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
+	testutil.AssertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
 		Kind: "exactly-one-of",
 		Fields: []string{
 			"input.auto-scaling-group-provider",
 			"input.managed-instances-provider",
 		},
 	})
-	assertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
+	testutil.AssertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
 		Kind:    "predicate",
 		When:    "(input.managed-instances-provider != null)",
 		Require: "(input.cluster != null)",
 		Message: "cluster is required with managed-instances-provider",
 	})
-	assertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
+	testutil.AssertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
 		Kind:   "forbidden-with",
 		Fields: []string{"input.auto-scaling-group-provider", "input.cluster"},
 	})
-	assertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
+	testutil.AssertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
 		Kind: "predicate",
 		When: "(input.managed-instances-provider.infrastructure-optimization" +
 			".scale-in-after != null)",
@@ -84,7 +85,7 @@ func TestEcsCapacityProviderSchema(t *testing.T) {
 			".infrastructure-optimization.scale-in-after <= 3600)",
 		Message: "scale-in-after must be between -1 and 3600",
 	})
-	assertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
+	testutil.AssertConstraintsContain(t, got.Constraints, lang.ConstraintSpec{
 		Kind: "predicate",
 		When: "(input.managed-instances-provider.instance-launch-template" +
 			".capacity-option-type != null)",
@@ -104,7 +105,7 @@ func TestEcsCapacityProviderSchema(t *testing.T) {
 // container and volume models), the enum and placement rules, and the
 // optional defaults.
 func TestEcsSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"cluster": {
@@ -740,7 +741,7 @@ func TestEcsSchemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }

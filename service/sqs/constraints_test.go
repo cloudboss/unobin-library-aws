@@ -10,7 +10,7 @@ import (
 )
 
 func TestQueueNameConstraints(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["queue"]
+	schema := testutil.ReadLibrarySchema(t).Resources["queue"]
 	inputs := map[string]any{"name": strings.Repeat("q", 80)}
 	require.Empty(t, testutil.CheckConstraints(t, schema, inputs))
 	inputs["name"] = "queue.fifo"

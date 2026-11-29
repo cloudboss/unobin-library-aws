@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/cloudfront"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersCloudfront checks the runtime registration: each CloudFront
@@ -58,7 +59,7 @@ func TestLibraryRegistersCloudfront(t *testing.T) {
 // behavior, viewer certificate, and header-config blocks), the cross-field and
 // enum constraints, and the optional defaults.
 func TestCloudfrontSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"origin-access-control": {
@@ -482,7 +483,7 @@ func TestCloudfrontSchemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 
@@ -554,7 +555,7 @@ func TestCloudfrontSchemas(t *testing.T) {
 	for key, want := range dataSources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.DataSources, key)
-			assertTypeSchemaEqual(t, want, schema.DataSources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.DataSources[key])
 		})
 	}
 
@@ -596,7 +597,7 @@ func TestCloudfrontSchemas(t *testing.T) {
 	for key, want := range actions {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Actions, key)
-			assertTypeSchemaEqual(t, want, schema.Actions[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Actions[key])
 		})
 	}
 }

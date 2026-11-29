@@ -10,6 +10,7 @@ import (
 	"github.com/cloudboss/unobin-library-aws/meta"
 	"github.com/cloudboss/unobin-library-aws/service/acm"
 	"github.com/cloudboss/unobin-library-aws/service/apigatewayv2"
+	"github.com/cloudboss/unobin-library-aws/service/applicationautoscaling"
 	"github.com/cloudboss/unobin-library-aws/service/autoscaling"
 	"github.com/cloudboss/unobin-library-aws/service/cloudfront"
 	"github.com/cloudboss/unobin-library-aws/service/cloudtrail"
@@ -38,6 +39,7 @@ import (
 	"github.com/cloudboss/unobin-library-aws/service/s3"
 	"github.com/cloudboss/unobin-library-aws/service/scheduler"
 	"github.com/cloudboss/unobin-library-aws/service/secretsmanager"
+	"github.com/cloudboss/unobin-library-aws/service/ses"
 	"github.com/cloudboss/unobin-library-aws/service/sfn"
 	"github.com/cloudboss/unobin-library-aws/service/sns"
 	"github.com/cloudboss/unobin-library-aws/service/sqs"
@@ -136,42 +138,44 @@ func outputName(output reflect.Type) string {
 
 func libraries() map[string]*runtime.Library {
 	return map[string]*runtime.Library{
-		"meta":           meta.Library(),
-		"acm":            acm.Library(),
-		"apigatewayv2":   apigatewayv2.Library(),
-		"autoscaling":    autoscaling.Library(),
-		"cloudfront":     cloudfront.Library(),
-		"cloudtrail":     cloudtrail.Library(),
-		"cloudwatch":     cloudwatch.Library(),
-		"cloudwatchlogs": cloudwatchlogs.Library(),
-		"codebuild":      codebuild.Library(),
-		"cognitoidp":     cognitoidp.Library(),
-		"dynamodb":       dynamodb.Library(),
-		"dsql":           dsql.Library(),
-		"ec2":            ec2.Library(),
-		"ecr":            ecr.Library(),
-		"ecs":            ecs.Library(),
-		"efs":            efs.Library(),
-		"eks":            eks.Library(),
-		"elasticache":    elasticache.Library(),
-		"elbv2":          elbv2.Library(),
-		"eventbridge":    eventbridge.Library(),
-		"iam":            iam.Library(),
-		"kinesis":        kinesis.Library(),
-		"kms":            kms.Library(),
-		"lambda":         awslambda.Library(),
-		"lambdamicrovms": lambdamicrovms.Library(),
-		"opensearch":     opensearch.Library(),
-		"rds":            rds.Library(),
-		"route53":        route53.Library(),
-		"s3":             s3.Library(),
-		"scheduler":      scheduler.Library(),
-		"secretsmanager": secretsmanager.Library(),
-		"sfn":            sfn.Library(),
-		"sns":            sns.Library(),
-		"sqs":            sqs.Library(),
-		"ssm":            ssm.Library(),
-		"sts":            sts.Library(),
-		"wafv2":          wafv2.Library(),
+		"meta":                   meta.Library(),
+		"acm":                    acm.Library(),
+		"apigatewayv2":           apigatewayv2.Library(),
+		"applicationautoscaling": applicationautoscaling.Library(),
+		"autoscaling":            autoscaling.Library(),
+		"cloudfront":             cloudfront.Library(),
+		"cloudtrail":             cloudtrail.Library(),
+		"cloudwatch":             cloudwatch.Library(),
+		"cloudwatchlogs":         cloudwatchlogs.Library(),
+		"codebuild":              codebuild.Library(),
+		"cognitoidp":             cognitoidp.Library(),
+		"dynamodb":               dynamodb.Library(),
+		"dsql":                   dsql.Library(),
+		"ec2":                    ec2.Library(),
+		"ecr":                    ecr.Library(),
+		"ecs":                    ecs.Library(),
+		"efs":                    efs.Library(),
+		"eks":                    eks.Library(),
+		"elasticache":            elasticache.Library(),
+		"elbv2":                  elbv2.Library(),
+		"eventbridge":            eventbridge.Library(),
+		"iam":                    iam.Library(),
+		"kinesis":                kinesis.Library(),
+		"kms":                    kms.Library(),
+		"lambda":                 awslambda.Library(),
+		"lambdamicrovms":         lambdamicrovms.Library(),
+		"opensearch":             opensearch.Library(),
+		"rds":                    rds.Library(),
+		"route53":                route53.Library(),
+		"s3":                     s3.Library(),
+		"scheduler":              scheduler.Library(),
+		"secretsmanager":         secretsmanager.Library(),
+		"ses":                    ses.Library(),
+		"sfn":                    sfn.Library(),
+		"sns":                    sns.Library(),
+		"sqs":                    sqs.Library(),
+		"ssm":                    ssm.Library(),
+		"sts":                    sts.Library(),
+		"wafv2":                  wafv2.Library(),
 	}
 }

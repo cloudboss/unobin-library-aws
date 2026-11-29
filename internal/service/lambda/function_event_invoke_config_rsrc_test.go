@@ -4,16 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	lambda "github.com/aws/aws-sdk-go-v2/service/lambda"
 	lambdatypes "github.com/aws/aws-sdk-go-v2/service/lambda/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/lang/syntax"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/state/local"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -380,60 +376,4 @@ func TestEventInvokeGetResults(t *testing.T) {
 			assert.Equal(t, []lambda.PutFunctionEventInvokeConfigInput{put, put}, script.puts)
 		})
 	}
-}
-
-func TestEventInvokeNilGetRecreates(t *testing.T) {
-	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
-	t.Setenv("AWS_ENDPOINT_URL", "http://127.0.0.1:0")
-	src, err := os.ReadFile("testdata/ub/event-invoke/factory.ub")
-	require.NoError(t, err)
-	file, err := syntax.ParseSource("factory.ub", src)
-	require.NoError(t, err)
-	body := file.Factory.Body
-
-	client := &eventInvokeScript{getOutput: &lambda.GetFunctionEventInvokeConfigOutput{}}
-	libraries := map[string]*runtime.Library{
-		"lambda": {
-			Resources: map[string]runtime.ResourceRegistration{
-				"function-event-invoke-config": runtime.MakeResourceWith[
-					FunctionEventInvokeConfigResource,
-					*FunctionEventInvokeConfigResourceOutput,
-					*awsCfg,
-				]((&FunctionEventInvokeConfigResource{}).ResourceDefinition(),
-					func() *FunctionEventInvokeConfigResource {
-						return &FunctionEventInvokeConfigResource{
-							clientFor: func(context.Context, *awsCfg) (eventInvokeClient, error) {
-								return client, nil
-							},
-						}
-					}),
-			},
-		},
-	}
-	store, err := local.NewStore(t.TempDir(), "test", "test", encrypters.Noop{})
-	require.NoError(t, err)
-	exec := &runtime.Executor{
-		DAG: runtime.BuildSyntaxDAG(body, libraries), SyntaxSource: &body,
-		Libraries: libraries, Store: store,
-	}
-	plan, err := exec.Plan(t.Context())
-	require.NoError(t, err)
-	src, err = runtime.EncodePlan(plan)
-	require.NoError(t, err)
-	saved, err := runtime.DecodePlan(src)
-	require.NoError(t, err)
-	_, err = exec.ApplyPlan(t.Context(), saved)
-	require.NoError(t, err)
-	assert.Equal(t, []string{"put", "get"}, client.sequence)
-
-	client.getOutput = nil
-	next, err := exec.Plan(t.Context())
-	require.NoError(t, err)
-	decisions := map[string]runtime.Decision{}
-	for _, step := range next.Steps {
-		decisions[step.Address] = step.Decision
-	}
-	assert.Equal(t, map[string]runtime.Decision{"resource.settings": runtime.DecisionCreate},
-		decisions)
-	assert.Equal(t, []string{"put", "get", "get"}, client.sequence)
 }

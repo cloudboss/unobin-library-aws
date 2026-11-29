@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/kms"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersKmsResources checks the runtime registration: every
@@ -34,7 +35,7 @@ func TestLibraryRegistersKmsResources(t *testing.T) {
 // sensitive, and the cross-field constraints derived from each Constraints
 // method. The whole TypeSchema is asserted so a stray field or tag is caught.
 func TestKmsSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	cases := map[string]*runtime.TypeSchema{
 		"key": {
@@ -111,7 +112,7 @@ func TestKmsSchemas(t *testing.T) {
 	for key, want := range cases {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }

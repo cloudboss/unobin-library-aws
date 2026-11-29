@@ -1,14 +1,11 @@
 package s3_test
 
 import (
-	"os/exec"
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/cloudboss/unobin/pkg/awscfg"
-	"github.com/cloudboss/unobin/pkg/goschema"
 	"github.com/cloudboss/unobin/pkg/lang"
 	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/cloudboss/unobin/pkg/sdk/cfg"
@@ -16,30 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/s3"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 	awss3 "github.com/cloudboss/unobin-library-aws/service/s3"
 )
-
-const unobinModulePath = "github.com/cloudboss/unobin"
-
-func libraryModuleRoot(t *testing.T) goschema.ModuleRoot {
-	t.Helper()
-	out, err := exec.Command("go", "list", "-m", "-f", "{{.Path}}\n{{.Dir}}").Output()
-	require.NoError(t, err)
-	parts := strings.Split(strings.TrimSpace(string(out)), "\n")
-	require.Len(t, parts, 2)
-	return goschema.ModuleRoot{Path: parts[0], Dir: parts[1]}
-}
-
-func unobinModuleRoot(t *testing.T) goschema.ModuleRoot {
-	t.Helper()
-	out, err := exec.Command(
-		"go", "list", "-m", "-f", "{{.Dir}}", unobinModulePath,
-	).Output()
-	require.NoError(t, err)
-	dir := strings.TrimSpace(string(out))
-	require.NotEmpty(t, dir)
-	return goschema.ModuleRoot{Path: unobinModulePath, Dir: dir}
-}
 
 func sortedKeys[V any](m map[string]V) []string {
 	keys := make([]string, 0, len(m))
@@ -85,25 +61,8 @@ func TestLibraryConfigurationView(t *testing.T) {
 	require.NotEmpty(t, view.SchemaDigest)
 }
 
-func readServiceSchema(t *testing.T) *runtime.LibrarySchema {
-	t.Helper()
-	moduleRoot := libraryModuleRoot(t)
-	unobinRoot := unobinModuleRoot(t)
-	schema, warnings, err := goschema.Read(".", moduleRoot, unobinRoot)
-	require.NoError(t, err)
-	require.Empty(t, warnings)
-	require.True(t, schema.HasConfiguration)
-
-	configSchema, warnings, err := goschema.ReadLibraryConfiguration("../../config", unobinRoot)
-	require.NoError(t, err)
-	require.Empty(t, warnings)
-	require.Equal(t, configSchema.ConfigurationIdentity, schema.ConfigurationIdentity)
-	require.Equal(t, configSchema.ConfigurationDigest, schema.ConfigurationDigest)
-	return schema
-}
-
 func TestReadS3ServiceSchema(t *testing.T) {
-	schema := readServiceSchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Equal(t, []string{
 		"bucket",
 		"bucket-notification",
@@ -114,7 +73,7 @@ func TestReadS3ServiceSchema(t *testing.T) {
 }
 
 func TestS3Schemas(t *testing.T) {
-	schema := readServiceSchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	cases := map[string]*runtime.TypeSchema{
 		"bucket": {
@@ -724,7 +683,7 @@ func TestS3Schemas(t *testing.T) {
 	for key, want := range cases {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }

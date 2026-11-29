@@ -1,9 +1,0 @@
-factory: {
-  imports:         { ses: 'github.com/cloudboss/unobin-library-aws//service/ses' }
-  library-configs: { ses: {} }
-  resources: {
-    identity: ses.email-identity {
-      email: null
-    }
-  }
-}

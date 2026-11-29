@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/lambda"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersLambda checks the runtime registration: the Lambda
@@ -45,7 +46,7 @@ func TestLibraryRegistersLambda(t *testing.T) {
 // the code block and the other nested blocks. The comparison is direct, so each
 // nested object's fields are listed in goschema's declaration order.
 func TestLambdaSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"function": {
@@ -671,7 +672,7 @@ func TestLambdaSchemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 
@@ -717,7 +718,7 @@ func TestLambdaSchemas(t *testing.T) {
 	for key, want := range actions {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Actions, key)
-			assertTypeSchemaEqual(t, want, schema.Actions[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Actions[key])
 		})
 	}
 }

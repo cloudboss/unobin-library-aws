@@ -1,7 +1,0 @@
-factory: {
-  imports:         { events: 'github.com/cloudboss/unobin-library-aws//service/eventbridge' }
-  library-configs: { events: {} }
-  resources: {
-    bad: events.api-destination {}
-  }
-}

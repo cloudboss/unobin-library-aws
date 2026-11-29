@@ -1,12 +1,9 @@
 package elasticache
 
 import (
-	"os/exec"
 	"reflect"
-	"strings"
 	"testing"
 
-	"github.com/cloudboss/unobin/pkg/goschema"
 	"github.com/cloudboss/unobin/pkg/lang"
 	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/cloudboss/unobin/pkg/typecheck"
@@ -14,9 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/elasticache"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
-
-const unobinModulePath = "github.com/cloudboss/unobin"
 
 func TestLibraryRegistersResources(t *testing.T) {
 	lib := Library()
@@ -34,7 +30,7 @@ func TestLibraryRegistersResources(t *testing.T) {
 }
 
 func TestSubnetGroupSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 2)
 
 	want := &runtime.TypeSchema{
@@ -72,7 +68,7 @@ func TestSubnetGroupSchema(t *testing.T) {
 }
 
 func TestReplicationGroupSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "replication-group")
 	got := schema.Resources["replication-group"]
 
@@ -219,41 +215,4 @@ func TestReplicationGroupReplacementFields(t *testing.T) {
 	r.NodeGroupConfiguration = &[]svc.ReplicationGroupNodeGroupConfiguration{{}}
 	assert.NotContains(t, r.ReplaceFields(), "engine")
 	assert.Contains(t, r.ReplaceFields(), "replicas-per-node-group")
-}
-
-func readLibrarySchema(t *testing.T) *runtime.LibrarySchema {
-	t.Helper()
-	moduleRoot := libraryModuleRoot(t)
-	unobinRoot := unobinModuleRoot(t)
-	schema, warnings, err := goschema.Read(".", moduleRoot, unobinRoot)
-	require.NoError(t, err)
-	require.Empty(t, warnings)
-	require.True(t, schema.HasConfiguration)
-
-	configSchema, warnings, err := goschema.ReadLibraryConfiguration("../../config", unobinRoot)
-	require.NoError(t, err)
-	require.Empty(t, warnings)
-	require.Equal(t, configSchema.ConfigurationIdentity, schema.ConfigurationIdentity)
-	require.Equal(t, configSchema.ConfigurationDigest, schema.ConfigurationDigest)
-	return schema
-}
-
-func libraryModuleRoot(t *testing.T) goschema.ModuleRoot {
-	t.Helper()
-	out, err := exec.Command("go", "list", "-m", "-f", "{{.Path}}\n{{.Dir}}").Output()
-	require.NoError(t, err)
-	parts := strings.Split(strings.TrimSpace(string(out)), "\n")
-	require.Len(t, parts, 2)
-	return goschema.ModuleRoot{Path: parts[0], Dir: parts[1]}
-}
-
-func unobinModuleRoot(t *testing.T) goschema.ModuleRoot {
-	t.Helper()
-	out, err := exec.Command(
-		"go", "list", "-m", "-f", "{{.Dir}}", unobinModulePath,
-	).Output()
-	require.NoError(t, err)
-	dir := strings.TrimSpace(string(out))
-	require.NotEmpty(t, dir)
-	return goschema.ModuleRoot{Path: unobinModulePath, Dir: dir}
 }

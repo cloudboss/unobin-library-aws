@@ -1,1 +1,0 @@
-{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.schema","severity":"error","message":"data-source.selected: constraints[0] (predicate): arn must be a valid AWS ARN","path":"invalid/partition/factory.ub","span":{"start":{"line":5,"column":35,"offset":183}}}],"files":[]}

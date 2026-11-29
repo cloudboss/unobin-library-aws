@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/apigatewayv2"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersApigatewayv2 checks the runtime registration: the API,
@@ -40,7 +41,7 @@ func TestLibraryRegistersApigatewayv2(t *testing.T) {
 // TLS, access-log, route-settings, domain-name, and api-mapping blocks), the
 // enum and cross-field rules, and the optional defaults.
 func TestApigatewayv2Schemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"api": {
@@ -489,7 +490,7 @@ func TestApigatewayv2Schemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }

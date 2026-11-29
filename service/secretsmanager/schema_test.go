@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/secretsmanager"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersSecretsmanager checks the runtime registration: the
@@ -42,7 +43,7 @@ func TestLibraryRegistersSecretsmanager(t *testing.T) {
 // Secrets Manager resources and data sources: input and output field types,
 // sensitive payloads, constraints, and optional defaults.
 func TestSecretsmanagerSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"secret-version": {
@@ -117,7 +118,7 @@ func TestSecretsmanagerSchemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run("resource/"+key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 
@@ -146,7 +147,7 @@ func TestSecretsmanagerSchemas(t *testing.T) {
 	for key, want := range dataSources {
 		t.Run("data-source/"+key, func(t *testing.T) {
 			require.Contains(t, schema.DataSources, key)
-			assertTypeSchemaEqual(t, want, schema.DataSources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.DataSources[key])
 		})
 	}
 }

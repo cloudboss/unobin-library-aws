@@ -10,10 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/kinesis"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 func TestStreamSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 1)
 	stream := schema.Resources["stream"]
 	assert.Equal(t, []string{
@@ -54,7 +55,7 @@ func TestStreamSchema(t *testing.T) {
 }
 
 func TestStreamOutputsAndReplacement(t *testing.T) {
-	stream := readLibrarySchema(t).Resources["stream"]
+	stream := testutil.ReadLibrarySchema(t).Resources["stream"]
 	assert.Equal(t, []string{
 		"arn",
 		"consumer-count",
@@ -70,7 +71,7 @@ func TestStreamOutputsAndReplacement(t *testing.T) {
 }
 
 func TestStreamConstraints(t *testing.T) {
-	constraints := readLibrarySchema(t).Resources["stream"].Constraints
+	constraints := testutil.ReadLibrarySchema(t).Resources["stream"].Constraints
 	require.NotEmpty(t, constraints)
 	messages := make([]string, 0, len(constraints))
 	for _, value := range constraints {

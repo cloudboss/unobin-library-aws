@@ -9,7 +9,7 @@ import (
 )
 
 func TestScheduleDatesAndCapacityProviderCounts(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["schedule"]
+	schema := testutil.ReadLibrarySchema(t).Resources["schedule"]
 	ecs := map[string]any{"task-definition-arn": "arn:aws:ecs:us-east-1:123456789012:task-definition/job"}
 	inputs := map[string]any{
 		"flexible-time-window": map[string]any{"mode": "OFF"},

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/route53"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersRoute53Resources checks the runtime registration: every
@@ -43,7 +44,7 @@ func TestLibraryRegistersRoute53DataSources(t *testing.T) {
 // resource: input and output field types, the cross-field and enum constraints
 // each Constraints method declares, and the optional defaults.
 func TestRoute53Schemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	cases := map[string]*runtime.TypeSchema{
 		"hosted-zone": {
@@ -254,7 +255,7 @@ func TestRoute53Schemas(t *testing.T) {
 	for key, want := range cases {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }
@@ -262,7 +263,7 @@ func TestRoute53Schemas(t *testing.T) {
 // TestRoute53DataSourceSchemas asserts the whole derived TypeSchema for each
 // Route 53 data source.
 func TestRoute53DataSourceSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
 			"zone-id":      typecheck.TOptional(typecheck.TString()),
@@ -294,5 +295,5 @@ func TestRoute53DataSourceSchemas(t *testing.T) {
 		},
 	}
 	require.Contains(t, schema.DataSources, "zone")
-	assertTypeSchemaEqual(t, want, schema.DataSources["zone"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["zone"])
 }

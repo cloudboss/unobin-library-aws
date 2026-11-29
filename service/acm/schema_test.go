@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/acm"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersAcmResources checks the runtime registration:
@@ -43,7 +44,7 @@ func TestLibraryRegistersAcmDataSources(t *testing.T) {
 // resource, and the certificate lookup's filters, outputs, constraints, and
 // defaults.
 func TestAcmSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	cases := map[string]*runtime.TypeSchema{
 		"certificate": {
@@ -192,7 +193,7 @@ func TestAcmSchemas(t *testing.T) {
 	for key, want := range cases {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 
@@ -267,7 +268,7 @@ func TestAcmSchemas(t *testing.T) {
 	for key, want := range dataSources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.DataSources, key)
-			assertTypeSchemaEqual(t, want, schema.DataSources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.DataSources[key])
 		})
 	}
 }

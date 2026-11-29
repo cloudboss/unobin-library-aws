@@ -9,10 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/sfn"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 func TestStateMachineSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 1)
 	require.Contains(t, schema.Resources, "state-machine")
 	got := schema.Resources["state-machine"]

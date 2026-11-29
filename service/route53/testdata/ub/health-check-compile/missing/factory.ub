@@ -1,6 +1,0 @@
-factory: {
-  imports: { route53: 'github.com/cloudboss/unobin-library-aws//service/route53' }
-  resources: {
-    health: route53.health-check {}
-  }
-}

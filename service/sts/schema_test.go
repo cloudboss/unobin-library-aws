@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/sts"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersStsCallerIdentity checks the runtime registration:
@@ -25,7 +26,7 @@ func TestLibraryRegistersStsCallerIdentity(t *testing.T) {
 // TestStsCallerIdentitySchema asserts the whole derived TypeSchema for the
 // sts-caller-identity data source: no inputs, and the three identity outputs.
 func TestStsCallerIdentitySchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "caller-identity")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{},
@@ -35,5 +36,5 @@ func TestStsCallerIdentitySchema(t *testing.T) {
 			"user-id": typecheck.TString(),
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.DataSources["caller-identity"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["caller-identity"])
 }

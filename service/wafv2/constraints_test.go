@@ -9,7 +9,7 @@ import (
 )
 
 func TestWebACLRuleUniqueness(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["web-acl"]
+	schema := testutil.ReadLibrarySchema(t).Resources["web-acl"]
 	inputs := map[string]any{}
 	require.Empty(t, testutil.CheckConstraints(t, schema, inputs))
 	inputs["rules"] = []any{
@@ -24,7 +24,7 @@ func TestWebACLRuleUniqueness(t *testing.T) {
 }
 
 func TestWebACLCustomResponseReferences(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["web-acl"]
+	schema := testutil.ReadLibrarySchema(t).Resources["web-acl"]
 	for _, tt := range []struct {
 		name   string
 		inputs func(map[string]any) map[string]any

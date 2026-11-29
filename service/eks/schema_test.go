@@ -9,10 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/eks"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 func TestClusterSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	cluster := schema.Resources["cluster"]
 	require.NotNil(t, cluster)
 
@@ -46,7 +47,7 @@ func TestClusterSchema(t *testing.T) {
 }
 
 func TestNodeGroupSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	nodeGroup := schema.Resources["node-group"]
 	require.NotNil(t, nodeGroup)
 
@@ -96,7 +97,7 @@ func TestNodeGroupSchema(t *testing.T) {
 }
 
 func TestFargateProfileSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	profile := schema.Resources["fargate-profile"]
 	require.NotNil(t, profile)
 
@@ -124,7 +125,7 @@ func TestFargateProfileSchema(t *testing.T) {
 }
 
 func TestAddonSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	addon := schema.Resources["addon"]
 	require.NotNil(t, addon)
 

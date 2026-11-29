@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/meta"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 func TestLibraryRegistersMetaPartition(t *testing.T) {
@@ -20,7 +21,7 @@ func TestLibraryRegistersMetaPartition(t *testing.T) {
 }
 
 func TestMetaPartitionSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "partition")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{},
@@ -30,7 +31,7 @@ func TestMetaPartitionSchema(t *testing.T) {
 			"reverse-dns-prefix": typecheck.TString(),
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.DataSources["partition"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["partition"])
 }
 
 func TestLibraryRegistersMetaRegion(t *testing.T) {
@@ -41,7 +42,7 @@ func TestLibraryRegistersMetaRegion(t *testing.T) {
 }
 
 func TestMetaRegionSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "region")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -55,5 +56,5 @@ func TestMetaRegionSchema(t *testing.T) {
 			"region":      typecheck.TString(),
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.DataSources["region"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["region"])
 }

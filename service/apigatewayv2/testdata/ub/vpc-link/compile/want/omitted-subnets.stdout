@@ -1,1 +1,0 @@
-{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.resolve","severity":"error","message":"missing required input \"subnet-ids\" on api.vpc-link","path":"omitted-subnets/factory.ub","span":{"start":{"line":5,"column":27,"offset":175}}}],"files":[]}

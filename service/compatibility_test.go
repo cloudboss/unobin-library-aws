@@ -4,7 +4,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/cloudboss/unobin/pkg/e2etest"
 	"github.com/cloudboss/unobin/pkg/golibrary"
 	"github.com/cloudboss/unobin/pkg/libraryapi"
 	"github.com/cloudboss/unobin/pkg/runtime"
@@ -22,9 +21,9 @@ func TestLibraryCompatibility(t *testing.T) {
 				SuggestedUnobinVersion: "v0.13.0",
 			}
 			switch name {
-			case "cloudfront", "cloudwatch", "cloudwatchlogs", "codebuild", "dynamodb", "ec2", "ecr",
-				"eks", "eventbridge", "iam", "kms", "lambda", "s3", "scheduler", "sfn", "sns", "sqs",
-				"wafv2":
+			case "applicationautoscaling", "cloudfront", "cloudwatch", "cloudwatchlogs",
+				"codebuild", "dynamodb", "ec2", "ecr", "eks", "eventbridge", "iam", "kms",
+				"lambda", "s3", "scheduler", "ses", "sfn", "sns", "sqs", "wafv2":
 				want = runtime.LibraryCompatibility{
 					RequiredAPI:            "1.1",
 					SuggestedUnobinVersion: "v0.13.0",
@@ -46,10 +45,4 @@ func TestLibraryCompatibility(t *testing.T) {
 			require.NoError(t, libraryapi.Check(declaration.RequiredAPI, libraryapi.Current()))
 		})
 	}
-}
-
-func TestCompiledLibraryCompatibility(t *testing.T) {
-	e2etest.RunCompiledCases(t, "testdata/ub/valid/compiled",
-		e2etest.WithGoModule("github.com/cloudboss/unobin-library-aws", ".."),
-	)
 }

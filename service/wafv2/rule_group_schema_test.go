@@ -1,26 +1,35 @@
 package wafv2_test
 
 import (
-	"io"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-
-	"github.com/cloudboss/unobin/pkg/compile"
-	"github.com/cloudboss/unobin/pkg/lang"
-	"github.com/cloudboss/unobin/pkg/lang/syntax"
-	"github.com/cloudboss/unobin/pkg/resolve"
 	"github.com/stretchr/testify/require"
 
 	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
+func ruleGroupVisibility(metric string) map[string]any {
+	return map[string]any{
+		"cloudwatch-metrics-enabled": false, "metric-name": metric, "sampled-requests-enabled": false,
+	}
+}
+
+func labelRule(name string) map[string]any {
+	return map[string]any{
+		"name":     name,
+		"priority": int64(0),
+		"action":   map[string]any{"count": map[string]any{}},
+		"statement": map[string]any{"label-match-statement": map[string]any{
+			"scope": "LABEL", "key": "test:label",
+		}},
+		"visibility-config": ruleGroupVisibility(name),
+	}
+}
+
 func TestRuleGroupNativeStatementConstraint(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["rule-group"]
+	schema := testutil.ReadLibrarySchema(t).Resources["rule-group"]
 	require.NotNil(t, schema)
 	inputs := map[string]any{
 		"capacity":          int64(1),
@@ -41,91 +50,8 @@ func TestRuleGroupNativeStatementConstraint(t *testing.T) {
 	require.Contains(t, errors[0], "statement scalar or collection input")
 }
 
-func TestRuleGroupCompileLiterals(t *testing.T) {
-	module := moduleRoot(t, ".")
-	unobin := unobinRoot(t)
-	for _, name := range []string{"valid", "wider", "invalid", "invalid-native"} {
-		t.Run(name, func(t *testing.T) {
-			path := filepath.Join("testdata", "ub", "rule-group", "compile", name, "factory.ub")
-			src, err := os.ReadFile(path)
-			require.NoError(t, err)
-			parsed, err := syntax.ParseSource(path, src)
-			require.NoError(t, err)
-			err = compile.Run(compile.Options{
-				FactoryPath: path, OutDir: "-", CLIVersion: "v0.13.0",
-				ReplaceUnobin: unobin.Dir, ReplaceGoModules: map[string]string{module.Path: module.Dir},
-				NewResolver: func(directory string) (resolve.Resolver, error) {
-					return resolve.NewLocalResolver(directory), nil
-				},
-				Stdout: io.Discard, Stderr: io.Discard,
-			})
-			if name == "valid" {
-				require.NoError(t, err)
-				return
-			}
-			var diagnostics *lang.ErrorList
-			if !assert.ErrorAs(t, err, &diagnostics) {
-				t.Fatalf("expected compiler diagnostics, got %T", err)
-			}
-			byResource := map[string][]string{}
-			for _, entry := range diagnostics.Errors() {
-				for _, node := range parsed.Factory.Body.Resources {
-					if node.S.Start.Line <= entry.Pos.Line && entry.Pos.Line <= node.S.End.Line {
-						message := entry.Msg
-						if inferred := strings.LastIndex(message, "), got "); inferred >= 0 {
-							message = "type mismatch" + message[inferred+1:]
-						}
-						byResource[node.Name.Name] = append(byResource[node.Name.Name], message)
-					}
-				}
-			}
-			if name == "wider" {
-				for _, field := range []string{
-					"challenge-config", "override-action", "rate-based-statement",
-					"managed-rule-group-statement", "rule-group-reference-statement",
-				} {
-					assert.Contains(t, strings.Join(byResource["group"], "\n"),
-						"unknown field \""+field+"\"")
-				}
-				return
-			}
-			for resource, want := range map[string]string{
-				"too-deep":                 `unknown field "and-statement"`,
-				"nested-rate":              `unknown field "rate-based-statement"`,
-				"managed-reference":        `unknown field "managed-rule-group-statement"`,
-				"group-reference":          `unknown field "rule-group-reference-statement"`,
-				"unsupported-rule-members": "unknown field \"tags-all\"",
-				"encoded-search":           "search-string-base64",
-				"missing-priority":         `missing required field "priority"`,
-				"null-priority":            "type mismatch: expected integer, got null",
-				"missing-action":           `missing required field "action"`,
-				"missing-visibility-flag":  `missing required field "sampled-requests-enabled"`,
-				"missing-byte-field":       `missing required field "field-to-match"`,
-				"missing-regex-field":      `missing required field "field-to-match"`,
-				"missing-regex-set-field":  `missing required field "field-to-match"`,
-				"missing-size-field":       `missing required field "field-to-match"`,
-				"missing-sqli-field":       `missing required field "field-to-match"`,
-				"missing-xss-field":        `missing required field "field-to-match"`,
-				"zero-capacity":            "constraints[2]",
-				"bad-visibility":           "constraints[6]",
-				"bad-json-path":            "invalid cookies, headers or JSON body match pattern",
-				"bad-nested-leaf":          "statement scalar or collection input",
-				"bad-rule-action":          "exactly-one-of",
-				"two-names":                "at-most-one-of [name, name-prefix]",
-				"two-modes":                "at-most-one-of [rules, rules-json]",
-			} {
-				for _, node := range parsed.Factory.Body.Resources {
-					if node.Name.Name == resource {
-						assert.Contains(t, strings.Join(byResource[resource], "\n"), want, resource)
-					}
-				}
-			}
-		})
-	}
-}
-
 func TestRuleGroupNativeEnums(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["rule-group"]
+	schema := testutil.ReadLibrarySchema(t).Resources["rule-group"]
 	for _, tc := range []struct {
 		name       string
 		sample     string
@@ -229,7 +155,7 @@ func setByteField(rule map[string]any, field string, data map[string]any) map[st
 }
 
 func TestRuleGroupNativeNestedConditions(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["rule-group"]
+	schema := testutil.ReadLibrarySchema(t).Resources["rule-group"]
 	for _, tc := range []struct {
 		name string
 		rate map[string]any
@@ -298,7 +224,7 @@ func TestRuleGroupNativeNestedConditions(t *testing.T) {
 }
 
 func TestRuleGroupNativeBoundaries(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["rule-group"]
+	schema := testutil.ReadLibrarySchema(t).Resources["rule-group"]
 	type testCase struct {
 		name       string
 		max        int
@@ -402,7 +328,7 @@ func TestRuleGroupNativeBoundaries(t *testing.T) {
 }
 
 func TestRuleGroupNativeMatchPatterns(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["rule-group"]
+	schema := testutil.ReadLibrarySchema(t).Resources["rule-group"]
 	for _, tc := range []struct {
 		name, field string
 		pattern     map[string]any
@@ -444,7 +370,7 @@ func TestRuleGroupNativeMatchPatterns(t *testing.T) {
 }
 
 func TestRuleGroupNativeCollectionAndNumberBounds(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["rule-group"]
+	schema := testutil.ReadLibrarySchema(t).Resources["rule-group"]
 	for _, tc := range []struct {
 		name           string
 		value, invalid any

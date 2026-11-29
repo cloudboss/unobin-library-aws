@@ -10,7 +10,7 @@ import (
 )
 
 func TestMetricAlarmQueryRequiresExpressionOrMetric(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["metric-alarm"]
+	schema := testutil.ReadLibrarySchema(t).Resources["metric-alarm"]
 	query := map[string]any{"id": "q1"}
 	inputs := map[string]any{
 		"alarm-name":          "request-count",
@@ -31,7 +31,7 @@ func TestMetricAlarmQueryRequiresExpressionOrMetric(t *testing.T) {
 }
 
 func TestMetricAlarmPeriodAndStatisticConstraints(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["metric-alarm"]
+	schema := testutil.ReadLibrarySchema(t).Resources["metric-alarm"]
 	inputs := map[string]any{
 		"alarm-name":          "request-count",
 		"comparison-operator": "GreaterThanThreshold",
@@ -65,7 +65,7 @@ func TestMetricAlarmPeriodAndStatisticConstraints(t *testing.T) {
 }
 
 func TestDashboardTagConstraints(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["dashboard"]
+	schema := testutil.ReadLibrarySchema(t).Resources["dashboard"]
 	inputs := map[string]any{"name": "dashboard", "body": "{}"}
 	require.Empty(t, testutil.CheckConstraints(t, schema, inputs))
 	inputs["tags"] = map[string]any{"name": "", "owner": strings.Repeat("é", 256)}

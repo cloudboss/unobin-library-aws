@@ -1,9 +1,0 @@
-stack: {
-  factory: { inputs: { endpoint: 'https://sts.invalid', name: '' } }
-  state: local {
-    path: '.unobin/state'
-  }
-  encryption: env-key {
-    env-var: 'UNOBIN_EKS_AUTH_KEY'
-  }
-}

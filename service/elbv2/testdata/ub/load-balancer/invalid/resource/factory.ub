@@ -1,9 +1,0 @@
-factory: {
-  imports:         { elbv2: 'github.com/cloudboss/unobin-library-aws//service/elbv2' }
-  library-configs: { elbv2: {} }
-  data-sources: {
-    selected: elbv2.load-balancer {
-      arn: 'arn:aws:elb:us-east-1:123456789012:'
-    }
-  }
-}

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/rds"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersRds checks the runtime registration: the six RDS
@@ -42,7 +43,7 @@ func TestLibraryRegistersRds(t *testing.T) {
 // defaults -- for each RDS resource. The comparison is direct: goschema emits
 // object fields in declaration order, and the fixtures match that order.
 func TestRdsSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	tests := []struct {
 		key  string
 		want *runtime.TypeSchema
@@ -709,7 +710,7 @@ func TestRdsSchemas(t *testing.T) {
 	}
 	for _, tt := range tests {
 		require.Contains(t, schema.Resources, tt.key)
-		assertTypeSchemaEqual(t, tt.want, schema.Resources[tt.key],
+		testutil.AssertTypeSchemaEqual(t, tt.want, schema.Resources[tt.key],
 			"schema mismatch for %s", tt.key)
 	}
 }

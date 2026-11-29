@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/autoscaling"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersAutoscalingGroup checks the runtime registration:
@@ -27,7 +28,7 @@ func TestLibraryRegistersAutoscalingGroup(t *testing.T) {
 // sensitive, the cross-field constraints derived from the Constraints
 // method, and the declared optional defaults.
 func TestAutoscalingGroupSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "group")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -141,7 +142,7 @@ func TestAutoscalingGroupSchema(t *testing.T) {
 			},
 		},
 	}
-	assertTypeSchemaEqual(t, want,
+	testutil.AssertTypeSchemaEqual(t, want,
 		schema.Resources["group"])
 }
 
@@ -165,7 +166,7 @@ func TestLibraryRegistersAutoscalingScaling(t *testing.T) {
 // scaling policy (with its target-tracking block and policy-type gating) and the
 // lifecycle hook.
 func TestAutoscalingScalingSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"policy": {
@@ -363,7 +364,7 @@ func TestAutoscalingScalingSchemas(t *testing.T) {
 	for key, want := range resources {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }

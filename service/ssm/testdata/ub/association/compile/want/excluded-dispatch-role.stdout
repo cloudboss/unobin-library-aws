@@ -1,1 +1,0 @@
-{"kind":"command-error","format-version":1,"command":"compile","code":"unobin.command.failed","message":"compile failed","diagnostics":[{"code":"unobin.resolve","severity":"error","message":"unknown field \"association-dispatch-assume-role\" on ssm.association","path":"excluded-dispatch-role/factory.ub","span":{"start":{"line":7,"column":7,"offset":228}}}],"files":[]}

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/cloudwatch"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersCloudwatch checks the runtime registration: the metric
@@ -33,7 +34,7 @@ func TestLibraryRegistersCloudwatch(t *testing.T) {
 // alarm: input and output field types (including the metric-query metric-math
 // array), the metric-form and enum constraints, and the optional defaults.
 func TestCloudwatchSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"dashboard": {
@@ -268,10 +269,10 @@ func TestCloudwatchSchemas(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
 			got := *schema.Resources[key]
-			assert.Subset(t, normalizeConstraintSpecs(got.Constraints),
-				normalizeConstraintSpecs(want.Constraints))
+			assert.Subset(t, testutil.NormalizeConstraintSpecs(got.Constraints),
+				testutil.NormalizeConstraintSpecs(want.Constraints))
 			got.Constraints = want.Constraints
-			assertTypeSchemaEqual(t, want, &got)
+			testutil.AssertTypeSchemaEqual(t, want, &got)
 		})
 	}
 }

@@ -10,7 +10,7 @@ import (
 )
 
 func TestTopicNameConstraints(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["topic"]
+	schema := testutil.ReadLibrarySchema(t).Resources["topic"]
 	inputs := map[string]any{"name": strings.Repeat("t", 256)}
 	require.Empty(t, testutil.CheckConstraints(t, schema, inputs))
 	inputs["name"], inputs["fifo-topic"] = "topic.fifo", false

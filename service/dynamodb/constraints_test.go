@@ -9,7 +9,7 @@ import (
 )
 
 func TestTableKeyAttributeConstraints(t *testing.T) {
-	schema := readLibrarySchema(t).Resources["table"]
+	schema := testutil.ReadLibrarySchema(t).Resources["table"]
 	attribute := func(name string) any { return map[string]any{"name": name, "type": "S"} }
 	inputs := map[string]any{
 		"name":         "orders",

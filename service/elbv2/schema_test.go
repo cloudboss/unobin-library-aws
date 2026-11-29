@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/elbv2"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersElbv2 checks the runtime registration: the load-balancing
@@ -42,7 +43,7 @@ func TestLibraryRegistersElbv2(t *testing.T) {
 // load-balancing resource. The comparison is direct: nested object fields
 // follow goschema's declaration order.
 func TestElbv2Schemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	tests := []struct {
 		key  string
 		want *runtime.TypeSchema
@@ -896,7 +897,7 @@ func TestElbv2Schemas(t *testing.T) {
 	}
 	for _, tt := range tests {
 		require.Contains(t, schema.Resources, tt.key)
-		assertTypeSchemaEqual(t, tt.want, schema.Resources[tt.key],
+		testutil.AssertTypeSchemaEqual(t, tt.want, schema.Resources[tt.key],
 			"schema mismatch for %s", tt.key)
 	}
 }

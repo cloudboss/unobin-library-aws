@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/ec2"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersEc2Vpc checks the runtime registration: ec2-vpc is
@@ -28,7 +29,7 @@ func TestLibraryRegistersEc2Vpc(t *testing.T) {
 // sensitive, and the full set of cross-field constraints derived from
 // the Constraints method.
 func TestEc2VpcSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "vpc")
 
 	want := &runtime.TypeSchema{
@@ -97,7 +98,7 @@ func TestEc2VpcSchema(t *testing.T) {
 		},
 	}
 
-	assertTypeSchemaEqual(t, want, schema.Resources["vpc"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.Resources["vpc"])
 }
 
 // TestLibraryRegistersEc2SecurityGroups checks the runtime registration: the
@@ -122,7 +123,7 @@ func TestLibraryRegistersEc2SecurityGroups(t *testing.T) {
 // cross-field constraints the dev CLI reads for the security group and its rule
 // resources. The ingress and egress rules are mirrors, so they share a schema.
 func TestEc2SecurityGroupSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	ruleSchema := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -195,7 +196,7 @@ func TestEc2SecurityGroupSchemas(t *testing.T) {
 	for key, want := range cases {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
-			assertTypeSchemaEqual(t, want, schema.Resources[key])
+			testutil.AssertTypeSchemaEqual(t, want, schema.Resources[key])
 		})
 	}
 }
@@ -213,7 +214,7 @@ func TestLibraryRegistersEc2Subnet(t *testing.T) {
 // the input and output field types, that nothing is sensitive, and the
 // cross-field constraints derived from the Constraints method.
 func TestEc2SubnetSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "subnet")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -316,7 +317,7 @@ func TestEc2SubnetSchema(t *testing.T) {
 			},
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.Resources["subnet"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.Resources["subnet"])
 }
 
 // TestLibraryRegistersEc2Volume checks the runtime registration: ec2-volume
@@ -333,7 +334,7 @@ func TestLibraryRegistersEc2Volume(t *testing.T) {
 // cross-field constraints derived from the Constraints method, and the
 // declared optional defaults.
 func TestEc2VolumeSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "volume")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -414,7 +415,7 @@ func TestEc2VolumeSchema(t *testing.T) {
 			},
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.Resources["volume"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.Resources["volume"])
 }
 
 // TestLibraryRegistersEc2LaunchTemplate checks the runtime registration:
@@ -432,7 +433,7 @@ func TestLibraryRegistersEc2LaunchTemplate(t *testing.T) {
 // that nothing is sensitive, the constraints including the per-element
 // ForEach rules, and the declared optional defaults.
 func TestEc2LaunchTemplateSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "launch-template")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -751,7 +752,7 @@ func TestEc2LaunchTemplateSchema(t *testing.T) {
 			},
 		},
 	}
-	assertTypeSchemaEqual(t, want,
+	testutil.AssertTypeSchemaEqual(t, want,
 		schema.Resources["launch-template"])
 }
 
@@ -768,7 +769,7 @@ func TestLibraryRegistersEc2Ami(t *testing.T) {
 // source: the query inputs, the selected image's outputs, that nothing is
 // sensitive, the owners constraint, and the declared optional defaults.
 func TestEc2AmiSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "ami")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -810,10 +811,10 @@ func TestEc2AmiSchema(t *testing.T) {
 		},
 	}
 	got := *schema.DataSources["ami"]
-	assert.Subset(t, normalizeConstraintSpecs(got.Constraints),
-		normalizeConstraintSpecs(want.Constraints))
+	assert.Subset(t, testutil.NormalizeConstraintSpecs(got.Constraints),
+		testutil.NormalizeConstraintSpecs(want.Constraints))
 	got.Constraints = want.Constraints
-	assertTypeSchemaEqual(t, want, &got)
+	testutil.AssertTypeSchemaEqual(t, want, &got)
 }
 
 // TestLibraryRegistersEc2Routing checks the runtime registration: the seven
@@ -848,7 +849,7 @@ func TestLibraryRegistersEc2Routing(t *testing.T) {
 // output field types, the cross-field constraints, and the declared optional
 // defaults -- for each VPC-routing resource.
 func TestEc2RoutingSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	tests := []struct {
 		key  string
 		want *runtime.TypeSchema
@@ -1153,7 +1154,7 @@ func TestEc2RoutingSchemas(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, tt.key)
-			assertTypeSchemaEqual(t, tt.want, schema.Resources[tt.key],
+			testutil.AssertTypeSchemaEqual(t, tt.want, schema.Resources[tt.key],
 				tt.key)
 		})
 	}
@@ -1171,7 +1172,7 @@ func TestLibraryRegistersEc2KeyPair(t *testing.T) {
 // TestEc2KeyPairSchema asserts the whole derived TypeSchema for ec2-key-pair:
 // the input and output field types and the declared optional defaults.
 func TestEc2KeyPairSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "key-pair")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -1185,7 +1186,7 @@ func TestEc2KeyPairSchema(t *testing.T) {
 			"key-type":    typecheck.TString(),
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.Resources["key-pair"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.Resources["key-pair"])
 }
 
 // TestLibraryRegistersEc2Instance checks the runtime registration: ec2-instance
@@ -1203,7 +1204,7 @@ func TestLibraryRegistersEc2Instance(t *testing.T) {
 // root-block-device blocks and the ForEach rules on the volume lists -- and
 // the declared optional defaults.
 func TestEc2InstanceSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "instance")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -1463,7 +1464,7 @@ func TestEc2InstanceSchema(t *testing.T) {
 			},
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.Resources["instance"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.Resources["instance"])
 }
 
 // TestLibraryRegistersEc2AvailabilityZones checks the runtime registration:
@@ -1480,7 +1481,7 @@ func TestLibraryRegistersEc2AvailabilityZones(t *testing.T) {
 // ec2-availability-zones data source: the query inputs, the three list
 // outputs, the state enum constraint, and the declared optional defaults.
 func TestEc2AvailabilityZonesSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "availability-zones")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -1511,7 +1512,7 @@ func TestEc2AvailabilityZonesSchema(t *testing.T) {
 			},
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.DataSources["availability-zones"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["availability-zones"])
 }
 
 // TestLibraryRegistersEc2Subnets checks the runtime registration: ec2-subnets
@@ -1527,7 +1528,7 @@ func TestLibraryRegistersEc2Subnets(t *testing.T) {
 // ec2-subnets data source: tag filters, generic filters, ids output, and the
 // declared optional defaults.
 func TestEc2SubnetsSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "subnets")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -1541,7 +1542,7 @@ func TestEc2SubnetsSchema(t *testing.T) {
 			"ids": typecheck.TList(typecheck.TString()),
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.DataSources["subnets"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["subnets"])
 }
 
 // TestLibraryRegistersEc2SubnetDataSource checks the runtime registration:
@@ -1557,7 +1558,7 @@ func TestLibraryRegistersEc2SubnetDataSource(t *testing.T) {
 // ec2-subnet data source: its query inputs, subnet outputs, and declared
 // optional defaults.
 func TestEc2SubnetDataSourceSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "subnet")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -1605,7 +1606,7 @@ func TestEc2SubnetDataSourceSchema(t *testing.T) {
 			"vpc-id": typecheck.TString(),
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.DataSources["subnet"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["subnet"])
 }
 
 // TestLibraryRegistersEc2SecurityGroupDataSource checks the runtime registration:
@@ -1622,7 +1623,7 @@ func TestLibraryRegistersEc2SecurityGroupDataSource(t *testing.T) {
 // ec2-security-group data source: its query inputs, security group outputs,
 // and declared optional defaults.
 func TestEc2SecurityGroupDataSourceSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "security-group")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -1644,7 +1645,7 @@ func TestEc2SecurityGroupDataSourceSchema(t *testing.T) {
 			"vpc-id":      typecheck.TString(),
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.DataSources["security-group"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["security-group"])
 }
 
 // TestLibraryRegistersEc2VpcDataSource checks the runtime registration:
@@ -1660,7 +1661,7 @@ func TestLibraryRegistersEc2VpcDataSource(t *testing.T) {
 // ec2-vpc data source: its query inputs, enriched VPC outputs, and the
 // declared optional defaults.
 func TestEc2VpcDataSourceSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.DataSources, "vpc")
 	want := &runtime.TypeSchema{
 		Inputs: map[string]typecheck.Type{
@@ -1698,5 +1699,5 @@ func TestEc2VpcDataSourceSchema(t *testing.T) {
 			"tags":                                 typecheck.TMap(typecheck.TString()),
 		},
 	}
-	assertTypeSchemaEqual(t, want, schema.DataSources["vpc"])
+	testutil.AssertTypeSchemaEqual(t, want, schema.DataSources["vpc"])
 }

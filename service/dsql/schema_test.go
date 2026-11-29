@@ -10,10 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/dsql"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 func TestClusterSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 2)
 	require.Contains(t, schema.Resources, "cluster")
 	cluster := schema.Resources["cluster"]
@@ -43,7 +44,7 @@ func TestClusterSchema(t *testing.T) {
 }
 
 func TestClusterPeeringSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 2)
 	require.Contains(t, schema.Resources, "cluster-peering")
 	clusterPeering := schema.Resources["cluster-peering"]
@@ -65,7 +66,7 @@ func TestClusterPeeringSchema(t *testing.T) {
 }
 
 func TestClusterOutputs(t *testing.T) {
-	cluster := readLibrarySchema(t).Resources["cluster"]
+	cluster := testutil.ReadLibrarySchema(t).Resources["cluster"]
 	assert.Equal(t, []string{
 		"arn",
 		"deletion-protection-enabled",
@@ -84,7 +85,7 @@ func TestClusterOutputs(t *testing.T) {
 }
 
 func TestClusterNestedFields(t *testing.T) {
-	cluster := readLibrarySchema(t).Resources["cluster"]
+	cluster := testutil.ReadLibrarySchema(t).Resources["cluster"]
 
 	multiRegion := cluster.Inputs["multi-region-properties"].Unwrap()
 	assert.Equal(t, []string{"clusters", "witness-region"}, sortedObjectFields(multiRegion))

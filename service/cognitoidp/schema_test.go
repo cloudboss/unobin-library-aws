@@ -1,24 +1,19 @@
 package cognitoidp_test
 
 import (
-	"os/exec"
-	"strings"
 	"testing"
 
-	"github.com/cloudboss/unobin/pkg/goschema"
 	"github.com/cloudboss/unobin/pkg/lang"
-	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/cloudboss/unobin/pkg/typecheck"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/cognitoidp"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
-const unobinModulePath = "github.com/cloudboss/unobin"
-
 func TestUserPoolSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 4)
 	require.Contains(t, schema.Resources, "user-pool")
 	got := schema.Resources["user-pool"]
@@ -127,7 +122,7 @@ func TestUserPoolSchema(t *testing.T) {
 }
 
 func TestUserPoolClientSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 4)
 	require.Contains(t, schema.Resources, "user-pool-client")
 	got := schema.Resources["user-pool-client"]
@@ -249,7 +244,7 @@ func TestUserPoolClientSchema(t *testing.T) {
 }
 
 func TestUserPoolDomainSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 4)
 	require.Contains(t, schema.Resources, "user-pool-domain")
 	got := schema.Resources["user-pool-domain"]
@@ -305,7 +300,7 @@ func TestUserPoolDomainSchema(t *testing.T) {
 }
 
 func TestUserSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 4)
 	require.Contains(t, schema.Resources, "user")
 	got := schema.Resources["user"]
@@ -585,36 +580,4 @@ func expectedUserPoolInputs() map[string]typecheck.Type {
 
 func optional(value typecheck.Type) typecheck.Type {
 	return typecheck.TOptional(value)
-}
-
-func readLibrarySchema(t *testing.T) *runtime.LibrarySchema {
-	t.Helper()
-	moduleRoot := moduleRoot(t, ".")
-	unobinRoot := unobinRoot(t)
-	schema, warnings, err := goschema.Read(".", moduleRoot, unobinRoot)
-	require.NoError(t, err)
-	require.Empty(t, warnings)
-	return schema
-}
-
-func moduleRoot(t *testing.T, directory string) goschema.ModuleRoot {
-	t.Helper()
-	command := exec.Command("go", "list", "-m", "-f", "{{.Path}}\n{{.Dir}}")
-	command.Dir = directory
-	out, err := command.Output()
-	require.NoError(t, err)
-	parts := strings.Split(strings.TrimSpace(string(out)), "\n")
-	require.Len(t, parts, 2)
-	return goschema.ModuleRoot{Path: parts[0], Dir: parts[1]}
-}
-
-func unobinRoot(t *testing.T) goschema.ModuleRoot {
-	t.Helper()
-	out, err := exec.Command(
-		"go", "list", "-m", "-f", "{{.Dir}}", unobinModulePath,
-	).Output()
-	require.NoError(t, err)
-	directory := strings.TrimSpace(string(out))
-	require.NotEmpty(t, directory)
-	return goschema.ModuleRoot{Path: unobinModulePath, Dir: directory}
 }

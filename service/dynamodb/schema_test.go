@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/dynamodb"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 // TestLibraryRegistersDynamodb checks the runtime registration: the DynamoDB
@@ -33,7 +34,7 @@ func TestLibraryRegistersDynamodb(t *testing.T) {
 // throughput, encryption, ttl, and recovery blocks), the cross-field and enum
 // constraints the Constraints method declares, and the optional defaults.
 func TestDynamodbSchemas(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 
 	resources := map[string]*runtime.TypeSchema{
 		"table": {
@@ -257,10 +258,10 @@ func TestDynamodbSchemas(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			require.Contains(t, schema.Resources, key)
 			got := *schema.Resources[key]
-			assert.Subset(t, normalizeConstraintSpecs(got.Constraints),
-				normalizeConstraintSpecs(want.Constraints))
+			assert.Subset(t, testutil.NormalizeConstraintSpecs(got.Constraints),
+				testutil.NormalizeConstraintSpecs(want.Constraints))
 			got.Constraints = want.Constraints
-			assertTypeSchemaEqual(t, want, &got)
+			testutil.AssertTypeSchemaEqual(t, want, &got)
 		})
 	}
 }

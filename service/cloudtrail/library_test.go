@@ -2,24 +2,19 @@ package cloudtrail
 
 import (
 	"context"
-	"os/exec"
 	"reflect"
-	"strings"
 	"testing"
 
 	"github.com/cloudboss/unobin/pkg/awscfg"
-	"github.com/cloudboss/unobin/pkg/goschema"
 	"github.com/cloudboss/unobin/pkg/lang"
-	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/cloudboss/unobin/pkg/sdk/cfg"
 	"github.com/cloudboss/unobin/pkg/typecheck"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/cloudtrail"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
-
-const unobinModulePath = "github.com/cloudboss/unobin"
 
 func TestLibraryRegistersTrail(t *testing.T) {
 	lib := Library()
@@ -42,7 +37,7 @@ func TestLibraryConfigurationView(t *testing.T) {
 }
 
 func TestTrailSchema(t *testing.T) {
-	schema := readCloudTrailSchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Contains(t, schema.Resources, "trail")
 	trail := schema.Resources["trail"]
 
@@ -174,27 +169,4 @@ func TestTrailSchemaUniqueCollectionsAreValidated(t *testing.T) {
 	err := r.ValidateInputs(context.Background(), nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unique")
-}
-
-func readCloudTrailSchema(t *testing.T) *runtime.LibrarySchema {
-	t.Helper()
-	moduleRoot := goModuleRoot(t, "")
-	unobinRoot := goModuleRoot(t, unobinModulePath)
-	schema, warnings, err := goschema.Read(".", moduleRoot, unobinRoot)
-	require.NoError(t, err)
-	require.Empty(t, warnings)
-	return schema
-}
-
-func goModuleRoot(t *testing.T, module string) goschema.ModuleRoot {
-	t.Helper()
-	args := []string{"list", "-m", "-f", "{{.Path}}\n{{.Dir}}"}
-	if module != "" {
-		args = append(args, module)
-	}
-	out, err := exec.Command("go", args...).Output()
-	require.NoError(t, err)
-	parts := strings.Split(strings.TrimSpace(string(out)), "\n")
-	require.Len(t, parts, 2)
-	return goschema.ModuleRoot{Path: parts[0], Dir: parts[1]}
 }

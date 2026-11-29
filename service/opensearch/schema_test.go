@@ -10,10 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/opensearch"
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 )
 
 func TestDomainSchema(t *testing.T) {
-	schema := readLibrarySchema(t)
+	schema := testutil.ReadLibrarySchema(t)
 	require.Len(t, schema.Resources, 1)
 	require.Contains(t, schema.Resources, "domain")
 	domain := schema.Resources["domain"]
@@ -69,7 +70,7 @@ func TestDomainSchema(t *testing.T) {
 }
 
 func TestDomainOutputs(t *testing.T) {
-	domain := readLibrarySchema(t).Resources["domain"]
+	domain := testutil.ReadLibrarySchema(t).Resources["domain"]
 	assert.Equal(t, []string{
 		"anonymous-auth-disable-date",
 		"arn",
@@ -96,7 +97,7 @@ func TestDomainOutputs(t *testing.T) {
 }
 
 func TestDomainNestedInputFields(t *testing.T) {
-	domain := readLibrarySchema(t).Resources["domain"]
+	domain := testutil.ReadLibrarySchema(t).Resources["domain"]
 
 	identityCenter := domain.Inputs["identity-center-options"].Unwrap()
 	assert.Equal(t, []string{
@@ -119,7 +120,7 @@ func TestDomainReplacementFields(t *testing.T) {
 }
 
 func TestDomainConstraints(t *testing.T) {
-	domain := readLibrarySchema(t).Resources["domain"]
+	domain := testutil.ReadLibrarySchema(t).Resources["domain"]
 	require.NotEmpty(t, domain.Constraints)
 	messages := make([]string, 0, len(domain.Constraints))
 	for _, spec := range domain.Constraints {
