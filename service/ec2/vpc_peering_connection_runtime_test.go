@@ -214,6 +214,8 @@ func peeringRuntimeSeedState(t *testing.T, exec *runtime.Executor, effective str
 	t.Helper()
 	inputs := maps.Clone(exec.Inputs)
 	cfg := inputs["aws-config"].(map[string]any)
+	projection, err := state.ProjectPublicMap(cfg)
+	require.NoError(t, err)
 	delete(inputs, "aws-config")
 	snapshot := state.NewSnapshot(exec.Factory, exec.Store.Stack())
 	snapshot.Entries = []*state.Entry{{
@@ -222,7 +224,7 @@ func peeringRuntimeSeedState(t *testing.T, exec *runtime.Executor, effective str
 			Alias: "aws-ec2", Export: "vpc-peering-connection",
 			LibraryPath: "github.com/cloudboss/unobin-library-aws//service/ec2",
 		},
-		Inputs: inputs, Configuration: maps.Clone(cfg),
+		Inputs: inputs, Configuration: projection,
 		Outputs: map[string]any{
 			"vpc-peering-connection-id": priorPeeringID, "vpc-id": "vpc-one",
 			"peer-vpc-id": "vpc-two", "peer-owner-id": "123456789012",

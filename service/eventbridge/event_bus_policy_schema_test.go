@@ -93,7 +93,7 @@ func TestEventBusPolicyCompiledCLI(t *testing.T) {
 	}{
 		{"null policy", "policy", "policy", nil, `field "policy": required but is null`},
 		{"missing policy input", "policy", "policy", nil,
-			`field "policy": eval: input.policy: not found`},
+			`eval: input.policy: not found`},
 		{"null bus", "bus", "event-bus-name", nil,
 			`field "event-bus-name": required but is null`},
 		{"invalid JSON", "policy", "policy", "broken", "schema: constraints[2]"},

@@ -1,7 +1,7 @@
 factory: {
   imports:         { eks: 'github.com/cloudboss/unobin-library-aws//service/eks' }
   library-configs: { eks: {} }
-  actions: {
+  data-sources: {
     auth: eks.cluster-auth {
       name: ''
     }
@@ -14,5 +14,5 @@ factory: {
       region: ''
     }
   }
-  outputs: { token: { value: action.auth.token }, name: { value: action.auth.name } }
+  outputs: { token: { value: data-source.auth.token }, name: { value: data-source.auth.name } }
 }

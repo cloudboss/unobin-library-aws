@@ -25,7 +25,7 @@ func TestApiDestinationCompiledCLI(t *testing.T) {
 	build := t.TempDir()
 	options := compile.Options{
 		FactoryPath: "testdata/ub/api-destination/cli/factory.ub", OutDir: build, Build: true,
-		GoVersion: "1.26.2", CLIVersion: "v0.13.2-a.1", ReplaceUnobin: dep.Dir,
+		GoVersion: "1.26.2", CLIVersion: "v0.14.0-a.1", ReplaceUnobin: dep.Dir,
 		ReplaceGoModules: map[string]string{module.Path: module.Dir},
 		NewResolver: func(dir string) (resolve.Resolver, error) {
 			return resolve.NewLocalResolver(dir), nil

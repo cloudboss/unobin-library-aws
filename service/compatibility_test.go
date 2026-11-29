@@ -30,6 +30,9 @@ func TestLibraryCompatibility(t *testing.T) {
 					SuggestedUnobinVersion: "v0.13.0",
 				}
 			}
+			if name == "eks" {
+				want.SuggestedUnobinVersion = "v0.14.0-a.1"
+			}
 			require.Equal(t, want, lib.Compatibility)
 
 			dir := filepath.Join(moduleRoot, "service", name)

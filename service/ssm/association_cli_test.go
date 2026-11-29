@@ -23,7 +23,7 @@ func TestAssociationCompiledSavedPlan(t *testing.T) {
 	fixtures := filepath.Join("testdata", "ub", "association", "compile", "evaluated")
 	result, err := compile.RunResult(compile.Options{
 		FactoryPath: filepath.Join(fixtures, "factory.ub"), OutDir: build,
-		CLIVersion: "v0.13.2-a.1", GoVersion: "1.26.2", StackName: "association",
+		CLIVersion: "v0.14.0-a.1", GoVersion: "1.26.2", StackName: "association",
 		Build: true, Version: "v0.0.0", ReplaceUnobin: unobin.Dir,
 		ReplaceGoModules: map[string]string{module.Path: module.Dir},
 		NewResolver: func(dir string) (resolve.Resolver, error) {

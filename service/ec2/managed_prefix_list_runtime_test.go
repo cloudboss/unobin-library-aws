@@ -214,13 +214,16 @@ func prefixSeed(t *testing.T, executor *runtime.Executor, cloud *prefixCloud) {
 	cloud.status = "modify-complete"
 	cloud.capacity, cloud.version = 8, 42
 	cloud.entries, cloud.tags = map[string]string{}, map[string]string{}
+	projection, err := state.ProjectPublicMap(map[string]any{
+		"endpoint-url": executor.Inputs["endpoint"], "region": executor.Inputs["region"],
+		"max-attempts": int64(1),
+	})
+	require.NoError(t, err)
 	snapshot := state.NewSnapshot(executor.Factory, executor.Store.Stack())
 	snapshot.Entries = []*state.Entry{{Address: prefixAddress, Category: "resource", SchemaVersion: 1,
 		Binding: &state.Binding{Alias: "ec2", Export: "managed-prefix-list",
 			LibraryPath: "github.com/cloudboss/unobin-library-aws//service/ec2"},
-		Inputs: maps.Clone(values), Configuration: map[string]any{
-			"endpoint-url": executor.Inputs["endpoint"], "region": executor.Inputs["region"],
-			"max-attempts": int64(1)},
+		Inputs: maps.Clone(values), Configuration: projection,
 		Outputs: map[string]any{"prefix-list-id": "pl-one", "address-family": "IPv4",
 			"name": "desired", "max-entries": int64(8), "version": int64(42), "region": "us-east-1",
 			"arn": "api-arn", "owner-id": "owner", "entries": []any{}, "tags": map[string]any{}},

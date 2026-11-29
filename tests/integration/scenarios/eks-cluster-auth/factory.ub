@@ -1,5 +1,5 @@
 factory: {
-  description: 'Generates a sensitive EKS token on each apply without a cluster lookup.'
+  description: 'Generates a temporary EKS token without a cluster lookup or saved token.'
   imports:     { eks: 'github.com/cloudboss/unobin-library-aws//service/eks' }
   inputs: {
     aws-config: {
@@ -8,11 +8,11 @@ factory: {
     }
   }
   library-configs: { eks: input.aws-config }
-  actions: {
+  data-sources: {
     auth: eks.cluster-auth {
-      @trigger: 'always'
+      @persist: false
       name:     'unobin-nonexistent-cluster'
     }
   }
-  outputs: { token: { value: action.auth.token }, name: { value: action.auth.name } }
+  outputs: { name: { value: 'unobin-nonexistent-cluster' } }
 }

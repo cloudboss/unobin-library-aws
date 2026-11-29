@@ -229,13 +229,15 @@ func seedFlowLog(t *testing.T, exec *runtime.Executor) {
 	t.Helper()
 	inputs := maps.Clone(exec.Inputs)
 	config := inputs["aws-config"].(map[string]any)
+	projection, err := state.ProjectPublicMap(config)
+	require.NoError(t, err)
 	delete(inputs, "aws-config")
 	snapshot := state.NewSnapshot(exec.Factory, exec.Store.Stack())
 	snapshot.Entries = []*state.Entry{{
 		Address: peeringAddress, Category: "resource", SchemaVersion: 1,
 		Binding: &state.Binding{Alias: "aws-ec2", Export: "flow-log",
 			LibraryPath: "github.com/cloudboss/unobin-library-aws//service/ec2"},
-		Inputs: inputs, Configuration: maps.Clone(config), Outputs: map[string]any{
+		Inputs: inputs, Configuration: projection, Outputs: map[string]any{
 			"flow-log-id": "fl-prior", "region": "us-east-1", "resource-id": "vpc-one",
 			"tags": map[string]any{}, "log-destination": "arn:aws:s3:::computed", "log-format": "computed",
 			"arn":                  "arn:aws:ec2:us-east-1:123456789012:vpc-flow-log/fl-prior",

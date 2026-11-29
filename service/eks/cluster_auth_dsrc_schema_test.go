@@ -20,15 +20,15 @@ func TestClusterAuthCompile(t *testing.T) {
 }
 
 func TestClusterAuthSchema(t *testing.T) {
-	action := readLibrarySchema(t).Actions["cluster-auth"]
-	require.NotNil(t, action)
+	dataSource := readLibrarySchema(t).DataSources["cluster-auth"]
+	require.NotNil(t, dataSource)
 	assert.Equal(t, map[string]typecheck.Type{
 		"name": typecheck.TString(), "region": typecheck.TOptional(typecheck.TString()),
-	}, action.Inputs)
-	assert.Equal(t, map[string]typecheck.Type{"token": typecheck.TString()}, action.Outputs)
-	assert.Equal(t, []string{"token"}, action.SensitiveOutputs)
-	assert.Empty(t, action.SensitiveInputs)
-	assert.Empty(t, action.Defaults)
+	}, dataSource.Inputs)
+	assert.Equal(t, map[string]typecheck.Type{"token": typecheck.TString()}, dataSource.Outputs)
+	assert.Equal(t, []string{"token"}, dataSource.SensitiveOutputs)
+	assert.Empty(t, dataSource.SensitiveInputs)
+	assert.Empty(t, dataSource.Defaults)
 }
 
 func TestClusterAuthCompiledSchema(t *testing.T) {

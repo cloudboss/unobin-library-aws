@@ -1,0 +1,10 @@
+factory: {
+  imports:         { eks: 'github.com/cloudboss/unobin-library-aws//service/eks' }
+  library-configs: { eks: {} }
+  data-sources: {
+    auth: eks.cluster-auth {
+      @persist: false
+      name:     'example'
+    }
+  }
+}

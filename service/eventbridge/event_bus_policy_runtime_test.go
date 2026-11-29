@@ -825,7 +825,7 @@ func TestEventBusPolicyHistoricalConfigurationDestroy(t *testing.T) {
 			if missing == "configuration" {
 				entry.Configuration = nil
 			} else {
-				delete(entry.Configuration, "region")
+				delete(entry.Configuration.Members, "region")
 			}
 			revision, err := executor.Store.Write(snapshot)
 			require.NoError(t, err)

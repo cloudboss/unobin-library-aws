@@ -25,7 +25,7 @@ func compileSendEmail(t *testing.T, fixture string) (*compile.Result, string) {
 	out := t.TempDir()
 	result, err := compile.RunResult(compile.Options{
 		FactoryPath: fixture, OutDir: out, Build: true,
-		GoVersion: "1.26.2", CLIVersion: "v0.13.2-a.1", ReplaceUnobin: core.Dir,
+		GoVersion: "1.26.2", CLIVersion: "v0.14.0-a.1", ReplaceUnobin: core.Dir,
 		ReplaceGoModules: map[string]string{module.Path: module.Dir},
 		NewResolver: func(directory string) (resolve.Resolver, error) {
 			return resolve.NewLocalResolver(directory), nil

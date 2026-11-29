@@ -529,7 +529,7 @@ func TestAccessPolicyAssociationNativeRulesOnDeferredSavedPlans(t *testing.T) {
 					assert.Equal(t, map[string][]string{
 						"cluster-name":  {"resource.seed.user-name"},
 						"principal-arn": {"resource.seed.arn"},
-						"policy-arn":    {"resource.seed.kubernetes-groups[...]"},
+						"policy-arn":    {"resource.seed.kubernetes-groups[0]"},
 					}, step.UnresolvedInputs)
 					if existing {
 						assert.Equal(t, []string{"cluster-name", "policy-arn", "principal-arn"},

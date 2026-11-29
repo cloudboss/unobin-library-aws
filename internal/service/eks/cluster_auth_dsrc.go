@@ -15,19 +15,15 @@ import (
 	"github.com/hashicorp/aws-sdk-go-base/v2/endpoints"
 )
 
-// ClusterAuthAction generates an EKS authentication token by locally signing an STS
+// ClusterAuthDataSource generates an EKS authentication token by locally signing an STS
 // GetCallerIdentity request with the library's AWS credentials and STS endpoint configuration.
 // It does not look up the cluster or send the signed request. Credential providers may make
 // network requests while resolving credentials.
 //
-// Set @trigger: 'always' to generate a token on each apply. Otherwise, unchanged inputs or an
-// unchanged explicit trigger can reuse the previous output. Planning and destruction do not
-// generate tokens. There is no automatic token refresh.
-//
-// The token output is sensitive and is masked in command output. It persists in ordinary
-// action state. Use encrypted state, such as env-key or kms, to protect the stored token;
-// sensitivity alone does not encrypt it.
-type ClusterAuthAction struct {
+// Set @persist: false to generate a temporary token for each operation without saving it in
+// plans or state. Pass the token to a configuration field marked allow-nonpersistent.
+// Persisted data sources use ordinary data-source read timing and save their tokens in state.
+type ClusterAuthDataSource struct {
 	// Name is the required cluster name included in the signed x-k8s-aws-id header.
 	// Token generation does not check whether the cluster exists.
 	Name string `ub:"name"`
@@ -37,15 +33,13 @@ type ClusterAuthAction struct {
 	Region *string `ub:"region"`
 }
 
-// ClusterAuthActionOutput contains the generated authentication token.
-type ClusterAuthActionOutput struct {
-	// Token is sensitive and is masked in command output. It persists in ordinary action state.
-	// Use encrypted state, such as env-key or kms, to protect the stored token; sensitivity alone
-	// does not encrypt it.
+// ClusterAuthDataSourceOutput contains the generated authentication token.
+type ClusterAuthDataSourceOutput struct {
+	// Token is sensitive and is masked in command output.
 	Token string `ub:"token,sensitive"`
 }
 
-func (r ClusterAuthAction) Constraints() []constraint.Constraint {
+func (r ClusterAuthDataSource) Constraints() []constraint.Constraint {
 	return []constraint.Constraint{
 		constraint.Must(constraint.Expr(
 			"input.name != null", constraint.Bind("name", r.Name),
@@ -53,9 +47,9 @@ func (r ClusterAuthAction) Constraints() []constraint.Constraint {
 	}
 }
 
-func (r *ClusterAuthAction) Run(
+func (r *ClusterAuthDataSource) Read(
 	ctx context.Context, cfg *awsCfg,
-) (*ClusterAuthActionOutput, error) {
+) (*ClusterAuthDataSourceOutput, error) {
 	sdkConfig, err := awscfg.Load(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("load AWS configuration for EKS cluster authentication: %w", err)
@@ -64,12 +58,12 @@ func (r *ClusterAuthAction) Run(
 	if err != nil {
 		return nil, err
 	}
-	return &ClusterAuthActionOutput{
+	return &ClusterAuthDataSourceOutput{
 		Token: "k8s-aws-v1." + base64.RawURLEncoding.EncodeToString([]byte(signed.URL)),
 	}, nil
 }
 
-func (r *ClusterAuthAction) prepareRequest(
+func (r *ClusterAuthDataSource) prepareRequest(
 	ctx context.Context, sdkConfig aws.Config, cfg *awsCfg, options ...func(*sts.PresignOptions),
 ) (*v4.PresignedHTTPRequest, error) {
 	if region := aws.ToString(r.Region); region != "" {

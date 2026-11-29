@@ -1,0 +1,23 @@
+factory: {
+  imports: {
+    eks:      'github.com/cloudboss/unobin-library-aws//service/eks'
+    consumer: 'example.com/consumer'
+  }
+  library-configs: {
+    eks:      { endpoint-url: input.endpoint, region: 'us-east-1' }
+    consumer: { token: data-source.auth.token }
+  }
+  inputs: {
+    endpoint: { type: string }
+    name:     { type: string }
+    region:   { type: optional(string), default: null }
+  }
+  data-sources: {
+    auth: eks.cluster-auth {
+      @persist: false
+      name:     input.name
+      region:   input.region
+    }
+  }
+  resources: { consumer: consumer.item {} }
+}

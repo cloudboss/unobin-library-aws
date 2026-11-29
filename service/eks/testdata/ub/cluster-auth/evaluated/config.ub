@@ -1,5 +1,5 @@
 stack: {
-  factory: { inputs: { endpoint: 'https://sts.invalid', name: '', trigger: 'fixed' } }
+  factory: { inputs: { endpoint: 'https://sts.invalid', name: '' } }
   state: local {
     path: '.unobin/state'
   }

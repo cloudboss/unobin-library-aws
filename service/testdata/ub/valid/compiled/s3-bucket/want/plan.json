@@ -1,5 +1,5 @@
 {
-  "format-version": 2,
+  "format-version": 3,
   "factory": {
     "name": "s3-bucket",
     "version": "v0.0.0",

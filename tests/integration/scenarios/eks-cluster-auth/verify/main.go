@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -8,13 +9,17 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/cloudboss/unobin/pkg/awscfg"
 	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
+	"github.com/cloudboss/unobin/pkg/sdk/state"
 	"github.com/cloudboss/unobin/pkg/state/local"
+
+	svc "github.com/cloudboss/unobin-library-aws/internal/service/eks"
 )
 
 func main() {
@@ -37,18 +42,33 @@ func verify() error {
 	if err != nil {
 		return err
 	}
-	entry := snapshot.Find("action.auth")
+	entry := snapshot.Find("data-source.auth")
+	if entry != nil {
+		return errors.New("temporary data-source state was saved")
+	}
+	encodedSnapshot, err := state.EncodeSnapshot(snapshot)
+	if err != nil {
+		return err
+	}
+	if strings.Contains(string(encodedSnapshot), "k8s-aws-v1.") {
+		return errors.New("token was saved in state")
+	}
 	if phase == "destroyed" {
-		if entry != nil {
-			return errors.New("action state remains after destruction")
-		}
 		return nil
 	}
-	if entry == nil || !slices.Equal(entry.SensitiveOutputs, []string{"token"}) {
-		return errors.New("sensitive action output absent")
+	endpoint := os.Getenv("AWS_ENDPOINT_URL_STS")
+	if endpoint == "" {
+		endpoint = os.Getenv("AWS_ENDPOINT_URL")
 	}
-	token, ok := entry.Outputs["token"].(string)
-	if !ok || !strings.HasPrefix(token, "k8s-aws-v1.") {
+	lookup := svc.ClusterAuthDataSource{Name: "unobin-nonexistent-cluster"}
+	out, err := lookup.Read(context.Background(), &awscfg.Configuration{
+		Region: aws.String(os.Getenv("AWS_REGION")), EndpointURL: aws.String(endpoint),
+	})
+	if err != nil {
+		return err
+	}
+	token := out.Token
+	if !strings.HasPrefix(token, "k8s-aws-v1.") {
 		return errors.New("token prefix differs")
 	}
 	decoded, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(token, "k8s-aws-v1."))
@@ -61,13 +81,8 @@ func verify() error {
 	}
 	if signed.Query().Get("X-Amz-Expires") != "0" ||
 		signed.Query().Get("X-Amz-SignedHeaders") != "host;x-k8s-aws-id" ||
-		signed.Query().Get("Action") != "GetCallerIdentity" ||
-		entry.Inputs["name"] != "unobin-nonexistent-cluster" {
+		signed.Query().Get("Action") != "GetCallerIdentity" {
 		return errors.New("signed request differs")
-	}
-	endpoint := os.Getenv("AWS_ENDPOINT_URL_STS")
-	if endpoint == "" {
-		endpoint = os.Getenv("AWS_ENDPOINT_URL")
 	}
 	if endpoint != "" {
 		expected, err := url.Parse(endpoint)
@@ -93,8 +108,9 @@ func verify() error {
 		return err
 	}
 	for _, step := range plan.Steps {
-		if step.Address == "action.auth" && step.Decision == runtime.DecisionRerun {
-			fmt.Println("ok: locally signed token persisted; apply scheduled generation")
+		if step.Address == "data-source.auth" && step.Decision == runtime.DecisionRead &&
+			step.Nonpersistent && step.ObservedOutputs == nil {
+			fmt.Println("ok: locally signed token; temporary data source omitted from plan and state")
 			return nil
 		}
 	}

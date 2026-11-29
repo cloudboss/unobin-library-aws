@@ -98,6 +98,25 @@ aws-config: {
 
 See [configuration reference](reference/configuration.md) for every field.
 
+## EKS authentication
+
+Use `data-source.cluster-auth` from the EKS library to generate a locally signed
+authentication token. Set `@persist: false` to keep the token out of saved plans
+and state:
+
+```
+data-sources: {
+  auth: eks.cluster-auth {
+    @persist: false
+    name: 'my-cluster'
+  }
+}
+```
+
+Cluster authentication uses data-source read timing; each operation that needs
+the token signs a fresh request. The `action.cluster-auth` registration has been
+removed.
+
 ## Reference
 
 The generated reference groups kinds by package and lists each import path,

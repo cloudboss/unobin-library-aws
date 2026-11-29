@@ -191,7 +191,7 @@ func TestSendEmailNativeInvalidPaths(t *testing.T) {
 		{"subject-null", "subject", `field "subject": required but is null`, nil},
 		{"bodies-null", "text", bodyRule, nil},
 		{"null-element", "addresses", `field "bcc-addresses[0]": required but is null`, []any{nil}},
-		{"wrong-element", "addresses", `field "bcc-addresses[0]": expected string`, []any{42}},
+		{"wrong-element", "addresses", `field "bcc-addresses[0]": expected string`, []any{int64(42)}},
 	}
 	for _, tt := range tests {
 		for _, fixture := range []string{"evaluated", "deferred"} {

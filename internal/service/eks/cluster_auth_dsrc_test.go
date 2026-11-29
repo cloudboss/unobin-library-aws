@@ -76,8 +76,8 @@ func TestClusterAuthSigning(t *testing.T) {
 			transport, signer := &authTransport{}, &authSigner{}
 			cfg := authSDK()
 			cfg.HTTPClient = transport
-			action := ClusterAuthAction{Name: name}
-			signed, err := action.prepareRequest(t.Context(), cfg, nil,
+			dataSource := ClusterAuthDataSource{Name: name}
+			signed, err := dataSource.prepareRequest(t.Context(), cfg, nil,
 				func(o *sts.PresignOptions) { o.Presigner = signer })
 			require.NoError(t, err)
 			parsed, err := url.Parse(signed.URL)
@@ -121,8 +121,8 @@ func TestClusterAuthTokenAndConfiguration(t *testing.T) {
 		{name: "partition", region: aws.String("cn-north-1"), failure: "partition"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			action := ClusterAuthAction{Name: "missing-cluster", Region: test.region}
-			result, err := action.Run(t.Context(), &awsCfg{Region: aws.String("us-west-2"),
+			dataSource := ClusterAuthDataSource{Name: "missing-cluster", Region: test.region}
+			result, err := dataSource.Read(t.Context(), &awsCfg{Region: aws.String("us-west-2"),
 				EndpointURL: aws.String("https://global.invalid"), Endpoints: test.endpoints})
 			if test.failure != "" {
 				require.ErrorContains(t, err, test.failure)
@@ -164,16 +164,16 @@ func TestClusterAuthTokenAndConfiguration(t *testing.T) {
 
 func TestClusterAuthErrorsAndContext(t *testing.T) {
 	cause := errors.New("test signing failure")
-	action := ClusterAuthAction{Name: "example"}
+	dataSource := ClusterAuthDataSource{Name: "example"}
 	signer := &authSigner{err: cause}
-	signed, err := action.prepareRequest(t.Context(), authSDK(), nil,
+	signed, err := dataSource.prepareRequest(t.Context(), authSDK(), nil,
 		func(o *sts.PresignOptions) { o.Presigner = signer })
 	require.ErrorIs(t, err, cause)
 	assert.Nil(t, signed)
 	assert.Equal(t, 1, signer.calls)
 	broken := authSDK()
 	broken.APIOptions = append(broken.APIOptions, func(*middleware.Stack) error { return cause })
-	signed, err = action.prepareRequest(t.Context(), broken, nil)
+	signed, err = dataSource.prepareRequest(t.Context(), broken, nil)
 	require.ErrorIs(t, err, cause)
 	assert.Nil(t, signed)
 	for _, cancel := range []bool{false, true} {
@@ -192,7 +192,7 @@ func TestClusterAuthErrorsAndContext(t *testing.T) {
 			}
 			return aws.Credentials{}, cause
 		})
-		signed, err := action.prepareRequest(ctx, cfg, nil)
+		signed, err := dataSource.prepareRequest(ctx, cfg, nil)
 		if cancel {
 			require.ErrorIs(t, err, context.Canceled)
 		} else {
@@ -203,11 +203,11 @@ func TestClusterAuthErrorsAndContext(t *testing.T) {
 		stop()
 	}
 	authEnvironment(t)
-	result, err := action.Run(t.Context(), &awsCfg{CustomCABundle: aws.String("/missing/auth-ca")})
+	result, err := dataSource.Read(t.Context(), &awsCfg{CustomCABundle: aws.String("/missing/auth-ca")})
 	require.ErrorContains(t, err, "load AWS configuration")
 	assert.ErrorIs(t, err, os.ErrNotExist)
 	assert.Nil(t, result)
-	result, err = action.Run(t.Context(), &awsCfg{Region: aws.String("us-east-1"),
+	result, err = dataSource.Read(t.Context(), &awsCfg{Region: aws.String("us-east-1"),
 		EndpointURL: aws.String("://invalid")})
 	require.Error(t, err)
 	assert.Nil(t, result)

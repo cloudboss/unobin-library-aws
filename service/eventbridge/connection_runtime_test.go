@@ -499,7 +499,8 @@ func TestConnectionNativeRegionalReplacement(t *testing.T) {
 			if !savedRegion {
 				snapshot, err := executor.Store.Current()
 				require.NoError(t, err)
-				snapshot.Find("resource.connection").Configuration["region"] = nil
+				snapshot.Find("resource.connection").Configuration.Members["region"] =
+					state.Projection{Kind: state.ProjectionKnown, Type: "null"}
 				revision, err := executor.Store.Write(snapshot)
 				require.NoError(t, err)
 				require.NoError(t, executor.Store.SetCurrent(revision))

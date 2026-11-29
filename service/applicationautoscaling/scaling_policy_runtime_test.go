@@ -337,18 +337,18 @@ func TestScalingPolicyNativeNestedRules(t *testing.T) {
 		{"null-target", "target-tracking-scaling-policy-configuration",
 			map[string]any{"target-value": nil}, "target-value must be non-null"},
 		{"target-conflict", "target-tracking-scaling-policy-configuration",
-			map[string]any{"target-value": 0, "customized-metric-specification": map[string]any{},
+			map[string]any{"target-value": float64(0), "customized-metric-specification": map[string]any{},
 				"predefined-metric-specification": map[string]any{"predefined-metric-type": ""}},
 			"at most one"},
 		{"statistic-enum", "target-tracking-scaling-policy-configuration",
-			map[string]any{"target-value": 0, "customized-metric-specification": map[string]any{
+			map[string]any{"target-value": float64(0), "customized-metric-specification": map[string]any{
 				"statistic": "sum"}}, "Statistic is invalid"},
 		{"target-label-bytes", "target-tracking-scaling-policy-configuration",
-			map[string]any{"target-value": 0, "predefined-metric-specification": map[string]any{
+			map[string]any{"target-value": float64(0), "predefined-metric-specification": map[string]any{
 				"predefined-metric-type": "", "resource-label": strings.Repeat("x", 1024)}},
 			"ResourceLabel byte length is invalid"},
 		{"target-null-predefined-type", "target-tracking-scaling-policy-configuration",
-			map[string]any{"target-value": 0, "predefined-metric-specification": map[string]any{
+			map[string]any{"target-value": float64(0), "predefined-metric-specification": map[string]any{
 				"predefined-metric-type": nil}}, "predefined-metric-type must be non-null"},
 		{"predictive-empty-specs", "predictive-scaling-policy-configuration",
 			map[string]any{"metric-specification": []any{}}, "metric-specification must be nonempty"},
@@ -372,7 +372,7 @@ func TestScalingPolicyNativeNestedRules(t *testing.T) {
 			custom[field] = "Sum"
 		}
 		cases = append(cases, testCase{"metric-conflict-" + field,
-			"target-tracking-scaling-policy-configuration", map[string]any{"target-value": 0,
+			"target-tracking-scaling-policy-configuration", map[string]any{"target-value": float64(0),
 				"customized-metric-specification": custom}, "forbidden"})
 	}
 	for _, field := range []string{"max-capacity-buffer", "scheduling-buffer-time"} {
@@ -390,7 +390,7 @@ func TestScalingPolicyNativeNestedRules(t *testing.T) {
 		for _, value := range []string{"", strings.Repeat("é", 1024)} {
 			query := map[string]any{"id": "m", field: value}
 			cases = append(cases, testCase{fmt.Sprint(field, len(value)),
-				"target-tracking-scaling-policy-configuration", map[string]any{"target-value": 0,
+				"target-tracking-scaling-policy-configuration", map[string]any{"target-value": float64(0),
 					"customized-metric-specification": map[string]any{"metrics": []any{query}}},
 				"byte length is invalid"})
 		}
@@ -436,13 +436,13 @@ func TestScalingPolicyNativeNestedRules(t *testing.T) {
 			"metric": map[string]any{"metric-name": "", "namespace": ""}}},
 	} {
 		cases = append(cases, testCase{fmt.Sprint("target-query", query),
-			"target-tracking-scaling-policy-configuration", map[string]any{"target-value": 0,
+			"target-tracking-scaling-policy-configuration", map[string]any{"target-value": float64(0),
 				"customized-metric-specification": map[string]any{"metrics": []any{query}}}, ""})
 	}
 	for _, dimension := range []any{nil, map[string]any{"name": nil, "value": ""},
 		map[string]any{"name": "", "value": nil}} {
 		cases = append(cases, testCase{fmt.Sprint("target-dimension", dimension),
-			"target-tracking-scaling-policy-configuration", map[string]any{"target-value": 0,
+			"target-tracking-scaling-policy-configuration", map[string]any{"target-value": float64(0),
 				"customized-metric-specification": map[string]any{"dimensions": []any{dimension}}}, ""})
 	}
 	for _, variant := range []string{"customized-capacity-metric-specification",
@@ -482,7 +482,7 @@ func TestScalingPolicyNativeBoundaryValues(t *testing.T) {
 	exec := policyExecutor(t, lib, "evaluated", a, nil)
 	exec.Inputs["name"] = strings.Repeat("é", 127) + "x"
 	exec.Inputs["target-tracking-scaling-policy-configuration"] = map[string]any{
-		"target-value": 0, "customized-metric-specification": map[string]any{
+		"target-value": float64(0), "customized-metric-specification": map[string]any{
 			"metrics": []any{map[string]any{"id": strings.Repeat("x", 255),
 				"expression": strings.Repeat("x", 2047), "label": strings.Repeat("x", 2047),
 				"metric-stat": map[string]any{"stat": strings.Repeat("x", 100), "metric": map[string]any{
@@ -491,7 +491,7 @@ func TestScalingPolicyNativeBoundaryValues(t *testing.T) {
 	assert.Equal(t, runtime.DecisionCreate, policyStep(t, plan).Decision)
 	assert.Empty(t, a.takeCalls())
 	exec.Inputs["target-tracking-scaling-policy-configuration"] = map[string]any{
-		"target-value": 0, "predefined-metric-specification": map[string]any{
+		"target-value": float64(0), "predefined-metric-specification": map[string]any{
 			"predefined-metric-type": "", "resource-label": strings.Repeat("x", 1023)}}
 	savedPlan(t, exec)
 	for _, variant := range []string{"predefined-load-metric-specification",
@@ -586,21 +586,21 @@ func TestScalingPolicyOptionalEmptyCollectionsNativeNoOp(t *testing.T) {
 			case "inline":
 				optional, field = map[string]any{}, "dimensions"
 				exec.Inputs["target-tracking-scaling-policy-configuration"] = map[string]any{
-					"target-value": 0, "customized-metric-specification": optional}
+					"target-value": float64(0), "customized-metric-specification": optional}
 			case "empty-queries":
 				optional, field = map[string]any{}, "metrics"
 				exec.Inputs["target-tracking-scaling-policy-configuration"] = map[string]any{
-					"target-value": 0, "customized-metric-specification": optional}
+					"target-value": float64(0), "customized-metric-specification": optional}
 			case "query":
 				optional, field = map[string]any{"metric-name": "name", "namespace": "NS"}, "dimensions"
 				exec.Inputs["target-tracking-scaling-policy-configuration"] = map[string]any{
-					"target-value": 0, "customized-metric-specification": map[string]any{
+					"target-value": float64(0), "customized-metric-specification": map[string]any{
 						"metrics": []any{map[string]any{"id": "m", "metric-stat": map[string]any{
 							"stat": "Sum", "metric": optional}}}}}
 			case "predictive":
 				optional, field = map[string]any{"metric-name": "", "namespace": ""}, "dimension"
 				exec.Inputs["predictive-scaling-policy-configuration"] = map[string]any{
-					"metric-specification": []any{map[string]any{"target-value": 1,
+					"metric-specification": []any{map[string]any{"target-value": float64(1),
 						"customized-load-metric-specification": map[string]any{
 							"metric-data-query": []any{map[string]any{"id": "m", "metric-stat": map[string]any{
 								"stat": "Sum", "metric": optional}}}}}}}

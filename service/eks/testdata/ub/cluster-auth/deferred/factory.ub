@@ -7,17 +7,18 @@ factory: {
     endpoint: { type: string }
     name:     { type: string }
     region:   { type: optional(string), default: null }
-    trigger:  { type: string }
   }
   actions: {
     seed: test.seed {
       echo: input.name
     }
+  }
+  data-sources: {
     auth: eks.cluster-auth {
-      @trigger: input.trigger
+      @persist: false
       name:     action.seed.value
       region:   input.region
     }
   }
-  outputs: { token: { value: action.auth.token }, name: { value: action.auth.name } }
+  outputs: { name: { value: input.name } }
 }

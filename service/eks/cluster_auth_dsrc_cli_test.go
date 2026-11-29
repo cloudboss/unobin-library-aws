@@ -25,7 +25,7 @@ func TestClusterAuthCompiledCLI(t *testing.T) {
 	out := t.TempDir()
 	result, err := compile.RunResult(compile.Options{
 		FactoryPath: "testdata/ub/cluster-auth/evaluated", OutDir: out,
-		Build: true, GoVersion: "1.26.2", CLIVersion: "v0.13.0",
+		Build: true, GoVersion: "1.26.2", CLIVersion: "v0.14.0-a.1",
 		ReplaceUnobin: dep.Dir, ReplaceGoModules: map[string]string{module.Path: module.Dir},
 		NewResolver: func(dir string) (resolve.Resolver, error) {
 			return resolve.NewLocalResolver(dir), nil
@@ -56,10 +56,15 @@ func TestClusterAuthCompiledCLI(t *testing.T) {
 			return enc, nil
 		})
 		require.NoError(t, err)
+		decoded, err := json.Marshal(saved)
+		require.NoError(t, err)
+		assert.NotContains(t, string(decoded), "k8s-aws-v1.")
 		return saved
 	}
 	first := plan()
-	assert.Equal(t, runtime.DecisionRerun, authStep(t, first).Decision)
+	assert.Equal(t, runtime.DecisionRead, authStep(t, first).Decision)
+	assert.True(t, authStep(t, first).Nonpersistent)
+	assert.Nil(t, authStep(t, first).ObservedOutputs)
 	assert.Equal(t, []string{"token"}, authStep(t, first).SensitiveOutputs)
 	store, err := local.NewStore(filepath.Join(out, ".unobin", "state"),
 		result.FactoryName, "config", enc)
@@ -70,20 +75,21 @@ func TestClusterAuthCompiledCLI(t *testing.T) {
 	require.NoError(t, err, string(output))
 	snapshot, err := store.Current()
 	require.NoError(t, err)
-	token := snapshot.Find(authAddress).Outputs["token"].(string)
-	assert.Contains(t, string(output), "token: <sensitive>")
-	assert.NotContains(t, string(output), token)
+	assert.Nil(t, snapshot.Find(authAddress))
+	assert.NotContains(t, string(output), "k8s-aws-v1.")
 	output, err = command("output", "-c", config)
 	require.NoError(t, err, string(output))
-	assert.Contains(t, string(output), "token: <sensitive>")
-	assert.NotContains(t, string(output), token)
-	skip := plan()
-	assert.Equal(t, runtime.DecisionSkip, authStep(t, skip).Decision)
+	assert.NotContains(t, string(output), "k8s-aws-v1.")
+	plan()
+	t.Setenv("AWS_SESSION_TOKEN", "new-session-token")
 	output, err = command("apply", planPath)
 	require.NoError(t, err, string(output))
 	snapshot, err = store.Current()
 	require.NoError(t, err)
-	assert.Equal(t, token, snapshot.Find(authAddress).Outputs["token"])
+	assert.Nil(t, snapshot.Find(authAddress))
+	encodedSnapshot, err := state.EncodeSnapshot(snapshot)
+	require.NoError(t, err)
+	assert.NotContains(t, string(encodedSnapshot), "k8s-aws-v1.")
 	saved := plan()
 	saved.Inputs["name"] = nil
 	changed, err := json.Marshal(saved)
@@ -95,5 +101,5 @@ func TestClusterAuthCompiledCLI(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, string(output), "name")
 	assert.Contains(t, string(output), "required but is null")
-	assert.NotContains(t, string(output), token)
+	assert.NotContains(t, string(output), "k8s-aws-v1.")
 }

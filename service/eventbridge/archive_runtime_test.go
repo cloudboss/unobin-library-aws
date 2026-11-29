@@ -125,7 +125,7 @@ func archiveExecutor(t *testing.T, fixture string) *runtime.Executor {
 func archiveInputs(endpoint string) map[string]any {
 	return map[string]any{"endpoint": endpoint, "name": "old", "source": archiveARN,
 		"description": "initial", "pattern": `{ "x": 1 }`, "key": "alias/key",
-		"days": 30, "trigger": "first", "region": "us-east-1"}
+		"days": int64(30), "trigger": "first", "region": "us-east-1"}
 }
 
 func archiveCreateCall(name, description string) busPolicyRequest {
@@ -282,7 +282,7 @@ func TestArchiveNativeInvalidSavedNoOp(t *testing.T) {
 	executor.Inputs["description"] = strings.Repeat("a", 512)
 	executor.Inputs["key"] = strings.Repeat("a", 2048)
 	executor.Inputs["pattern"] = ""
-	executor.Inputs["days"] = -1
+	executor.Inputs["days"] = int64(-1)
 	_, err = executor.ApplyPlan(t.Context(), savedArchivePlan(t, executor))
 	require.NoError(t, err)
 	api.mutations()
@@ -455,7 +455,8 @@ func testArchiveRegionalReplacement(t *testing.T, savedRegion bool) {
 	if !savedRegion {
 		snapshot, err := executor.Store.Current()
 		require.NoError(t, err)
-		snapshot.Find("resource.archive").Configuration["region"] = nil
+		snapshot.Find("resource.archive").Configuration.Members["region"] =
+			state.Projection{Kind: state.ProjectionKnown, Type: "null"}
 		revision, err := executor.Store.Write(snapshot)
 		require.NoError(t, err)
 		require.NoError(t, executor.Store.SetCurrent(revision))

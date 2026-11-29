@@ -268,13 +268,15 @@ func seedNetworkACL(t *testing.T, exec *runtime.Executor) {
 	t.Helper()
 	inputs := maps.Clone(exec.Inputs)
 	config := inputs["aws-config"].(map[string]any)
+	projection, err := state.ProjectPublicMap(config)
+	require.NoError(t, err)
 	delete(inputs, "aws-config")
 	snapshot := state.NewSnapshot(exec.Factory, exec.Store.Stack())
 	snapshot.Entries = []*state.Entry{{
 		Address: peeringAddress, Category: "resource", SchemaVersion: 1,
 		Binding: &state.Binding{Alias: "aws-ec2", Export: "network-acl",
 			LibraryPath: "github.com/cloudboss/unobin-library-aws//service/ec2"},
-		Inputs: inputs, Configuration: config, Outputs: map[string]any{
+		Inputs: inputs, Configuration: projection, Outputs: map[string]any{
 			"network-acl-id": "acl-one", "vpc-id": "vpc-one", "owner-id": "123456789012",
 			"arn":     "arn:aws:ec2:us-east-1:123456789012:network-acl/acl-one",
 			"ingress": []any{}, "egress": []any{}, "subnet-ids": []any{}, "tags": map[string]any{},

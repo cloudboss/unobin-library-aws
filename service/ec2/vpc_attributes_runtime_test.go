@@ -171,6 +171,8 @@ func vpcAttributeSeedState(t *testing.T, exec *runtime.Executor, historical bool
 	t.Helper()
 	inputs := maps.Clone(exec.Inputs)
 	cfg := inputs["aws-config"].(map[string]any)
+	projection, err := state.ProjectPublicMap(cfg)
+	require.NoError(t, err)
 	delete(inputs, "aws-config")
 	outputs := map[string]any{"vpc-id": "vpc-one", "dhcp-options-id": "dopt-one",
 		"owner-id": "123456789012", "enable-dns-hostnames": false,
@@ -186,7 +188,7 @@ func vpcAttributeSeedState(t *testing.T, exec *runtime.Executor, historical bool
 	snap.Entries = []*state.Entry{{Address: peeringAddress, Category: "resource", SchemaVersion: 1,
 		Binding: &state.Binding{Alias: "aws-ec2", Export: "vpc",
 			LibraryPath: "github.com/cloudboss/unobin-library-aws//service/ec2"},
-		Inputs: inputs, Configuration: maps.Clone(cfg), Outputs: outputs}}
+		Inputs: inputs, Configuration: projection, Outputs: outputs}}
 	rev, err := exec.Store.Write(snap)
 	require.NoError(t, err)
 	require.NoError(t, exec.Store.SetCurrent(rev))

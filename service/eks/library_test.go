@@ -38,7 +38,10 @@ func TestLibraryRegistersResources(t *testing.T) {
 	require.Contains(t, library.Resources, "node-group")
 	assert.Equal(t, reflect.TypeFor[*svc.NodeGroupResourceOutput](),
 		library.Resources["node-group"].OutputType())
-	assert.Contains(t, library.Actions, "cluster-auth")
+	assert.NotContains(t, library.Actions, "cluster-auth")
+	require.Contains(t, library.DataSources, "cluster-auth")
+	assert.Equal(t, reflect.TypeFor[*svc.ClusterAuthDataSourceOutput](),
+		library.DataSources["cluster-auth"].OutputType())
 }
 
 func TestLibraryConfigurationView(t *testing.T) {

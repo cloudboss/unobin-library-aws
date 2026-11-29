@@ -426,7 +426,8 @@ func TestCompositeAlarmPriorImplicitRegion(t *testing.T) {
 	require.Equal(t, compositeCreate(oldAlarm), cloud.takeCalls())
 	snapshot, err := exec.Store.Current()
 	require.NoError(t, err)
-	require.Nil(t, snapshot.Find(compositeAddress).Configuration["region"])
+	require.Equal(t, state.Projection{Kind: state.ProjectionKnown, Type: "null"},
+		snapshot.Find(compositeAddress).Configuration.Members["region"])
 
 	t.Setenv("AWS_REGION", "us-west-2")
 	saved := saveCompositePlan(t, exec)

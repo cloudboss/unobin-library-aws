@@ -24,7 +24,7 @@ func Library() *runtime.Library {
 		Description: "AWS EKS library for Unobin.",
 		Compatibility: runtime.LibraryCompatibility{
 			RequiredAPI:            "1.1",
-			SuggestedUnobinVersion: "v0.13.0",
+			SuggestedUnobinVersion: "v0.14.0-a.1",
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
@@ -48,12 +48,10 @@ func Library() *runtime.Library {
 				*svc.PodIdentityAssociationResourceOutput,
 			](),
 		},
-		Actions: map[string]runtime.ActionRegistration{
-			"cluster-auth": runtime.MakeAction[
-				svc.ClusterAuthAction, *svc.ClusterAuthActionOutput, *awscfg.Configuration,
-			](),
-		},
 		DataSources: map[string]runtime.DataSourceRegistration{
+			"cluster-auth": runtime.MakeDataSource[
+				svc.ClusterAuthDataSource, *svc.ClusterAuthDataSourceOutput, *awscfg.Configuration,
+			](),
 			"cluster": runtime.MakeDataSource[
 				svc.ClusterDataSource, *svc.ClusterDataSourceOutput, *awscfg.Configuration,
 			](),

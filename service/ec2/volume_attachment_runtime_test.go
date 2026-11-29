@@ -212,13 +212,15 @@ func seedAttachmentState(
 	t *testing.T, exec *runtime.Executor, inputs, cfg map[string]any, region string,
 ) {
 	t.Helper()
+	projection, err := state.ProjectPublicMap(cfg)
+	require.NoError(t, err)
 	snapshot := state.NewSnapshot(exec.Factory, exec.Store.Stack())
 	snapshot.Entries = []*state.Entry{{
 		Address: attachmentAddress, Category: "resource", SchemaVersion: 1,
 		Binding: &state.Binding{
 			Alias: "aws-ec2", Export: "volume-attachment", LibraryPath: attachmentLibrary,
 		},
-		Inputs: maps.Clone(inputs), Configuration: maps.Clone(cfg),
+		Inputs: maps.Clone(inputs), Configuration: projection,
 		Outputs: map[string]any{"region": region},
 	}}
 	rev, err := exec.Store.Write(snapshot)

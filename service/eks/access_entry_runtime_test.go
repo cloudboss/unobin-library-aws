@@ -499,7 +499,7 @@ func TestAccessEntryNativeRulesOnDeferredReplacement(t *testing.T) {
 			assert.Equal(t, map[string][]string{
 				"cluster-name":  {"resource.seed.user-name"},
 				"principal-arn": {"resource.seed.tags.principal-key"},
-				"type":          {"resource.seed.kubernetes-groups[...]"},
+				"type":          {"resource.seed.kubernetes-groups[0]"},
 			}, step.UnresolvedInputs)
 			assert.Equal(t, []string{"cluster-name", "principal-arn", "type"},
 				step.PendingReplacementReasons)
