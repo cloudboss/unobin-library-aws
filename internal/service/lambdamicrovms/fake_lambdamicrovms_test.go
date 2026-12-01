@@ -113,7 +113,7 @@ func TestFakeLambdaMicrovmsRecordsBodies(t *testing.T) {
 	resp, err := http.Post(fake.server.URL+"/2025-09-09/microvm-images",
 		"application/json", bytes.NewBufferString(`{"name":"demo"}`))
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	assert.Equal(t, http.StatusCreated, resp.StatusCode)
 
 	require.Len(t, fake.sent(route), 1)

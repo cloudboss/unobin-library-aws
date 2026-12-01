@@ -321,8 +321,8 @@ func (r *DomainNameResource) updateDomainNameInput(
 	routingChanged := runtime.Changed(prior.Inputs.RoutingMode, r.RoutingMode)
 	configDrifted := r.configuredConfigurationDrifted(prior.Observed)
 	routingDrifted := r.configuredRoutingModeDrifted(prior.Observed)
-	if !(configChanged || mutualTLSChanged || routingChanged ||
-		configDrifted || routingDrifted) {
+	if !configChanged && !mutualTLSChanged && !routingChanged &&
+		!configDrifted && !routingDrifted {
 		return nil, false
 	}
 	in := &apigatewayv2.UpdateDomainNameInput{

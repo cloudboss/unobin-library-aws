@@ -28,7 +28,7 @@ func (r *MicrovmImageVersionDataSource) Read(
 		})
 	if err != nil {
 		if isNotFound(err) {
-			return nil, fmt.Errorf("Microvm image version %s not found: %w",
+			return nil, fmt.Errorf("microvm image version %s not found: %w",
 				r.ImageVersion, err)
 		}
 		return nil, fmt.Errorf("read Microvm image version %s: %w", r.ImageVersion, err)

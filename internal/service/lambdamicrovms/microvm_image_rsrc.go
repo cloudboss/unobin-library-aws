@@ -241,7 +241,7 @@ func (r *MicrovmImageResource) Delete(
 		case lambdamicrovmstypes.MicrovmImageStateDeleted:
 			return true, nil
 		case lambdamicrovmstypes.MicrovmImageStateDeleteFailed:
-			return false, fmt.Errorf("Microvm image %s entered state %s", imageArn, out.State)
+			return false, fmt.Errorf("microvm image %s entered state %s", imageArn, out.State)
 		default:
 			return false, nil
 		}
@@ -446,7 +446,7 @@ func (r *MicrovmImageResource) waitForState(
 			if name == "" {
 				name = imageArn
 			}
-			return false, fmt.Errorf("Microvm image %s entered state %s", name, out.State)
+			return false, fmt.Errorf("microvm image %s entered state %s", name, out.State)
 		}
 		return ready[out.State], nil
 	}, wait.WithTimeout(timeout), wait.WithInterval(microvmImagePollInterval))

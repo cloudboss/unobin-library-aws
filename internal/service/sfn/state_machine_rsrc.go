@@ -305,14 +305,6 @@ func resolvedStateMachineType(value string) sfntypes.StateMachineType {
 	return sfntypes.StateMachineType(value)
 }
 
-func stateMachineConfigurationChanged(prior, current StateMachineResource) bool {
-	return runtime.Changed(prior.Definition, current.Definition) ||
-		runtime.Changed(prior.RoleARN, current.RoleARN) ||
-		runtime.Changed(prior.EncryptionConfiguration, current.EncryptionConfiguration) ||
-		runtime.Changed(prior.LoggingConfiguration, current.LoggingConfiguration) ||
-		runtime.Changed(prior.TracingConfiguration, current.TracingConfiguration)
-}
-
 func (r *StateMachineResource) validateEncryption() error {
 	configuration := r.EncryptionConfiguration
 	if configuration == nil {

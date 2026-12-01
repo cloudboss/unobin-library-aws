@@ -16,8 +16,8 @@ import (
 
 func TestReplicationGroupCreateRequest(t *testing.T) {
 	r := testReplicationGroupResource()
-	r.NumNodeGroups = int64Ptr(1)
-	r.ReplicasPerNodeGroup = int64Ptr(0)
+	r.NumNodeGroups = new(int64(1))
+	r.ReplicasPerNodeGroup = new(int64(0))
 	r.Tags = &map[string]string{"team": "platform"}
 	client := newFakeReplicationGroupClient()
 

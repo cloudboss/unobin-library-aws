@@ -349,7 +349,7 @@ func (p *ScheduleTargetECSParameters) validateTags() error {
 			return fmt.Errorf("%q: %w", key, err)
 		}
 		if strings.HasPrefix(strings.ToLower(key), "aws:") {
-			return fmt.Errorf("ECS tag key %q must not begin with aws:", key)
+			return fmt.Errorf("ECS tag key %q must not begin with \"aws:\"", key)
 		}
 		if utf8.RuneCountInString(value) > 256 {
 			return fmt.Errorf("ECS tag value for %q must contain at most 256 characters", key)

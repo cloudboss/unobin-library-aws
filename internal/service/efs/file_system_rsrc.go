@@ -396,7 +396,7 @@ func (r *FileSystemResource) validateOptionalConfiguration() error {
 func (r *FileSystemResource) validateTags() error {
 	for key, value := range ptr.Value(r.Tags) {
 		if hasReservedTagPrefix(key) {
-			return fmt.Errorf("tag key %q must not start with aws:", key)
+			return fmt.Errorf("tag key %q must not start with \"aws:\"", key)
 		}
 		if n := utf8.RuneCountInString(key); n < 1 || n > 128 {
 			return fmt.Errorf("tag key %q must contain 1 to 128 characters", key)

@@ -53,7 +53,7 @@ func (r *MicrovmImageDataSource) readByName(
 			return r.readByIdentifier(ctx, client, aws.ToString(item.ImageArn))
 		}
 	}
-	return nil, fmt.Errorf("Microvm image named %s not found", name)
+	return nil, fmt.Errorf("microvm image named %s not found", name)
 }
 
 func (r *MicrovmImageDataSource) readByIdentifier(
@@ -66,7 +66,7 @@ func (r *MicrovmImageDataSource) readByIdentifier(
 	})
 	if err != nil {
 		if isNotFound(err) {
-			return nil, fmt.Errorf("Microvm image %s not found: %w", identifier, err)
+			return nil, fmt.Errorf("microvm image %s not found: %w", identifier, err)
 		}
 		return nil, fmt.Errorf("read Microvm image %s: %w", identifier, err)
 	}

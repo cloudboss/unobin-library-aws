@@ -143,7 +143,7 @@ func TestSubnetGroupTagValidationBeforeMutation(t *testing.T) {
 		{
 			name:    "reserved desired key",
 			tags:    map[string]string{"aws:reserved": "value"},
-			wantErr: "tag key must not begin with aws:",
+			wantErr: "tag key must not begin with \"aws:\"",
 		},
 		{
 			name: "reserved text in value",

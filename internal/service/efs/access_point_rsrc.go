@@ -612,7 +612,7 @@ func validateAccessPointRootDirectory(value *AccessPointRootDirectory) error {
 func validateAccessPointTags(tags map[string]string) error {
 	for key, value := range tags {
 		if hasReservedTagPrefix(key) {
-			return fmt.Errorf("tag key %q must not start with aws:", key)
+			return fmt.Errorf("tag key %q must not start with \"aws:\"", key)
 		}
 		if length := utf8.RuneCountInString(key); length < 1 || length > 128 {
 			return fmt.Errorf("tag key %q must contain 1 to 128 characters", key)

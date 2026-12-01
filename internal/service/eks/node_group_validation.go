@@ -190,10 +190,10 @@ func validateNodeGroupWarmPool(amiType *string, config *NodeGroupWarmPoolConfig)
 		return nil
 	}
 	if config.PoolState != nil && *config.PoolState == "HIBERNATED" {
-		return errors.New("Bottlerocket AMIs do not support HIBERNATED warm pools")
+		return errors.New("hibernated warm pools are not supported by Bottlerocket AMIs")
 	}
 	if config.ReuseOnScaleIn != nil && *config.ReuseOnScaleIn {
-		return errors.New("Bottlerocket AMIs do not support warm-pool reuse-on-scale-in")
+		return errors.New("warm-pool reuse-on-scale-in is not supported by Bottlerocket AMIs")
 	}
 	return nil
 }

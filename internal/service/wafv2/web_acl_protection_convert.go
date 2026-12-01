@@ -194,7 +194,7 @@ func validateWebACLTags(tags *map[string]string) error {
 			return fmt.Errorf("tag key must match the WAF character pattern")
 		}
 		if strings.HasPrefix(key, "aws:") {
-			return fmt.Errorf("tag key must not start with aws:")
+			return fmt.Errorf("tag key must not start with \"aws:\"")
 		}
 		valueLength := utf8.RuneCountInString(value)
 		if valueLength > 256 {

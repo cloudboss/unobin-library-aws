@@ -492,7 +492,7 @@ func validateReplicationGroupTags(tags *map[string]string) error {
 			return errors.New("tag key must be 1 to 128 characters")
 		}
 		if strings.HasPrefix(key, "aws:") {
-			return errors.New("tag key must not begin with aws:")
+			return errors.New("tag key must not begin with \"aws:\"")
 		}
 		if utf8.RuneCountInString(value) > 256 {
 			return errors.New("tag value must be at most 256 characters")

@@ -189,7 +189,7 @@ func TestReplicationGroupStandardModifyChangedFields(t *testing.T) {
 
 	t.Run("retention removal sends zero", func(t *testing.T) {
 		prior := *testReplicationGroupResource()
-		prior.SnapshotRetentionLimit = int64Ptr(7)
+		prior.SnapshotRetentionLimit = new(int64(7))
 		current := testReplicationGroupResource()
 
 		in, changed := current.standardModifyInput(
@@ -202,9 +202,9 @@ func TestReplicationGroupStandardModifyChangedFields(t *testing.T) {
 
 	t.Run("retention enable selects live primary", func(t *testing.T) {
 		prior := *testReplicationGroupResource()
-		prior.SnapshotRetentionLimit = int64Ptr(0)
+		prior.SnapshotRetentionLimit = new(int64(0))
 		current := testReplicationGroupResource()
-		current.SnapshotRetentionLimit = int64Ptr(7)
+		current.SnapshotRetentionLimit = new(int64(7))
 		group := testReplicationGroup()
 		group.NodeGroups[0].NodeGroupMembers = []elasticachetypes.NodeGroupMember{
 			{CacheClusterId: aws.String("replica"), CurrentRole: aws.String("replica")},
@@ -220,9 +220,9 @@ func TestReplicationGroupStandardModifyChangedFields(t *testing.T) {
 
 	t.Run("clustered retention omits source", func(t *testing.T) {
 		prior := *testReplicationGroupResource()
-		prior.SnapshotRetentionLimit = int64Ptr(0)
+		prior.SnapshotRetentionLimit = new(int64(0))
 		current := testReplicationGroupResource()
-		current.SnapshotRetentionLimit = int64Ptr(7)
+		current.SnapshotRetentionLimit = new(int64(7))
 		group := testReplicationGroup()
 		group.ClusterEnabled = aws.Bool(true)
 
@@ -286,9 +286,9 @@ func TestReplicationGroupStandardModifyChangedFields(t *testing.T) {
 
 	t.Run("user group differences", func(t *testing.T) {
 		prior := *testReplicationGroupResource()
-		prior.UserGroupIDs = stringSlicePtr("keep", "remove")
+		prior.UserGroupIDs = new([]string{"keep", "remove"})
 		current := testReplicationGroupResource()
-		current.UserGroupIDs = stringSlicePtr("add", "keep")
+		current.UserGroupIDs = new([]string{"add", "keep"})
 
 		in, changed := current.standardModifyInput(
 			testReplicationGroupID, prior, testReplicationGroup(), false, false)
@@ -300,7 +300,7 @@ func TestReplicationGroupStandardModifyChangedFields(t *testing.T) {
 
 	t.Run("omitted user groups remove prior entries", func(t *testing.T) {
 		prior := *testReplicationGroupResource()
-		prior.UserGroupIDs = stringSlicePtr("remove")
+		prior.UserGroupIDs = new([]string{"remove"})
 		current := testReplicationGroupResource()
 
 		in, changed := current.standardModifyInput(

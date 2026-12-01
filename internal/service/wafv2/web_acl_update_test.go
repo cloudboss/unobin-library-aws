@@ -265,7 +265,7 @@ func TestWebACLUpdateRejectsReservedDesiredTagBeforeCalls(t *testing.T) {
 
 	out, err := resource.update(context.Background(), script.client(), prior)
 	assert.Nil(t, out)
-	assert.ErrorContains(t, err, "tag key must not start with aws:")
+	assert.ErrorContains(t, err, "tag key must not start with \"aws:\"")
 	assert.Empty(t, script.calls)
 }
 

@@ -105,7 +105,7 @@ func (r *DashboardResource) ValidateInputs(context.Context, *awsCfg) error {
 			return errors.New("tag key must be 1 to 128 characters")
 		}
 		if strings.HasPrefix(key, "aws:") {
-			return errors.New("tag key must not begin with aws:")
+			return errors.New("tag key must not begin with \"aws:\"")
 		}
 		if !dashboardTagKeyPattern.MatchString(key) {
 			return errors.New("tag key contains invalid characters")
@@ -503,9 +503,7 @@ func normalizeDashboardJSONNumber(value string) (dashboardJSONNumber, bool) {
 		mantissa = value[:index]
 		exponentText = value[index+1:]
 	}
-	if strings.HasPrefix(exponentText, "+") {
-		exponentText = exponentText[1:]
-	}
+	exponentText = strings.TrimPrefix(exponentText, "+")
 	if _, ok := out.exponent.SetString(exponentText, 10); !ok {
 		return dashboardJSONNumber{}, false
 	}

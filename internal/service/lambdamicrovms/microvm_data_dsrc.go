@@ -25,7 +25,7 @@ func (r *MicrovmDataSource) Read(
 	})
 	if err != nil {
 		if isNotFound(err) {
-			return nil, fmt.Errorf("Microvm %s not found: %w", r.MicrovmIdentifier, err)
+			return nil, fmt.Errorf("microvm %s not found: %w", r.MicrovmIdentifier, err)
 		}
 		return nil, fmt.Errorf("read Microvm %s: %w", r.MicrovmIdentifier, err)
 	}

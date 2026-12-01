@@ -68,17 +68,21 @@ func expandManagedRuleGroupConfigs(
 			}
 		}
 		if config.LoginPath != nil {
+			//nolint:staticcheck // SA1019: Preserve legacy managed-rule configuration inputs.
 			converted.LoginPath = aws.String(*config.LoginPath)
 		}
 		if config.PasswordField != nil {
+			//nolint:staticcheck // SA1019: Preserve legacy managed-rule configuration inputs.
 			converted.PasswordField = &awstypes.PasswordField{
 				Identifier: aws.String(config.PasswordField.Identifier),
 			}
 		}
 		if config.PayloadType != nil {
+			//nolint:staticcheck // SA1019: Preserve legacy managed-rule configuration inputs.
 			converted.PayloadType = awstypes.PayloadType(*config.PayloadType)
 		}
 		if config.UsernameField != nil {
+			//nolint:staticcheck // SA1019: Preserve legacy managed-rule configuration inputs.
 			converted.UsernameField = &awstypes.UsernameField{
 				Identifier: aws.String(config.UsernameField.Identifier),
 			}

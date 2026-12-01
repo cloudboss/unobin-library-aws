@@ -647,17 +647,17 @@ func bucketNotificationXML(eventbridge bool, destinations ...any) string {
 		switch item := destination.(type) {
 		case bucketNotificationXMLQueue:
 			b.WriteString(`<QueueConfiguration>`)
-			b.WriteString(fmt.Sprintf(`<Id>%s</Id><Queue>%s</Queue>`, item.id, item.arn))
+			fmt.Fprintf(&b, `<Id>%s</Id><Queue>%s</Queue>`, item.id, item.arn)
 			for _, event := range item.events {
-				b.WriteString(fmt.Sprintf(`<Event>%s</Event>`, event))
+				fmt.Fprintf(&b, `<Event>%s</Event>`, event)
 			}
 			b.WriteString(bucketNotificationXMLFilter(item.prefix, item.suffix, item.reversed))
 			b.WriteString(`</QueueConfiguration>`)
 		case bucketNotificationXMLTopic:
 			b.WriteString(`<TopicConfiguration>`)
-			b.WriteString(fmt.Sprintf(`<Id>%s</Id><Topic>%s</Topic>`, item.id, item.arn))
+			fmt.Fprintf(&b, `<Id>%s</Id><Topic>%s</Topic>`, item.id, item.arn)
 			for _, event := range item.events {
-				b.WriteString(fmt.Sprintf(`<Event>%s</Event>`, event))
+				fmt.Fprintf(&b, `<Event>%s</Event>`, event)
 			}
 			b.WriteString(`</TopicConfiguration>`)
 		}

@@ -68,7 +68,7 @@ func (r eventbridgeLimitRetryer) GetAttemptToken(
 	if v2, ok := r.Retryer.(aws.RetryerV2); ok {
 		return v2.GetAttemptToken(ctx)
 	}
-	return r.Retryer.GetInitialToken(), nil
+	return r.GetInitialToken(), nil
 }
 
 func isEventbridgeResourceLimitExceeded(err error) bool {

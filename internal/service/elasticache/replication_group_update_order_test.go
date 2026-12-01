@@ -16,8 +16,8 @@ import (
 func TestReplicationGroupUpdateOrdersClusteredOperations(t *testing.T) {
 	priorInputs := testReplicationGroupResource()
 	priorInputs.ClusterMode = new("enabled")
-	priorInputs.NumNodeGroups = int64Ptr(2)
-	priorInputs.ReplicasPerNodeGroup = int64Ptr(2)
+	priorInputs.NumNodeGroups = new(int64(2))
+	priorInputs.ReplicasPerNodeGroup = new(int64(2))
 	priorInputs.PrimaryClusterID = new("old-primary")
 	priorInputs.TransitEncryptionEnabled = true
 	priorInputs.TransitEncryptionMode = new("preferred")
@@ -49,7 +49,7 @@ func TestReplicationGroupUpdateOrdersClusteredOperations(t *testing.T) {
 func TestReplicationGroupUpdateRepairsTopologyDrift(t *testing.T) {
 	t.Run("nonclustered increase precedes standard modify", func(t *testing.T) {
 		priorInputs := testReplicationGroupResource()
-		priorInputs.NumCacheClusters = int64Ptr(3)
+		priorInputs.NumCacheClusters = new(int64(3))
 		current := *priorInputs
 		current.Description = "updated"
 		prior := testReplicationGroupPrior(*priorInputs)
@@ -67,7 +67,7 @@ func TestReplicationGroupUpdateRepairsTopologyDrift(t *testing.T) {
 
 	t.Run("nonclustered decrease follows standard modify", func(t *testing.T) {
 		priorInputs := testReplicationGroupResource()
-		priorInputs.NumCacheClusters = int64Ptr(1)
+		priorInputs.NumCacheClusters = new(int64(1))
 		current := *priorInputs
 		current.Description = "updated"
 		prior := testReplicationGroupPrior(*priorInputs)
@@ -215,10 +215,10 @@ func TestReplicationGroupPrimaryPromotionDisablesAndRestoresFailover(t *testing.
 
 func TestReplicationGroupAuthDeleteAddsReplacementGroup(t *testing.T) {
 	prior := *testReplicationGroupResource()
-	prior.UserGroupIDs = stringSlicePtr("old")
+	prior.UserGroupIDs = new([]string{"old"})
 	current := testReplicationGroupResource()
 	current.AuthTokenUpdateStrategy = "DELETE"
-	current.UserGroupIDs = stringSlicePtr("replacement")
+	current.UserGroupIDs = new([]string{"replacement"})
 	client := newFakeReplicationGroupClient()
 
 	err := current.applyAuthUpdate(context.Background(), client, testReplicationGroupID,

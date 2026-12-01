@@ -351,7 +351,7 @@ func findUserPoolARN(
 			}
 			id := aws.ToString(pool.Id)
 			if id == "" {
-				return "", fmt.Errorf("Cognito user pool %s has no ID", name)
+				return "", fmt.Errorf("no ID for Cognito user pool %s", name)
 			}
 			described, err := client.DescribeUserPool(
 				ctx,
@@ -361,12 +361,12 @@ func findUserPoolARN(
 				return "", fmt.Errorf("describe Cognito user pool %s: %w", name, err)
 			}
 			if described.UserPool == nil || aws.ToString(described.UserPool.Arn) == "" {
-				return "", fmt.Errorf("Cognito user pool %s has no ARN", name)
+				return "", fmt.Errorf("no ARN for Cognito user pool %s", name)
 			}
 			return aws.ToString(described.UserPool.Arn), nil
 		}
 		if output.NextToken == nil || aws.ToString(output.NextToken) == "" {
-			return "", fmt.Errorf("Cognito user pool %s was not found", name)
+			return "", fmt.Errorf("could not find Cognito user pool %s", name)
 		}
 		token = output.NextToken
 	}

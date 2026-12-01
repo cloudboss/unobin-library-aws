@@ -146,7 +146,7 @@ func TestDashboardValidateInputs(t *testing.T) {
 			mutate: func(r *DashboardResource) {
 				r.Tags = &map[string]string{"aws:managed": "value"}
 			},
-			wantErr: "tag key must not begin with aws:",
+			wantErr: "tag key must not begin with \"aws:\"",
 		},
 		{
 			name: "control whitespace in tag key",

@@ -151,7 +151,7 @@ func TestAccessPointValidateInputsRejectsInvalidValues(t *testing.T) {
 		{name: "reserved tag key", change: func(r *AccessPointResource) {
 			tags := map[string]string{"AWS:owner": "value"}
 			r.Tags = &tags
-		}, wantErr: "must not start with aws:"},
+		}, wantErr: "must not start with \"aws:\""},
 		{name: "invalid tag key", change: func(r *AccessPointResource) {
 			tags := map[string]string{"bad*key": "value"}
 			r.Tags = &tags

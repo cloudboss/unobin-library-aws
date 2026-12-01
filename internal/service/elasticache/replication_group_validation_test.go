@@ -92,21 +92,21 @@ func TestReplicationGroupValidateInputs(t *testing.T) {
 		{
 			name: "invalid replica count",
 			mutate: func(r *ReplicationGroupResource) {
-				r.ReplicasPerNodeGroup = int64Ptr(6)
+				r.ReplicasPerNodeGroup = new(int64(6))
 			},
 			wantErr: "replicas-per-node-group must be between 0 and 5",
 		},
 		{
 			name: "invalid total cluster count",
 			mutate: func(r *ReplicationGroupResource) {
-				r.NumCacheClusters = int64Ptr(0)
+				r.NumCacheClusters = new(int64(0))
 			},
 			wantErr: "num-cache-clusters must be between 1 and 6",
 		},
 		{
 			name: "invalid retention",
 			mutate: func(r *ReplicationGroupResource) {
-				r.SnapshotRetentionLimit = int64Ptr(36)
+				r.SnapshotRetentionLimit = new(int64(36))
 			},
 			wantErr: "snapshot-retention-limit must be between 0 and 35",
 		},
@@ -159,7 +159,7 @@ func TestReplicationGroupValidateInputs(t *testing.T) {
 			mutate: func(r *ReplicationGroupResource) {
 				r.AuthToken = new("1234567890123456")
 				r.TransitEncryptionEnabled = true
-				r.UserGroupIDs = stringSlicePtr("users")
+				r.UserGroupIDs = new([]string{"users"})
 			},
 			wantErr: "auth-token conflicts with user-group-ids",
 		},
@@ -173,7 +173,7 @@ func TestReplicationGroupValidateInputs(t *testing.T) {
 		{
 			name: "nonclustered and clustered counts conflict",
 			mutate: func(r *ReplicationGroupResource) {
-				r.NumCacheClusters = int64Ptr(1)
+				r.NumCacheClusters = new(int64(1))
 				r.NumNodeGroups = new(int64(1))
 			},
 			wantErr: "num-cache-clusters conflicts with clustered topology inputs",
@@ -182,15 +182,15 @@ func TestReplicationGroupValidateInputs(t *testing.T) {
 			name: "node groups conflict with preferred AZs",
 			mutate: func(r *ReplicationGroupResource) {
 				r.NodeGroupConfiguration = &[]ReplicationGroupNodeGroupConfiguration{{}}
-				r.PreferredCacheClusterAZs = stringSlicePtr("us-east-1a")
+				r.PreferredCacheClusterAZs = new([]string{"us-east-1a"})
 			},
 			wantErr: "node-group-configuration conflicts with count and preferred AZ inputs",
 		},
 		{
 			name: "preferred AZ count mismatch",
 			mutate: func(r *ReplicationGroupResource) {
-				r.NumCacheClusters = int64Ptr(2)
-				r.PreferredCacheClusterAZs = stringSlicePtr("us-east-1a")
+				r.NumCacheClusters = new(int64(2))
+				r.PreferredCacheClusterAZs = new([]string{"us-east-1a"})
 			},
 			wantErr: "preferred-cache-cluster-azs must match num-cache-clusters",
 		},
@@ -229,7 +229,7 @@ func TestReplicationGroupValidateInputs(t *testing.T) {
 			mutate: func(r *ReplicationGroupResource) {
 				r.NodeType = nil
 				r.GlobalReplicationGroupID = new("global-test")
-				r.NumNodeGroups = int64Ptr(1)
+				r.NumNodeGroups = new(int64(1))
 			},
 			wantErr: "global-replication-group-id conflicts with locally inherited inputs",
 		},
@@ -282,7 +282,7 @@ func TestReplicationGroupValidateInputs(t *testing.T) {
 		{
 			name: "invalid snapshot ARN",
 			mutate: func(r *ReplicationGroupResource) {
-				r.SnapshotArns = stringSlicePtr("not-an-arn")
+				r.SnapshotArns = new([]string{"not-an-arn"})
 			},
 			wantErr: "snapshot-arns[0] must be a valid ARN:",
 		},
@@ -377,7 +377,7 @@ func TestReplicationGroupTagValidation(t *testing.T) {
 		}, wantErr: "tag value must be at most 256 characters"},
 		{name: "empty value", tags: map[string]string{"key": ""}},
 		{name: "lowercase reserved prefix", tags: map[string]string{"aws:key": "value"},
-			wantErr: "tag key must not begin with aws:"},
+			wantErr: "tag key must not begin with \"aws:\""},
 		{name: "uppercase prefix accepted", tags: map[string]string{"AWS:key": "value"}},
 		{name: "reserved text allowed in value", tags: map[string]string{"key": "aws:value"}},
 	}
@@ -441,15 +441,3 @@ func numberedReplicationGroupTags(count int) map[string]string {
 	}
 	return tags
 }
-
-//go:fix inline
-func stringPtr(value string) *string { return new(value) }
-
-//go:fix inline
-func int64Ptr(value int64) *int64 { return new(value) }
-
-//go:fix inline
-func boolPtr(value bool) *bool { return new(value) }
-
-//go:fix inline
-func stringSlicePtr(values ...string) *[]string { return new(values) }

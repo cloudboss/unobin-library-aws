@@ -476,7 +476,7 @@ func syncUserTags(
 			UserName: aws.String(name),
 			TagKeys:  remove,
 		})
-		if err != nil && !(ignoreUnsupported && partition.UnsupportedOperation(region(client), err)) {
+		if err != nil && (!ignoreUnsupported || !partition.UnsupportedOperation(region(client), err)) {
 			return fmt.Errorf("untag user: %w", err)
 		}
 	}

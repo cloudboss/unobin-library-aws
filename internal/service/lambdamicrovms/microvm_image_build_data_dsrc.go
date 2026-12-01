@@ -30,7 +30,7 @@ func (r *MicrovmImageBuildDataSource) Read(
 		})
 	if err != nil {
 		if isNotFound(err) {
-			return nil, fmt.Errorf("Microvm image build %s not found: %w", r.BuildId, err)
+			return nil, fmt.Errorf("microvm image build %s not found: %w", r.BuildId, err)
 		}
 		return nil, fmt.Errorf("read Microvm image build %s: %w", r.BuildId, err)
 	}

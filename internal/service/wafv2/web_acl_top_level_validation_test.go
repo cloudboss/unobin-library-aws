@@ -57,7 +57,7 @@ func TestValidateWebACLTags(t *testing.T) {
 		{
 			name:    "reserved prefix",
 			key:     "aws:reserved",
-			wantErr: "tag key must not start with aws:",
+			wantErr: "tag key must not start with \"aws:\"",
 		},
 	}
 
@@ -272,7 +272,7 @@ func TestWebACLValidateInputsIncludesProtectionFields(t *testing.T) {
 			mutate: func(resource *WebACLResource) {
 				resource.Tags = &map[string]string{"aws:reserved": "value"}
 			},
-			wantErr: "tag key must not start with aws:",
+			wantErr: "tag key must not start with \"aws:\"",
 		},
 	}
 
