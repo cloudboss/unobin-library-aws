@@ -17,40 +17,73 @@ MINISTACK_NAME  := $(PROJECT)-ministack
 UNOBIN_VERSION := $(shell awk '/github.com[/]cloudboss[/]unobin v/{print $$2}' go.mod)
 DOCGEN ?= go tool docgen
 
+HAS_COMMAND_DOCKER := $(DIR_OUT)/.command-docker
+BUILD_INPUTS := $(shell find . \
+	\( -path './$(DIR_OUT)' -o -path './.*' \) -prune -o -type f -print)
+
+RUN_GO = docker run --rm \
+	-v $(DIR_ROOT):/code:z \
+	-u $(UID):$(GID) -w /code \
+	-e USER=$(shell id -un) \
+	-e GOPATH=/code/$(DIR_OUT)/go \
+	-e GOCACHE=/code/$(DIR_OUT)/gocache \
+	-e XDG_CACHE_HOME=/code/$(DIR_OUT)/xdg-cache \
+	$(CTR_IMAGE_GO)
+
 .DEFAULT_GOAL := help
 
-.PHONY: help docs lint emulators-down emulators-up \
-	test test-integration-live test-integration-emulator
+.PHONY: help deps build docs lint emulators-down emulators-up \
+	test vet test-integration-live test-integration-emulator
 
 help:
 	@echo 'Targets:'
 	@echo '  emulators-down               Stop the emulator containers and remove the network.'
 	@echo '  emulators-up                 Start the pinned Floci and MiniStack containers.'
+	@echo '  deps                         Download Go module dependencies.'
+	@echo '  build                        Build library packages.'
 	@echo '  docs                         Generate the reference manual.'
-	@echo '  test                         Run unit tests on the host.'
+	@echo '  test                         Run Go tests.'
+	@echo '  vet                          Run go vet.'
 	@echo '  test-integration-live        Run integration tests against real AWS (UNOBIN_AWS_LIVE=1).'
 	@echo '  test-integration-emulator    Run integration tests against the emulators.'
 
 $(DIR_OUT):
 	@mkdir -p $(@)
 
-$(DIR_OUT)/%/: $(DIR_OUT)
-	@mkdir -p $(DIR_OUT)/$(*)
+$(DIR_OUT)/%/: | $(DIR_OUT)
+	@mkdir -p $(@)
 
-$(DIR_OUT)/.command-%:
-	@[ -f $(DIR_OUT)/.command-$* ] || { \
-		which $(*) >/dev/null 2>&1 && \
-		mkdir -p $(DIR_OUT) && touch $(DIR_OUT)/.command-$(*) || \
-		(echo "command $(*) is required"; exit 1); \
-	}
+$(DIR_OUT)/.command-%: | $(DIR_OUT)
+	@command -v $(*) >/dev/null 2>&1 && touch $(@) || \
+		{ echo 'command $(*) is required' >&2; exit 1; }
 
 HAS_COMMAND_CURL := $(DIR_OUT)/.command-curl
 
 docs:
 	@$(DOCGEN) --root $(DIR_ROOT) --collection docs/reference-libraries.json --out docs/reference
 
+$(DIR_OUT)/.deps $(DIR_OUT)/.build test vet: \
+		| $(HAS_COMMAND_DOCKER) $(DIR_OUT)/go/ $(DIR_OUT)/gocache/ $(DIR_OUT)/xdg-cache/
+
+deps: $(DIR_OUT)/.deps
+
+$(DIR_OUT)/.deps: Makefile go.mod $(wildcard go.sum) .
+	@rm -f $(@)
+	@$(RUN_GO) go mod download
+	@touch $(@)
+
+build: $(DIR_OUT)/.build
+
+$(DIR_OUT)/.build: $(BUILD_INPUTS) $(DIR_OUT)/.deps
+	@rm -f $(@)
+	@$(RUN_GO) go build ./...
+	@touch $(@)
+
 test:
-	@go test -v ./...
+	@$(RUN_GO) go test -v ./...
+
+vet:
+	@$(RUN_GO) go vet ./...
 
 lint:
 	@docker run --rm \

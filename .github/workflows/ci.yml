@@ -1,0 +1,83 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: sh
+
+jobs:
+  test-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - &go-cache
+        name: Cache Go dependencies and tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            _output/go/pkg/mod
+            _output/gocache
+            _output/xdg-cache
+          key: ${{ runner.os }}-${{ runner.arch }}-go-${{ github.job }}-${{ hashFiles('go.mod', 'go.sum', 'Makefile') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-go-${{ github.job }}-
+            ${{ runner.os }}-${{ runner.arch }}-go-
+
+      - name: Build
+        run: make build
+
+      - name: Test
+        run: make test
+
+      - name: Vet
+        run: make vet
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Lint
+        run: make lint
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - *go-cache
+
+      - name: Run emulator integration tests
+        id: integration
+        shell: bash
+        run: |
+          mkdir -p _output/ci
+          make test-integration-emulator 2>&1 | tee _output/ci/integration.log
+
+      - name: Stop emulators
+        if: always()
+        run: make emulators-down
+
+      - name: Upload integration log
+        if: failure() && steps.integration.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-${{ github.run_attempt }}
+          path: _output/ci/integration.log
+          if-no-files-found: warn
+          retention-days: 7
