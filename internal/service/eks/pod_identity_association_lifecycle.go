@@ -42,19 +42,25 @@ func storedPodIdentityKey(output *PodIdentityAssociationResourceOutput) (podIden
 func (r PodIdentityAssociationResource) createPodIdentity(
 	ctx context.Context, client *eks.Client, clock clusterClock, token func() (string, error),
 ) (*PodIdentityAssociationResourceOutput, error) {
+	prepared, err := r.preparePodIdentityRequest(nil)
+	if err != nil {
+		return nil, fmt.Errorf("prepare EKS Pod Identity association create: %w", err)
+	}
 	id, err := token()
 	if err != nil {
 		return nil, fmt.Errorf("create EKS Pod Identity association in %q: %w", r.ClusterName, err)
 	}
 	request := &eks.CreatePodIdentityAssociationInput{
-		ClusterName:        aws.String(r.ClusterName),
-		Namespace:          aws.String(r.Namespace),
-		ServiceAccount:     aws.String(r.ServiceAccount),
-		RoleArn:            aws.String(r.RoleARN),
-		DisableSessionTags: aws.Bool(aws.ToBool(r.DisableSessionTags)),
-		TargetRoleArn:      r.TargetRoleARN,
-		Tags:               clusterTags(valueMapOrNil(r.Tags)),
-		ClientRequestToken: aws.String(id),
+		ClusterName:            aws.String(r.ClusterName),
+		Namespace:              aws.String(r.Namespace),
+		ServiceAccount:         aws.String(r.ServiceAccount),
+		RoleArn:                prepared.RoleArn,
+		DisableSessionTags:     prepared.DisableSessionTags,
+		TargetRoleArn:          prepared.TargetRoleArn,
+		Policy:                 prepared.Policy,
+		WorkloadIdentityConfig: prepared.WorkloadIdentityConfig,
+		Tags:                   clusterTags(valueMapOrNil(r.Tags)),
+		ClientRequestToken:     aws.String(id),
 	}
 	result, err := retryPodIdentityOperation(ctx, clock,
 		func(ctx context.Context) (*eks.CreatePodIdentityAssociationOutput, error) {
@@ -87,7 +93,24 @@ func (r PodIdentityAssociationResource) updatePodIdentity(
 	}
 	observed := prior.Observed
 	if observed == nil {
-		observed = prior.Outputs
+		fallback := *prior.Outputs
+		if fallback.Policy == nil {
+			fallback.Policy = prior.Inputs.Policy
+		}
+		if fallback.WorkloadIdentityConfig == nil {
+			fallback.WorkloadIdentityConfig = prior.Inputs.WorkloadIdentityConfig
+		}
+		observed = &fallback
+		if r.podIdentityNeedsRefresh(prior.Outputs) {
+			observed, err = readPodIdentity(ctx, client, key)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	request, err := r.preparePodIdentityRequest(observed)
+	if err != nil {
+		return nil, fmt.Errorf("prepare EKS Pod Identity association %s update: %w", key, err)
 	}
 	output := *observed
 	output.ClusterName, output.AssociationID = key.clusterName, key.associationID
@@ -111,7 +134,9 @@ func (r PodIdentityAssociationResource) updatePodIdentity(
 
 	disableSessionTags := aws.ToBool(r.DisableSessionTags)
 	if disableSessionTags == observed.DisableSessionTags && r.RoleARN == observed.RoleARN &&
-		!runtime.Changed(r.TargetRoleARN, observed.TargetRoleARN) {
+		!runtime.Changed(request.TargetRoleArn, observed.TargetRoleARN) &&
+		(r.Policy == nil || podIdentityPoliciesEqual(r.Policy, observed.Policy)) &&
+		podIdentityWorkloadMatches(r.WorkloadIdentityConfig, observed.WorkloadIdentityConfig) {
 		return &output, nil
 	}
 
@@ -119,14 +144,9 @@ func (r PodIdentityAssociationResource) updatePodIdentity(
 	if err != nil {
 		return nil, fmt.Errorf("update EKS Pod Identity association %s: %w", key, err)
 	}
-	request := &eks.UpdatePodIdentityAssociationInput{
-		ClusterName:        aws.String(key.clusterName),
-		AssociationId:      aws.String(key.associationID),
-		RoleArn:            aws.String(r.RoleARN),
-		DisableSessionTags: aws.Bool(disableSessionTags),
-		TargetRoleArn:      r.TargetRoleARN,
-		ClientRequestToken: aws.String(id),
-	}
+	request.ClusterName = aws.String(key.clusterName)
+	request.AssociationId = aws.String(key.associationID)
+	request.ClientRequestToken = aws.String(id)
 	result, err := retryPodIdentityOperation(ctx, clock,
 		func(ctx context.Context) (*eks.UpdatePodIdentityAssociationOutput, error) {
 			return client.UpdatePodIdentityAssociation(ctx, request)
@@ -142,6 +162,10 @@ func (r PodIdentityAssociationResource) updatePodIdentity(
 	output.RoleARN = aws.ToString(result.Association.RoleArn)
 	output.TargetRoleARN = result.Association.TargetRoleArn
 	output.ExternalID = result.Association.ExternalId
+	output.Policy = result.Association.Policy
+	output.WorkloadIdentityConfig = podIdentityWorkloadOutput(
+		result.Association.WorkloadIdentityConfig,
+	)
 	return &output, nil
 }
 
@@ -233,16 +257,18 @@ func podIdentityOutput(
 		tags = map[string]string{}
 	}
 	return &PodIdentityAssociationResourceOutput{
-		AssociationID:      aws.ToString(value.AssociationId),
-		AssociationARN:     aws.ToString(value.AssociationArn),
-		ClusterName:        aws.ToString(value.ClusterName),
-		Namespace:          aws.ToString(value.Namespace),
-		ServiceAccount:     aws.ToString(value.ServiceAccount),
-		RoleARN:            aws.ToString(value.RoleArn),
-		DisableSessionTags: aws.ToBool(value.DisableSessionTags),
-		TargetRoleARN:      value.TargetRoleArn,
-		ExternalID:         value.ExternalId,
-		Tags:               tags,
+		AssociationID:          aws.ToString(value.AssociationId),
+		AssociationARN:         aws.ToString(value.AssociationArn),
+		ClusterName:            aws.ToString(value.ClusterName),
+		Namespace:              aws.ToString(value.Namespace),
+		ServiceAccount:         aws.ToString(value.ServiceAccount),
+		RoleARN:                aws.ToString(value.RoleArn),
+		DisableSessionTags:     aws.ToBool(value.DisableSessionTags),
+		TargetRoleARN:          value.TargetRoleArn,
+		ExternalID:             value.ExternalId,
+		Policy:                 value.Policy,
+		WorkloadIdentityConfig: podIdentityWorkloadOutput(value.WorkloadIdentityConfig),
+		Tags:                   tags,
 	}
 }
 

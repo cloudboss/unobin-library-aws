@@ -12,26 +12,42 @@ import (
 )
 
 type PodIdentityAssociationResource struct {
-	ClusterName        string             `ub:"cluster-name"`
-	Namespace          string             `ub:"namespace"`
-	ServiceAccount     string             `ub:"service-account"`
-	RoleARN            string             `ub:"role-arn"`
-	DisableSessionTags *bool              `ub:"disable-session-tags"`
-	TargetRoleARN      *string            `ub:"target-role-arn"`
-	Tags               *map[string]string `ub:"tags"`
+	ClusterName        string  `ub:"cluster-name"`
+	Namespace          string  `ub:"namespace"`
+	ServiceAccount     string  `ub:"service-account"`
+	RoleARN            string  `ub:"role-arn"`
+	DisableSessionTags *bool   `ub:"disable-session-tags"`
+	TargetRoleARN      *string `ub:"target-role-arn"`
+	// Policy restricts the session permissions and requires disabled session tags.
+	Policy *string `ub:"policy"`
+	// WorkloadIdentityConfig manages configured members; omitted members keep remote values.
+	WorkloadIdentityConfig *PodIdentityWorkloadConfig `ub:"workload-identity-config"`
+	Tags                   *map[string]string         `ub:"tags"`
+}
+
+// PodIdentityWorkloadConfig configures workload identity with existing IAM prerequisites.
+type PodIdentityWorkloadConfig struct {
+	// Enabled is required on create. False retains the configured ARNs.
+	Enabled *bool `ub:"enabled"`
+	// ProviderARN selects an IAM provider and must be set with TemplateARN.
+	ProviderARN *string `ub:"provider-arn"`
+	// TemplateARN selects an IAM template. Two empty ARNs clear disabled settings.
+	TemplateARN *string `ub:"template-arn"`
 }
 
 type PodIdentityAssociationResourceOutput struct {
-	AssociationID      string            `ub:"association-id"`
-	AssociationARN     string            `ub:"association-arn"`
-	ClusterName        string            `ub:"cluster-name"`
-	Namespace          string            `ub:"namespace"`
-	ServiceAccount     string            `ub:"service-account"`
-	RoleARN            string            `ub:"role-arn"`
-	DisableSessionTags bool              `ub:"disable-session-tags"`
-	TargetRoleARN      *string           `ub:"target-role-arn"`
-	ExternalID         *string           `ub:"external-id"`
-	Tags               map[string]string `ub:"tags"`
+	AssociationID          string                     `ub:"association-id"`
+	AssociationARN         string                     `ub:"association-arn"`
+	ClusterName            string                     `ub:"cluster-name"`
+	Namespace              string                     `ub:"namespace"`
+	ServiceAccount         string                     `ub:"service-account"`
+	RoleARN                string                     `ub:"role-arn"`
+	DisableSessionTags     bool                       `ub:"disable-session-tags"`
+	TargetRoleARN          *string                    `ub:"target-role-arn"`
+	ExternalID             *string                    `ub:"external-id"`
+	Policy                 *string                    `ub:"policy"`
+	WorkloadIdentityConfig *PodIdentityWorkloadConfig `ub:"workload-identity-config"`
+	Tags                   map[string]string          `ub:"tags"`
 }
 
 type podIdentityPrior = runtime.Prior[
@@ -61,8 +77,37 @@ func (r PodIdentityAssociationResource) Constraints() []constraint.Constraint {
 			Message("role-arn must be a non-null string"),
 		constraint.Must(constraint.IsMatch(r.RoleARN, podIdentityARNPattern)).
 			Message("role-arn must be an ARN"),
-		constraint.Must(constraint.IsMatch(r.TargetRoleARN, podIdentityARNPattern)).
-			Message("target-role-arn must be an ARN"),
+		constraint.Must(constraint.Any(
+			constraint.Equals(r.TargetRoleARN, ""),
+			constraint.IsMatch(r.TargetRoleARN, podIdentityARNPattern),
+		)).Message("target-role-arn must be an ARN or empty"),
+		constraint.Must(constraint.IsFormat(r.Policy, constraint.FormatJSON)).
+			Message("policy must contain valid JSON"),
+		constraint.When(constraint.Present(r.Policy)).Require(
+			constraint.IsTrue(r.DisableSessionTags),
+		).Message("policy requires disable-session-tags: true"),
+		constraint.RequiredTogether(
+			r.WorkloadIdentityConfig.ProviderARN, r.WorkloadIdentityConfig.TemplateARN,
+		),
+		constraint.Must(constraint.Any(
+			constraint.Equals(r.WorkloadIdentityConfig.ProviderARN, ""),
+			constraint.IsMatch(r.WorkloadIdentityConfig.ProviderARN, podIdentityARNPattern),
+		)).Message("workload provider-arn must be an ARN or empty"),
+		constraint.Must(constraint.Any(
+			constraint.Equals(r.WorkloadIdentityConfig.TemplateARN, ""),
+			constraint.IsMatch(r.WorkloadIdentityConfig.TemplateARN, podIdentityARNPattern),
+		)).Message("workload template-arn must be an ARN or empty"),
+		constraint.When(constraint.Equals(r.WorkloadIdentityConfig.ProviderARN, "")).Require(
+			constraint.Equals(r.WorkloadIdentityConfig.TemplateARN, ""),
+		).Message("workload identity ARNs must be cleared together"),
+		constraint.When(constraint.Equals(r.WorkloadIdentityConfig.TemplateARN, "")).Require(
+			constraint.Equals(r.WorkloadIdentityConfig.ProviderARN, ""),
+		).Message("workload identity ARNs must be cleared together"),
+		constraint.When(constraint.IsTrue(r.WorkloadIdentityConfig.Enabled)).Require(
+			constraint.Any(
+				constraint.Absent(r.TargetRoleARN), constraint.Equals(r.TargetRoleARN, ""),
+			),
+		).Message("enabled workload identity forbids a target role"),
 	}
 }
 
@@ -74,6 +119,11 @@ func (r *PodIdentityAssociationResource) ResourceDefinition() podIdentityDefinit
 	return podIdentityDefinition{
 		SchemaVersion: 1,
 		Equality: []runtime.InputEqualityRule[PodIdentityAssociationResource]{
+			runtime.EqualBy(
+				runtime.InputField(func(input *PodIdentityAssociationResource) **string {
+					return &input.Policy
+				}), podIdentityPoliciesEqual,
+			),
 			runtime.EqualBy(
 				runtime.InputField(func(input *PodIdentityAssociationResource) **bool {
 					return &input.DisableSessionTags

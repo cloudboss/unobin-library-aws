@@ -20,7 +20,8 @@ factory: {
       type:    library-config('github.com/cloudboss/unobin-library-aws//config')
       default: {}
     }
-    updated: { type: boolean, default: false }
+    updated:                     { type: boolean, default: false }
+    configure-workload-identity: { type: boolean, default: true }
   }
 
   data-sources: {
@@ -100,8 +101,36 @@ factory: {
       target-role-arn: if input.updated
         then resource.next-target-role.arn
         else resource.target-role.arn
+
       disable-session-tags: input.updated
       tags:                 { scenario: 'pod-identity-association', empty: '' }
+    }
+    restricted-association: aws-eks.pod-identity-association {
+      cluster-name:    resource.cluster.name
+      namespace:       'unobin'
+      service-account: 'restricted'
+      role-arn:        if input.updated then resource.next-pod-role.arn else resource.pod-role.arn
+      disable-session-tags: true
+      policy: @core.to-json(
+        {
+          Version: '2012-10-17'
+          Statement: [
+            {
+              Effect: 'Allow'
+              Action: if input.updated then ['s3:GetObject', 's3:ListBucket'] else ['s3:GetObject']
+              Resource: '*'
+            },
+          ]
+        },
+      )
+      workload-identity-config: if input.configure-workload-identity
+        then { enabled: false }
+        else null
+
+      tags: {
+        scenario: 'pod-identity-association'
+        policy:   'restricted'
+      }
     }
   }
 

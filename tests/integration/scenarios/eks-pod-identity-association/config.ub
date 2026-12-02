@@ -1,5 +1,5 @@
 stack: {
-  factory: {}
+  factory: { inputs: { configure-workload-identity: true } }
 
   state: local {
     path: '.unobin/state'

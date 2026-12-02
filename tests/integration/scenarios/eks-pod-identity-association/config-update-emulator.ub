@@ -1,0 +1,9 @@
+stack: {
+  factory: { inputs: { updated: true, configure-workload-identity: false } }
+
+  state: local {
+    path: '.unobin/state'
+  }
+
+  encryption: noop {}
+}

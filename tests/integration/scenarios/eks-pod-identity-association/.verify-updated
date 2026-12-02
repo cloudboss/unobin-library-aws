@@ -1,1 +1,1 @@
-verify EKS access entry after update
+verify EKS Pod Identity association roles, policy, workload configuration, and tags after update
