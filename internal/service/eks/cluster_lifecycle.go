@@ -82,13 +82,17 @@ func (r *ClusterResource) deleteWithClient(
 
 func clusterOutput(cluster *ekstypes.Cluster) *ClusterResourceOutput {
 	output := &ClusterResourceOutput{
-		Name:            aws.ToString(cluster.Name),
-		Arn:             aws.ToString(cluster.Arn),
-		ClusterID:       copyStringPointer(cluster.Id),
-		Endpoint:        aws.ToString(cluster.Endpoint),
-		PlatformVersion: aws.ToString(cluster.PlatformVersion),
-		Status:          string(cluster.Status),
-		Version:         aws.ToString(cluster.Version),
+		KubernetesNetworkConfig:     clusterNetworkOutput(cluster.KubernetesNetworkConfig),
+		KubeAPIServerConfig:         kubeAPIServerOutput(cluster.KubeApiServerConfig),
+		KubeControllerManagerConfig: kubeControllerManagerOutput(cluster.KubeControllerManagerConfig),
+		KubeSchedulerConfig:         kubeSchedulerOutput(cluster.KubeSchedulerConfig),
+		Name:                        aws.ToString(cluster.Name),
+		Arn:                         aws.ToString(cluster.Arn),
+		ClusterID:                   copyStringPointer(cluster.Id),
+		Endpoint:                    aws.ToString(cluster.Endpoint),
+		PlatformVersion:             aws.ToString(cluster.PlatformVersion),
+		Status:                      string(cluster.Status),
+		Version:                     aws.ToString(cluster.Version),
 	}
 	if cluster.CertificateAuthority != nil {
 		output.CertificateAuthorityData = aws.ToString(cluster.CertificateAuthority.Data)

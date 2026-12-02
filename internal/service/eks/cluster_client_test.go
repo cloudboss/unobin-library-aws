@@ -169,6 +169,9 @@ func clusterConfigUpdateKind(input *eks.UpdateClusterConfigInput) string {
 		return "auto"
 	case input.ControlPlaneScalingConfig != nil:
 		return "scaling"
+	case input.KubeApiServerConfig != nil || input.KubeControllerManagerConfig != nil ||
+		input.KubeSchedulerConfig != nil:
+		return "tuning"
 	case input.DeletionProtection != nil:
 		return "deletion-protection"
 	case input.Logging != nil:

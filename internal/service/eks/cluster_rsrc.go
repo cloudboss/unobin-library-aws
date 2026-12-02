@@ -25,6 +25,21 @@ func (r ClusterResource) Defaults() []defaults.Default {
 
 func (r ClusterResource) Constraints() []constraint.Constraint {
 	return []constraint.Constraint{
+		constraint.When(constraint.Present(
+			r.KubernetesNetworkConfig.ElasticLoadBalancing.GatewayAPI,
+		)).Require(
+			constraint.NotEquals(r.KubernetesNetworkConfig.ElasticLoadBalancing.GatewayAPI.CRDs, nil),
+			constraint.NotEquals(
+				r.KubernetesNetworkConfig.ElasticLoadBalancing.GatewayAPI.CRDs.Managed, nil,
+			),
+			constraint.IsTrue(r.KubernetesNetworkConfig.ElasticLoadBalancing.Enabled),
+		).Message("Gateway API requires explicit CRD ownership and enabled Auto Mode load balancing"),
+		constraint.When(constraint.Present(
+			r.KubeSchedulerConfig.NodeResourcesFit.ScoringStrategy.Type,
+		)).Require(constraint.OneOf(
+			r.KubeSchedulerConfig.NodeResourcesFit.ScoringStrategy.Type,
+			"LeastAllocated", "MostAllocated",
+		)),
 		constraint.ForbiddenWith(r.EncryptionConfig, r.OutpostConfig).
 			Message("encryption-config conflicts with outpost-config"),
 		constraint.ForbiddenWith(r.KubernetesNetworkConfig, r.OutpostConfig).

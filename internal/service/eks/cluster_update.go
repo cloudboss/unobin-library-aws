@@ -61,7 +61,7 @@ func (r *ClusterResource) updateCluster(
 			return nil, err
 		}
 	}
-	if autoModeChanged(prior.Inputs, *r) {
+	if autoModeChanged(prior.Inputs, *r) || clusterGatewayChanged(*r, prior) {
 		compute, network, storage := r.autoModeInput()
 		input := &eks.UpdateClusterConfigInput{
 			Name:                    aws.String(name),
@@ -83,6 +83,19 @@ func (r *ClusterResource) updateCluster(
 		}
 		if err := runClusterConfigUpdate(
 			ctx, client, name, "control plane scaling", input, clock,
+		); err != nil {
+			return nil, err
+		}
+	}
+	if clusterTuningChanged(*r, prior) {
+		input := &eks.UpdateClusterConfigInput{
+			Name:                        aws.String(name),
+			KubeApiServerConfig:         kubeAPIServerInput(r.KubeAPIServerConfig),
+			KubeControllerManagerConfig: kubeControllerManagerInput(r.KubeControllerManagerConfig),
+			KubeSchedulerConfig:         kubeSchedulerInput(r.KubeSchedulerConfig),
+		}
+		if err := runClusterConfigUpdate(
+			ctx, client, name, "control plane tuning", input, clock,
 		); err != nil {
 			return nil, err
 		}

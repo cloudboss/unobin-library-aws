@@ -194,7 +194,7 @@ func TestClusterLookupPopulatedResponse(t *testing.T) {
 			OIDC: &clusterLookupOIDC{Issuer: "https://issuer.example"},
 		},
 		KubernetesNetworkConfig: &clusterLookupKubernetesNetwork{
-			ElasticLoadBalancing: &ClusterElasticLoadBalancing{Enabled: true},
+			ElasticLoadBalancing: &ClusterElasticLoadBalancingOutput{Enabled: true},
 			IPFamily:             "new-family",
 			ServiceIPv4CIDR:      "10.100.0.0/16",
 			ServiceIPv6CIDR:      "fd00::/108",

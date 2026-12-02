@@ -19,6 +19,8 @@
 # environment must already contain real credentials and region. A scenario with
 # a .skip-<tier> file is skipped on that tier and runs on the others; the file
 # holds the reason, which is printed when the scenario is skipped.
+# Optional config-<tier>.ub and config-update-<tier>.ub files override the
+# corresponding default configurations for that tier.
 
 set -eu
 
@@ -160,6 +162,15 @@ for sdir in "${@}"; do
         continue
     fi
 
+    initial_config="${sdir}/config-${TIER}.ub"
+    if [ ! -f "${initial_config}" ]; then
+        initial_config="${sdir}/config.ub"
+    fi
+    update_config="${sdir}/config-update-${TIER}.ub"
+    if [ ! -f "${update_config}" ]; then
+        update_config="${sdir}/config-update.ub"
+    fi
+
     build_dir="${tmp_dir}/${name}"
     rel="${sdir#${REPO_DIR}/}"
 
@@ -196,9 +207,9 @@ for sdir in "${@}"; do
     if [ -z "${failed_step}" ]; then
         (
             cd "${build_dir}"
-            cp "${sdir}/config.ub" .
+            cp "${initial_config}" config.ub
             mkdir -p update
-            cp "${sdir}/config-update.ub" update/config.ub
+            cp "${update_config}" update/config.ub
             ./${name} pin -c config.ub
             ./${name} pin -c update/config.ub
         ) || failed_step="pin"

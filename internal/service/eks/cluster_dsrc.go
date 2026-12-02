@@ -19,30 +19,33 @@ type ClusterDataSource struct {
 }
 
 type ClusterDataSourceOutput struct {
-	Name                      string                          `ub:"name"`
-	Arn                       string                          `ub:"arn"`
-	CreatedAt                 string                          `ub:"created-at"`
-	Endpoint                  string                          `ub:"endpoint"`
-	PlatformVersion           string                          `ub:"platform-version"`
-	RoleArn                   string                          `ub:"role-arn"`
-	Status                    string                          `ub:"status"`
-	Version                   string                          `ub:"version"`
-	ClusterID                 *string                         `ub:"cluster-id"`
-	DeletionProtection        bool                            `ub:"deletion-protection"`
-	EnabledClusterLogTypes    []string                        `ub:"enabled-cluster-log-types"`
-	Tags                      map[string]string               `ub:"tags"`
-	AccessConfig              *clusterLookupAccess            `ub:"access-config"`
-	CertificateAuthority      *clusterLookupCertificate       `ub:"certificate-authority"`
-	ComputeConfig             *clusterLookupCompute           `ub:"compute-config"`
-	ControlPlaneScalingConfig *clusterLookupScaling           `ub:"control-plane-scaling-config"`
-	Identity                  *clusterLookupIdentity          `ub:"identity"`
-	KubernetesNetworkConfig   *clusterLookupKubernetesNetwork `ub:"kubernetes-network-config"`
-	OutpostConfig             *clusterLookupOutpost           `ub:"outpost-config"`
-	RemoteNetworkConfig       *clusterLookupRemoteNetwork     `ub:"remote-network-config"`
-	StorageConfig             *ClusterStorageConfig           `ub:"storage-config"`
-	UpgradePolicy             *clusterLookupUpgradePolicy     `ub:"upgrade-policy"`
-	ZonalShiftConfig          *ClusterZonalShiftConfig        `ub:"zonal-shift-config"`
-	VPCConfig                 *clusterLookupVPC               `ub:"vpc-config"`
+	KubeAPIServerConfig         *ClusterKubeAPIServerConfig     `ub:"kube-api-server-config"`
+	KubeControllerManagerConfig *ClusterControllerManagerConfig `ub:"kube-controller-manager-config"`
+	KubeSchedulerConfig         *ClusterKubeSchedulerConfig     `ub:"kube-scheduler-config"`
+	Name                        string                          `ub:"name"`
+	Arn                         string                          `ub:"arn"`
+	CreatedAt                   string                          `ub:"created-at"`
+	Endpoint                    string                          `ub:"endpoint"`
+	PlatformVersion             string                          `ub:"platform-version"`
+	RoleArn                     string                          `ub:"role-arn"`
+	Status                      string                          `ub:"status"`
+	Version                     string                          `ub:"version"`
+	ClusterID                   *string                         `ub:"cluster-id"`
+	DeletionProtection          bool                            `ub:"deletion-protection"`
+	EnabledClusterLogTypes      []string                        `ub:"enabled-cluster-log-types"`
+	Tags                        map[string]string               `ub:"tags"`
+	AccessConfig                *clusterLookupAccess            `ub:"access-config"`
+	CertificateAuthority        *clusterLookupCertificate       `ub:"certificate-authority"`
+	ComputeConfig               *clusterLookupCompute           `ub:"compute-config"`
+	ControlPlaneScalingConfig   *clusterLookupScaling           `ub:"control-plane-scaling-config"`
+	Identity                    *clusterLookupIdentity          `ub:"identity"`
+	KubernetesNetworkConfig     *clusterLookupKubernetesNetwork `ub:"kubernetes-network-config"`
+	OutpostConfig               *clusterLookupOutpost           `ub:"outpost-config"`
+	RemoteNetworkConfig         *clusterLookupRemoteNetwork     `ub:"remote-network-config"`
+	StorageConfig               *ClusterStorageConfig           `ub:"storage-config"`
+	UpgradePolicy               *clusterLookupUpgradePolicy     `ub:"upgrade-policy"`
+	ZonalShiftConfig            *ClusterZonalShiftConfig        `ub:"zonal-shift-config"`
+	VPCConfig                   *clusterLookupVPC               `ub:"vpc-config"`
 }
 
 type clusterLookupAccess struct {
@@ -73,10 +76,10 @@ type clusterLookupOIDC struct {
 }
 
 type clusterLookupKubernetesNetwork struct {
-	ElasticLoadBalancing *ClusterElasticLoadBalancing `ub:"elastic-load-balancing"`
-	IPFamily             string                       `ub:"ip-family"`
-	ServiceIPv4CIDR      string                       `ub:"service-ipv4-cidr"`
-	ServiceIPv6CIDR      string                       `ub:"service-ipv6-cidr"`
+	ElasticLoadBalancing *ClusterElasticLoadBalancingOutput `ub:"elastic-load-balancing"`
+	IPFamily             string                             `ub:"ip-family"`
+	ServiceIPv4CIDR      string                             `ub:"service-ipv4-cidr"`
+	ServiceIPv6CIDR      string                             `ub:"service-ipv6-cidr"`
 }
 
 type clusterLookupOutpost struct {
@@ -161,20 +164,24 @@ func (r *ClusterDataSource) read(
 
 func clusterLookupOutput(cluster *ekstypes.Cluster) *ClusterDataSourceOutput {
 	out := &ClusterDataSourceOutput{
-		Name:                   aws.ToString(cluster.Name),
-		Arn:                    aws.ToString(cluster.Arn),
-		CreatedAt:              cluster.CreatedAt.Format(time.RFC3339),
-		Endpoint:               aws.ToString(cluster.Endpoint),
-		PlatformVersion:        aws.ToString(cluster.PlatformVersion),
-		RoleArn:                aws.ToString(cluster.RoleArn),
-		Status:                 string(cluster.Status),
-		Version:                aws.ToString(cluster.Version),
-		DeletionProtection:     aws.ToBool(cluster.DeletionProtection),
-		EnabledClusterLogTypes: clusterLookupLogTypes(cluster.Logging),
-		Tags:                   clusterTags(cluster.Tags),
-		OutpostConfig:          clusterLookupOutpostConfig(cluster.OutpostConfig),
-		RemoteNetworkConfig:    clusterLookupRemoteNetworks(cluster.RemoteNetworkConfig),
-		VPCConfig:              clusterLookupVPCConfig(cluster.ResourcesVpcConfig),
+		KubernetesNetworkConfig:     clusterNetworkOutput(cluster.KubernetesNetworkConfig),
+		KubeAPIServerConfig:         kubeAPIServerOutput(cluster.KubeApiServerConfig),
+		KubeControllerManagerConfig: kubeControllerManagerOutput(cluster.KubeControllerManagerConfig),
+		KubeSchedulerConfig:         kubeSchedulerOutput(cluster.KubeSchedulerConfig),
+		Name:                        aws.ToString(cluster.Name),
+		Arn:                         aws.ToString(cluster.Arn),
+		CreatedAt:                   cluster.CreatedAt.Format(time.RFC3339),
+		Endpoint:                    aws.ToString(cluster.Endpoint),
+		PlatformVersion:             aws.ToString(cluster.PlatformVersion),
+		RoleArn:                     aws.ToString(cluster.RoleArn),
+		Status:                      string(cluster.Status),
+		Version:                     aws.ToString(cluster.Version),
+		DeletionProtection:          aws.ToBool(cluster.DeletionProtection),
+		EnabledClusterLogTypes:      clusterLookupLogTypes(cluster.Logging),
+		Tags:                        clusterTags(cluster.Tags),
+		OutpostConfig:               clusterLookupOutpostConfig(cluster.OutpostConfig),
+		RemoteNetworkConfig:         clusterLookupRemoteNetworks(cluster.RemoteNetworkConfig),
+		VPCConfig:                   clusterLookupVPCConfig(cluster.ResourcesVpcConfig),
 	}
 	if out.Tags == nil {
 		out.Tags = map[string]string{}
@@ -206,18 +213,6 @@ func clusterLookupOutput(cluster *ekstypes.Cluster) *ClusterDataSourceOutput {
 		out.Identity = &clusterLookupIdentity{}
 		if value.Oidc != nil {
 			out.Identity.OIDC = &clusterLookupOIDC{Issuer: aws.ToString(value.Oidc.Issuer)}
-		}
-	}
-	if value := cluster.KubernetesNetworkConfig; value != nil {
-		out.KubernetesNetworkConfig = &clusterLookupKubernetesNetwork{
-			IPFamily:        string(value.IpFamily),
-			ServiceIPv4CIDR: aws.ToString(value.ServiceIpv4Cidr),
-			ServiceIPv6CIDR: aws.ToString(value.ServiceIpv6Cidr),
-		}
-		if elb := value.ElasticLoadBalancing; elb != nil {
-			out.KubernetesNetworkConfig.ElasticLoadBalancing = &ClusterElasticLoadBalancing{
-				Enabled: aws.ToBool(elb.Enabled),
-			}
 		}
 	}
 	if value := cluster.StorageConfig; value != nil {

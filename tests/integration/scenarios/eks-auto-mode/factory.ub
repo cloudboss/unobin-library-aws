@@ -1,0 +1,164 @@
+factory: {
+  description: '''>-
+    Creates an EKS Auto Mode cluster without built-in worker pools and updates its tags. The live
+    configuration also changes Gateway API CRD ownership from AWS to the user and updates all
+    three control plane tuning configurations. Emulator configurations omit these newer features
+    until their APIs support them. Verifies identity and cloud settings before deletion.
+    '''
+  imports: {
+    ec2:  'github.com/cloudboss/unobin-library-aws//service/ec2'
+    eks:  'github.com/cloudboss/unobin-library-aws//service/eks'
+    iam:  'github.com/cloudboss/unobin-library-aws//service/iam'
+    meta: 'github.com/cloudboss/unobin-library-aws//meta'
+  }
+  library-configs: {
+    ec2:  input.aws-config
+    eks:  input.aws-config
+    iam:  input.aws-config
+    meta: input.aws-config
+  }
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    managed-crds:     { type: boolean, default: true }
+    latest-features:  { type: boolean, default: true }
+    phase:            { type: string, default: 'initial' }
+    event-ttl:        { type: string, default: '1h' }
+    min-port:         { type: integer, default: 30000 }
+    max-port:         { type: integer, default: 32767 }
+    hpa-sync-period:  { type: string, default: '15s' }
+    pod-gc-threshold: { type: integer, default: 12500 }
+    scoring-type:     { type: string, default: 'LeastAllocated' }
+    cpu-weight:       { type: integer, default: 1 }
+  }
+  data-sources: {
+    partition: meta.partition {}
+    zones: ec2.availability-zones {
+      state: 'available'
+    }
+    cluster-lookup: eks.cluster {
+      name: resource.cluster.name
+    }
+  }
+  resources: {
+    vpc: ec2.vpc {
+      cidr-block: '10.93.0.0/16'
+    }
+    subnet-a: ec2.subnet {
+      vpc-id:            resource.vpc.vpc-id
+      cidr-block:        '10.93.1.0/24'
+      availability-zone: data-source.zones.names[0]
+    }
+    subnet-b: ec2.subnet {
+      vpc-id:            resource.vpc.vpc-id
+      cidr-block:        '10.93.2.0/24'
+      availability-zone: data-source.zones.names[1]
+    }
+    role: iam.role {
+      role-name: 'unobin-it-eks-auto-mode'
+      assume-role-policy-document: @core.to-json(
+        {
+          Version: '2012-10-17'
+          Statement: [
+            {
+              Effect:    'Allow'
+              Principal: { Service: 'eks.amazonaws.com' }
+              Action:    ['sts:AssumeRole', 'sts:TagSession']
+            },
+          ]
+        },
+      )
+    }
+    cluster-policy: iam.role-policy-attachment {
+      role-name: resource.role.role-name
+      policy-arn: $'''\-
+        arn:{{ data-source.partition.partition }}:iam::aws:policy/AmazonEKSClusterPolicy
+        '''
+    }
+    compute-policy: iam.role-policy-attachment {
+      role-name: resource.role.role-name
+      policy-arn: $'''\-
+        arn:{{ data-source.partition.partition }}:iam::aws:policy/AmazonEKSComputePolicy
+        '''
+    }
+    storage-policy: iam.role-policy-attachment {
+      role-name: resource.role.role-name
+      policy-arn: $'''\-
+        arn:{{ data-source.partition.partition }}:iam::aws:policy/AmazonEKSBlockStoragePolicyV2
+        '''
+    }
+    load-balancing-policy: iam.role-policy-attachment {
+      role-name: resource.role.role-name
+      policy-arn: $'''\-
+        arn:{{ data-source.partition.partition }}:iam::aws:policy/AmazonEKSLoadBalancingPolicy
+        '''
+    }
+    network-policy: iam.role-policy-attachment {
+      role-name: resource.role.role-name
+      policy-arn: $'''\-
+        arn:{{ data-source.partition.partition }}:iam::aws:policy/AmazonEKSNetworkingPolicy
+        '''
+    }
+    cluster: eks.cluster {
+      @depends-on: [
+        resource.cluster-policy,
+        resource.compute-policy,
+        resource.storage-policy,
+        resource.load-balancing-policy,
+        resource.network-policy,
+      ]
+      name:                          'unobin-it-eks-auto-mode'
+      role-arn:                      resource.role.arn
+      bootstrap-self-managed-addons: false
+      access-config:                 { authentication-mode: 'API' }
+      vpc-config: {
+        subnet-ids:              [resource.subnet-a.id, resource.subnet-b.id]
+        endpoint-private-access: true
+        endpoint-public-access:  true
+      }
+      compute-config: { enabled: true, node-pools: [] }
+      storage-config: { block-storage: { enabled: true } }
+      kubernetes-network-config: {
+        elastic-load-balancing: {
+          enabled: true
+          gateway-api: if input.latest-features
+            then { crds: { managed: input.managed-crds } }
+            else null
+        }
+      }
+      kube-api-server-config: if input.latest-features
+        then {
+          event-ttl:               input.event-ttl
+          service-node-port-range: { min-port: input.min-port, max-port: input.max-port }
+        }
+        else null
+      kube-controller-manager-config: if input.latest-features
+        then {
+          horizontal-pod-autoscaler-controller-config: {
+            horizontal-pod-autoscaler-sync-period: input.hpa-sync-period
+          }
+          pod-gc-controller-config: { terminated-pod-gc-threshold: input.pod-gc-threshold }
+        }
+        else null
+      kube-scheduler-config: if input.latest-features
+        then {
+          node-resources-fit: {
+            scoring-strategy: {
+              type:     input.scoring-type
+              resource: [{ name: 'cpu', weight: input.cpu-weight }, { name: 'memory', weight: 1 }]
+            }
+          }
+        }
+        else null
+      tags: { phase: input.phase }
+    }
+  }
+  outputs: {
+    cluster-name:    { value: resource.cluster.name }
+    cluster-arn:     { value: resource.cluster.arn }
+    lookup-arn:      { value: data-source.cluster-lookup.arn }
+    latest-features: { value: input.latest-features }
+  }
+}

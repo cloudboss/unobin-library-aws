@@ -2,45 +2,58 @@ package eks
 
 // ClusterResource manages an Amazon EKS control plane and its mutable cluster
 // configuration.
+//
+// Auto Mode requires compute, load balancing, and block storage enabled together,
+// with bootstrap-self-managed-addons set to false. An empty node-pools list avoids
+// creating built-in worker pools. Gateway API also requires an explicit CRD owner.
+// Changing that owner updates the cluster in place. Removing Gateway API or tuning
+// inputs stops management of those settings without resetting their remote values.
 type ClusterResource struct {
-	Name                       string                            `ub:"name"`
-	RoleArn                    string                            `ub:"role-arn"`
-	VPCConfig                  ClusterVPCConfig                  `ub:"vpc-config"`
-	Version                    *string                           `ub:"version"`
-	ForceUpdateVersion         *bool                             `ub:"force-update-version"`
-	BootstrapSelfManagedAddons bool                              `ub:"bootstrap-self-managed-addons"`
-	AccessConfig               *ClusterAccessConfig              `ub:"access-config"`
-	ComputeConfig              *ClusterComputeConfig             `ub:"compute-config"`
-	ControlPlaneScalingConfig  *ClusterControlPlaneScalingConfig `ub:"control-plane-scaling-config"`
-	DeletionProtection         *bool                             `ub:"deletion-protection"`
-	EnabledClusterLogTypes     *[]string                         `ub:"enabled-cluster-log-types"`
-	EncryptionConfig           *ClusterEncryptionConfig          `ub:"encryption-config"`
-	KubernetesNetworkConfig    *ClusterKubernetesNetworkConfig   `ub:"kubernetes-network-config"`
-	OutpostConfig              *ClusterOutpostConfig             `ub:"outpost-config"`
-	RemoteNetworkConfig        *ClusterRemoteNetworkConfig       `ub:"remote-network-config"`
-	StorageConfig              *ClusterStorageConfig             `ub:"storage-config"`
-	UpgradePolicy              *ClusterUpgradePolicy             `ub:"upgrade-policy"`
-	ZonalShiftConfig           *ClusterZonalShiftConfig          `ub:"zonal-shift-config"`
-	Tags                       *map[string]string                `ub:"tags"`
+	Name                        string                            `ub:"name"`
+	RoleArn                     string                            `ub:"role-arn"`
+	VPCConfig                   ClusterVPCConfig                  `ub:"vpc-config"`
+	Version                     *string                           `ub:"version"`
+	ForceUpdateVersion          *bool                             `ub:"force-update-version"`
+	BootstrapSelfManagedAddons  bool                              `ub:"bootstrap-self-managed-addons"`
+	AccessConfig                *ClusterAccessConfig              `ub:"access-config"`
+	ComputeConfig               *ClusterComputeConfig             `ub:"compute-config"`
+	ControlPlaneScalingConfig   *ClusterControlPlaneScalingConfig `ub:"control-plane-scaling-config"`
+	DeletionProtection          *bool                             `ub:"deletion-protection"`
+	EnabledClusterLogTypes      *[]string                         `ub:"enabled-cluster-log-types"`
+	EncryptionConfig            *ClusterEncryptionConfig          `ub:"encryption-config"`
+	KubernetesNetworkConfig     *ClusterKubernetesNetworkConfig   `ub:"kubernetes-network-config"`
+	KubeAPIServerConfig         *ClusterKubeAPIServerConfig       `ub:"kube-api-server-config"`
+	KubeControllerManagerConfig *ClusterControllerManagerConfig   `ub:"kube-controller-manager-config"`
+	KubeSchedulerConfig         *ClusterKubeSchedulerConfig       `ub:"kube-scheduler-config"`
+	OutpostConfig               *ClusterOutpostConfig             `ub:"outpost-config"`
+	RemoteNetworkConfig         *ClusterRemoteNetworkConfig       `ub:"remote-network-config"`
+	StorageConfig               *ClusterStorageConfig             `ub:"storage-config"`
+	UpgradePolicy               *ClusterUpgradePolicy             `ub:"upgrade-policy"`
+	ZonalShiftConfig            *ClusterZonalShiftConfig          `ub:"zonal-shift-config"`
+	Tags                        *map[string]string                `ub:"tags"`
 }
 
 // ClusterResourceOutput holds the durable cluster handle and values computed by EKS.
 type ClusterResourceOutput struct {
-	Name                     string  `ub:"name"`
-	Arn                      string  `ub:"arn"`
-	CertificateAuthorityData string  `ub:"certificate-authority-data"`
-	ClusterID                *string `ub:"cluster-id"`
-	CreatedAt                string  `ub:"created-at"`
-	Endpoint                 string  `ub:"endpoint"`
-	OIDCIssuer               *string `ub:"oidc-issuer"`
-	PlatformVersion          string  `ub:"platform-version"`
-	Status                   string  `ub:"status"`
-	Version                  string  `ub:"version"`
-	IpFamily                 string  `ub:"ip-family"`
-	ServiceIpv4Cidr          string  `ub:"service-ipv4-cidr"`
-	ServiceIPv6CIDR          *string `ub:"service-ipv6-cidr"`
-	ClusterSecurityGroupID   string  `ub:"cluster-security-group-id"`
-	VPCID                    string  `ub:"vpc-id"`
+	Name                        string                          `ub:"name"`
+	Arn                         string                          `ub:"arn"`
+	CertificateAuthorityData    string                          `ub:"certificate-authority-data"`
+	ClusterID                   *string                         `ub:"cluster-id"`
+	CreatedAt                   string                          `ub:"created-at"`
+	Endpoint                    string                          `ub:"endpoint"`
+	OIDCIssuer                  *string                         `ub:"oidc-issuer"`
+	PlatformVersion             string                          `ub:"platform-version"`
+	Status                      string                          `ub:"status"`
+	Version                     string                          `ub:"version"`
+	IpFamily                    string                          `ub:"ip-family"`
+	ServiceIpv4Cidr             string                          `ub:"service-ipv4-cidr"`
+	ServiceIPv6CIDR             *string                         `ub:"service-ipv6-cidr"`
+	ClusterSecurityGroupID      string                          `ub:"cluster-security-group-id"`
+	VPCID                       string                          `ub:"vpc-id"`
+	KubernetesNetworkConfig     *clusterLookupKubernetesNetwork `ub:"kubernetes-network-config"`
+	KubeAPIServerConfig         *ClusterKubeAPIServerConfig     `ub:"kube-api-server-config"`
+	KubeControllerManagerConfig *ClusterControllerManagerConfig `ub:"kube-controller-manager-config"`
+	KubeSchedulerConfig         *ClusterKubeSchedulerConfig     `ub:"kube-scheduler-config"`
 }
 
 type ClusterVPCConfig struct {
@@ -83,7 +96,37 @@ type ClusterKubernetesNetworkConfig struct {
 }
 
 type ClusterElasticLoadBalancing struct {
-	Enabled bool `ub:"enabled"`
+	Enabled    bool               `ub:"enabled"`
+	GatewayAPI *ClusterGatewayAPI `ub:"gateway-api"`
+}
+
+// ClusterGatewayAPI enables Gateway API with explicit CRD ownership. Both managed
+// values enable Gateway API: true assigns CRD management to AWS, while false leaves
+// CRD management to the user. For example, within kubernetes-network-config:
+//
+//	elastic-load-balancing: {
+//	  enabled: true
+//	  gateway-api: { crds: { managed: true } }
+//	}
+type ClusterGatewayAPI struct {
+	CRDs ClusterGatewayCRDs `ub:"crds"`
+}
+
+type ClusterGatewayCRDs struct {
+	Managed bool `ub:"managed"`
+}
+
+type ClusterElasticLoadBalancingOutput struct {
+	Enabled    bool                     `ub:"enabled"`
+	GatewayAPI *ClusterGatewayAPIOutput `ub:"gateway-api"`
+}
+
+type ClusterGatewayAPIOutput struct {
+	CRDs *ClusterGatewayCRDsOutput `ub:"crds"`
+}
+
+type ClusterGatewayCRDsOutput struct {
+	Managed *bool `ub:"managed"`
 }
 
 type ClusterOutpostConfig struct {

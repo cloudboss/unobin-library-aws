@@ -30,6 +30,9 @@ func (r *ClusterResource) createInput() *eks.CreateClusterInput {
 	if r.ControlPlaneScalingConfig != nil {
 		input.ControlPlaneScalingConfig = scalingInput(r.ControlPlaneScalingConfig)
 	}
+	input.KubeApiServerConfig = kubeAPIServerInput(r.KubeAPIServerConfig)
+	input.KubeControllerManagerConfig = kubeControllerManagerInput(r.KubeControllerManagerConfig)
+	input.KubeSchedulerConfig = kubeSchedulerInput(r.KubeSchedulerConfig)
 	input.DeletionProtection = r.DeletionProtection
 	input.OutpostConfig = outpostInput(r.OutpostConfig)
 	input.RemoteNetworkConfig = remoteNetworkInput(r.RemoteNetworkConfig, false)
@@ -145,6 +148,11 @@ func kubernetesNetworkInput(
 	}
 	if config.ElasticLoadBalancing != nil {
 		input.ElasticLoadBalancing.Enabled = aws.Bool(config.ElasticLoadBalancing.Enabled)
+		if gateway := config.ElasticLoadBalancing.GatewayAPI; gateway != nil {
+			input.ElasticLoadBalancing.GatewayApi = &ekstypes.GatewayApiConfiguration{
+				Crds: &ekstypes.CrdManagementConfiguration{Managed: aws.Bool(gateway.CRDs.Managed)},
+			}
+		}
 	}
 	if config.IPFamily != nil {
 		input.IpFamily = ekstypes.IpFamily(*config.IPFamily)

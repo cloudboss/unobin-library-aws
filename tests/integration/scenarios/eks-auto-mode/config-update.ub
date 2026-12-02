@@ -1,0 +1,19 @@
+stack: {
+  factory: {
+    inputs: {
+      phase:            'updated'
+      managed-crds:     false
+      event-ttl:        '2h'
+      min-port:         31000
+      max-port:         32000
+      hpa-sync-period:  '30s'
+      pod-gc-threshold: 1000
+      scoring-type:     'MostAllocated'
+      cpu-weight:       2
+    }
+  }
+  state: local {
+    path: '.unobin/state'
+  }
+  encryption: noop {}
+}
