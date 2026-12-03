@@ -1,0 +1,4724 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://cloudboss.co/docs/unobin-library-aws/v0.10.1/reference/s3/resources/bucket/">
+      
+      
+        <link rel="prev" href="../../configuration/">
+      
+      
+        <link rel="next" href="../bucket-notification/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>bucket - unobin AWS library</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Cantarell:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Cantarell";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+    
+  
+  
+  
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MZGMN4NWS2"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag("js", new Date());
+      gtag("config", "G-MZGMN4NWS2");
+    </script>
+  
+  <style>/* The cloudboss look: cloudboss.co palette and typography over Material. */
+
+:root {
+  --md-text-font: "Cantarell";
+  --md-code-font: "SFMono-Regular", "Consolas", "Liberation Mono", "Menlo";
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-fg-color: #1a1a1a;
+  --md-default-fg-color--light: #555555;
+  --md-default-fg-color--lighter: #888888;
+  --md-default-fg-color--lightest: #ebebeb;
+  --md-default-bg-color: #ffffff;
+  --md-typeset-color: #1a1a1a;
+
+  /* White header with dark text, like cloudboss.co. */
+  --md-primary-fg-color: #ffffff;
+  --md-primary-fg-color--light: #ffffff;
+  --md-primary-fg-color--dark: #f5f5f5;
+  --md-primary-bg-color: #1a1a1a;
+  --md-primary-bg-color--light: #555555;
+
+  /* The one accent: cloudboss link blue. */
+  --md-accent-fg-color: #2a7ab5;
+  --md-typeset-a-color: #2a7ab5;
+
+  --md-code-bg-color: #f5f5f5;
+  --md-code-fg-color: #1a1a1a;
+}
+
+.md-header {
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  box-shadow: none;
+}
+
+/* A bit larger than Material's default 1.2rem logo. */
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  height: 1.8rem;
+  width: auto;
+}
+
+.md-typeset {
+  line-height: 1.6;
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  letter-spacing: -0.01em;
+  font-weight: 700;
+}
+
+.md-typeset h2 {
+  margin-top: 1.8em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.md-typeset pre > code {
+  border-radius: 9px;
+}
+
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  font-weight: 700;
+}
+
+/* Admonitions styled like the cloudboss mockup callout: a soft-tinted box with a
+   left accent bar and an uppercase title, no icon and no tinted title bar. Each type
+   sets --cb-admon to its own color; the box, bar, and title all read from it. */
+.md-typeset .admonition,
+.md-typeset details {
+  --cb-admon: var(--md-accent-fg-color);
+  margin: 1.5em 0;
+  padding: 0;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-left: 4px solid var(--cb-admon);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cb-admon) 9%, #ffffff);
+  box-shadow: none;
+  font-size: 0.8rem;
+}
+
+/* Informational types all share one blue. */
+.md-typeset .note,
+.md-typeset .info,
+.md-typeset .todo,
+.md-typeset .abstract,
+.md-typeset .summary,
+.md-typeset .tldr,
+.md-typeset .tip,
+.md-typeset .hint,
+.md-typeset .important,
+.md-typeset .success,
+.md-typeset .check,
+.md-typeset .done,
+.md-typeset .question,
+.md-typeset .help,
+.md-typeset .faq {
+  --cb-admon: #2a7ab5;
+}
+
+.md-typeset .warning,
+.md-typeset .caution,
+.md-typeset .attention {
+  --cb-admon: #b8730a;
+}
+
+.md-typeset .danger,
+.md-typeset .error,
+.md-typeset .failure,
+.md-typeset .fail,
+.md-typeset .missing,
+.md-typeset .bug {
+  --cb-admon: #c0392b;
+}
+
+.md-typeset .example {
+  --cb-admon: #6a5acd;
+}
+
+.md-typeset .quote,
+.md-typeset .cite {
+  --cb-admon: #6b7280;
+}
+
+.md-typeset .admonition-title {
+  margin: 0;
+  padding: 0.65rem 0.85rem 0;
+  background: transparent;
+  border: 0;
+  color: var(--cb-admon);
+  font-weight: 700;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.md-typeset .admonition-title::before {
+  display: none;
+}
+
+.md-typeset .admonition > :not(.admonition-title) {
+  margin: 0;
+  padding: 0.2rem 0.85rem 0;
+}
+
+.md-typeset .admonition > :last-child {
+  padding-bottom: 0.7rem;
+}</style>
+  
+    <style>:root {
+  --md-grid-width: 88rem;
+  --ub-reference-font-size: 0.78rem;
+  --ub-reference-small-font-size: 0.72rem;
+  --ub-reference-field-name-font-size: 0.86rem;
+  --ub-reference-group-title-font-size: 0.94rem;
+  --ub-reference-border-radius: 8px;
+}
+
+.md-typeset {
+  --ub-reference-border-color: color-mix(in srgb, var(--md-default-fg-color) 18%, var(--md-default-bg-color));
+  --ub-reference-header-bg: color-mix(in srgb, var(--md-accent-fg-color) 5%, var(--md-default-bg-color));
+}
+
+.md-grid {
+  max-width: var(--md-grid-width);
+}
+
+.md-typeset :not(pre) > code {
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  font-size: 0.9em;
+  padding: 0;
+}
+
+.md-typeset table:not([class]),
+.md-typeset .ub-fields,
+.md-typeset .ub-constraints {
+  font-size: var(--ub-reference-font-size);
+}
+
+.md-typeset table:not([class]) th:first-child,
+.md-typeset table:not([class]) td:first-child,
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+}
+
+.md-typeset > p,
+.md-typeset > ul,
+.md-typeset > ol {
+  max-width: 48rem;
+}
+
+.md-typeset .ub-fields,
+.md-typeset .ub-nested-object,
+.md-typeset .ub-constraint {
+  background: var(--md-default-bg-color);
+  border: 1px solid var(--ub-reference-border-color);
+  border-radius: var(--ub-reference-border-radius);
+}
+
+.md-typeset .ub-fields {
+  padding: 0.75rem 1rem;
+}
+
+.md-typeset .ub-field {
+  padding: 0.55rem 0;
+}
+
+.md-typeset .ub-field + .ub-field {
+  border-top: 0.05rem solid var(--md-default-fg-color--lightest);
+}
+
+.md-typeset .ub-field:first-child {
+  padding-top: 0;
+}
+
+.md-typeset .ub-field:last-child {
+  padding-bottom: 0;
+}
+
+.md-typeset .ub-field-header {
+  align-items: baseline;
+  display: grid;
+  gap: 0.25rem 1rem;
+  grid-template-columns: minmax(10rem, 0.85fr) minmax(14rem, 1.15fr);
+}
+
+.md-typeset .ub-field p,
+.md-typeset .ub-constraint p {
+  line-height: 1.42;
+  margin: 0.25em 0;
+}
+
+.md-typeset .ub-field-name {
+  font-size: var(--ub-reference-field-name-font-size);
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .ub-field-type,
+.md-typeset .ub-field-type-details {
+  color: var(--md-default-fg-color--light);
+  min-width: 0;
+}
+
+.md-typeset .ub-field-type code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.md-typeset .ub-type-link {
+  color: var(--md-typeset-a-color);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.14em;
+}
+
+.md-typeset .ub-field-meta {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.md-typeset .ub-badge,
+.md-typeset .ub-default-label {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 999px;
+  color: var(--md-default-fg-color--light);
+  display: inline-flex;
+  font-size: var(--ub-reference-small-font-size);
+  line-height: 1.2;
+  padding: 0.08rem 0.38rem;
+}
+
+.md-typeset .ub-badge--required {
+  border-color: color-mix(in srgb, var(--md-accent-fg-color) 35%, #ffffff);
+  color: var(--md-accent-fg-color);
+  font-weight: 700;
+}
+
+.md-typeset .ub-badge--sensitive {
+  border-color: color-mix(in srgb, #c0392b 35%, #ffffff);
+  color: #9f2f24;
+  font-weight: 700;
+}
+
+.md-typeset .ub-field-default {
+  align-items: baseline;
+  display: grid;
+  gap: 0.3rem 0.45rem;
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin: 0.25em 0;
+}
+
+.md-typeset .ub-default-value,
+.md-typeset .ub-default-value-block {
+  justify-self: start;
+}
+
+.md-typeset .ub-default-value-block {
+  font-size: var(--ub-reference-small-font-size);
+  margin: 0;
+}
+
+.md-typeset .ub-default-value-block code {
+  font-size: inherit;
+}
+
+.md-typeset details.ub-field-type-details,
+.md-typeset details.ub-constraint-logic {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-size: inherit;
+  margin: 0;
+  padding: 0 !important;
+}
+
+.md-typeset details.ub-field-type-details {
+  display: inline-block;
+}
+
+.md-typeset details.ub-constraint-logic {
+  color: inherit;
+  display: block;
+  margin-top: 0.3rem;
+}
+
+.md-typeset details.ub-field-type-details > summary,
+.md-typeset details.ub-constraint-logic > summary {
+  align-items: baseline;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  display: inline-flex !important;
+  gap: 0.3rem;
+  list-style: none;
+  margin: 0;
+  min-height: 0;
+  padding: 0 !important;
+  width: fit-content;
+}
+
+.md-typeset details.ub-field-type-details > summary {
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset details.ub-constraint-logic > summary {
+  color: var(--md-accent-fg-color);
+  font-size: var(--ub-reference-small-font-size);
+  font-weight: 700;
+}
+
+.md-typeset details.ub-field-type-details > summary::-webkit-details-marker,
+.md-typeset details.ub-constraint-logic > summary::-webkit-details-marker {
+  display: none;
+}
+
+.md-typeset details.ub-field-type-details > summary::before,
+.md-typeset details.ub-constraint-logic > summary::before {
+  -webkit-mask-image: none !important;
+  background: transparent !important;
+  color: var(--md-default-fg-color--lighter);
+  content: "▸" !important;
+  display: inline-block !important;
+  flex: none;
+  font-size: 0.65rem;
+  height: auto !important;
+  margin: 0;
+  mask-image: none !important;
+  position: static !important;
+  transform: translateY(-0.02rem);
+  width: auto !important;
+}
+
+.md-typeset details.ub-field-type-details > summary::after,
+.md-typeset details.ub-constraint-logic > summary::after {
+  content: none !important;
+  display: none !important;
+}
+
+.md-typeset details.ub-field-type-details[open] > summary::before,
+.md-typeset details.ub-constraint-logic[open] > summary::before {
+  transform: rotate(90deg) translateX(0.02rem);
+}
+
+.md-typeset .ub-field-type-block {
+  font-size: var(--ub-reference-small-font-size);
+  margin: 0.25rem 0 0;
+}
+
+.md-typeset details.ub-field-type-details[open] .ub-field-type-block,
+.md-typeset details.ub-constraint-logic[open] dl {
+  border-left: 0.1rem solid var(--md-default-fg-color--lightest);
+  padding: 0.35rem 0 0.35rem 0.65rem;
+}
+
+.md-typeset .ub-field-type-block code {
+  font-size: inherit;
+}
+
+.md-typeset .ub-field-description {
+  color: var(--md-default-fg-color--light);
+  margin-top: 0.35rem;
+}
+
+.md-typeset .ub-nested-objects {
+  margin-top: 1.6rem;
+}
+
+.md-typeset .ub-nested-object {
+  margin: 1.6rem 0;
+}
+
+.md-typeset .ub-nested-object-header {
+  background: var(--ub-reference-header-bg);
+  border-bottom: 1px solid var(--ub-reference-border-color);
+  border-radius: calc(var(--ub-reference-border-radius) - 1px)
+    calc(var(--ub-reference-border-radius) - 1px) 0 0;
+  padding: 0.75rem 1rem;
+}
+
+.md-typeset .ub-nested-object > .ub-fields {
+  background: transparent;
+  border: 0;
+}
+
+.md-typeset .ub-nested-object:has(.ub-nested-object-title:target) {
+  border-color: var(--md-accent-fg-color);
+}
+
+.md-typeset .ub-nested-object-title,
+.md-typeset .ub-constraint-group-title {
+  border: 0;
+  color: var(--md-default-fg-color);
+  font-size: var(--ub-reference-group-title-font-size);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  margin: 0 0 0.35rem;
+  overflow-wrap: anywhere;
+  padding: 0;
+  scroll-margin-top: 5rem;
+}
+
+.md-typeset .ub-nested-object-title:target {
+  color: var(--md-accent-fg-color);
+}
+
+.md-typeset .ub-nested-object-title code {
+  color: inherit;
+  font-size: 0.98em;
+  font-weight: 700;
+}
+
+.md-typeset .ub-nested-object-qualifier {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.84em;
+  font-weight: 400;
+}
+
+.md-typeset .ub-nested-object-used-by {
+  color: var(--md-default-fg-color--light);
+  font-size: var(--ub-reference-small-font-size);
+  line-height: 1.4;
+  margin: 0.3rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .ub-nested-object-description {
+  color: var(--md-default-fg-color--light);
+  font-size: var(--ub-reference-font-size);
+  line-height: 1.45;
+  margin: 0.4rem 0 0;
+}
+
+.md-typeset .ub-constraints {
+  margin-top: 0.4rem;
+}
+
+.md-typeset .ub-constraint-group {
+  margin: 1rem 0 1.15rem;
+}
+
+.md-typeset .ub-constraint {
+  margin: 0.55rem 0;
+  padding: 0.65rem 1rem;
+}
+
+.md-typeset .ub-constraint-summary {
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.md-typeset .ub-constraint-summary strong {
+  font-weight: 700;
+}
+
+.md-typeset .ub-constraint-logic dl {
+  display: grid;
+  gap: 0.18rem 0.7rem;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  margin: 0.35rem 0 0;
+}
+
+.md-typeset .ub-constraint-logic dt {
+  color: var(--md-default-fg-color--light);
+  font-weight: 700;
+  margin: 0;
+}
+
+.md-typeset .ub-constraint-logic dd {
+  margin: 0;
+  min-width: 0;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .ub-fields,
+  .md-typeset .ub-nested-object-header,
+  .md-typeset .ub-constraint {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .md-typeset .ub-field-header,
+  .md-typeset .ub-constraint-logic dl {
+    display: block;
+  }
+
+  .md-typeset .ub-constraint-logic dd {
+    margin-bottom: 0.35rem;
+  }
+}</style>
+  
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#bucket-resource" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../../.." title="unobin AWS library" class="md-header__button md-logo" aria-label="unobin AWS library" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            unobin AWS library
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              bucket
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cloudboss/unobin-library-aws" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudboss/unobin-library-aws
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="unobin AWS library" class="md-nav__button md-logo" aria-label="unobin AWS library" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    unobin AWS library
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cloudboss/unobin-library-aws" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudboss/unobin-library-aws
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS library
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../meta/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS metadata
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../acm/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ACM
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../apigatewayv2/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Gateway v2
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../autoscaling/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auto Scaling
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cloudfront/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CloudFront
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cloudtrail/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CloudTrail
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cloudwatch/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CloudWatch
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cloudwatchlogs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CloudWatch Logs
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../codebuild/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CodeBuild
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cognitoidp/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cognito Identity Provider
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../dynamodb/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DynamoDB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../dsql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DSQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ec2/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EC2
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ecr/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ECR
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ecs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ECS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../efs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EFS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../eks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EKS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../elasticache/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ElastiCache
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../elbv2/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ELBv2
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../eventbridge/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EventBridge
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../iam/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IAM
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../kinesis/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kinesis
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../kms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KMS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../lambda/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lambda
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../lambdamicrovms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lambda MicroVMs
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../opensearch/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch Service
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../rds/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RDS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../route53/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Route 53
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_30" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2_30" id="__nav_2_30_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    S3
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_30_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_30">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    S3
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_30_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2_30_3" id="__nav_2_30_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resources
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_30_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_30_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Resources
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bucket
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bucket
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bucket-notification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bucket-notification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bucket-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bucket-policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../object/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    object
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../data-sources/bucket/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data sources
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../scheduler/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EventBridge Scheduler
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../secretsmanager/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secrets Manager
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ses/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SES
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../sfn/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Step Functions
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../sns/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SNS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../sqs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ssm/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SSM
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../sts/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../wafv2/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAFv2
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="bucket-resource">bucket resource<a class="headerlink" href="#bucket-resource" title="Permanent link">&para;</a></h1>
+<h2 id="description">Description<a class="headerlink" href="#description" title="Permanent link">&para;</a></h2>
+<p>BucketResource manages an S3 bucket and its configuration as one resource, the way CloudFormation models AWS::S3::Bucket. The name and whether Object Lock is enabled are fixed at creation, so a change to either replaces the bucket; tags and every configuration block reconcile in place. Each block is its own S3 operation under the hood -- CreateBucket, then PutBucketVersioning, PutPublicAccessBlock, and the rest -- but they are declared together here. A nil block leaves that facet of the bucket untouched. EmptyOnDestroy is a delete-time switch, not a property of the live bucket.</p>
+<p>Source: <code>internal/service/s3/bucket_rsrc.go:45</code></p>
+<p>Example usage:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>imports: {
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  aws-s3: &#39;github.com/cloudboss/unobin-library-aws//service/s3&#39;
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>}
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>resources: {
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>  example: aws-s3.bucket {
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    # Set input fields here.
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>  }
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>}
+</code></pre></div>
+<h2 id="inputs">Inputs<a class="headerlink" href="#inputs" title="Permanent link">&para;</a></h2>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>bucket</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>object-lock-enabled</strong></p>
+<p class="ub-field-type"><code>optional(boolean)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>tags</strong></p>
+<p class="ub-field-type"><code>optional(map(string))</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>versioning</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-versioning">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>public-access-block</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-public-access-block">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>ownership-controls</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-ownership-controls">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>acl</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-acl">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>accelerate</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-accelerate">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>encryption</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-encryption">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>cors</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-cors">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>website</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-website">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>logging</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-logging">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>lifecycle</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-lifecycle">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>object-lock</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-object-lock">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>empty-on-destroy</strong></p>
+<p class="ub-field-type"><code>optional(boolean)</code></p>
+</div>
+</section>
+</div>
+
+<div class="ub-nested-objects">
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-versioning"><code>versioning</code><a class="headerlink" href="#input-versioning" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketVersioning is the bucket&#39;s versioning configuration. Status is Enabled or Suspended; MfaDelete, Enabled or Disabled, requires the bucket owner&#39;s MFA to delete a version or change versioning. A nil block leaves versioning as it is.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>status</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>mfa-delete</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-public-access-block"><code>public-access-block</code><a class="headerlink" href="#input-public-access-block" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketPublicAccessBlock is the bucket&#39;s public-access block. The four booleans each default to false: the put replaces the whole configuration and S3 reads an omitted member back as false, so a nil member means false rather than a kept prior value. A nil block leaves the public-access block as it is.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>block-public-acls</strong></p>
+<p class="ub-field-type"><code>optional(boolean)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>block-public-policy</strong></p>
+<p class="ub-field-type"><code>optional(boolean)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>ignore-public-acls</strong></p>
+<p class="ub-field-type"><code>optional(boolean)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>restrict-public-buckets</strong></p>
+<p class="ub-field-type"><code>optional(boolean)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-ownership-controls"><code>ownership-controls</code><a class="headerlink" href="#input-ownership-controls" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketOwnershipControls is the bucket&#39;s object-ownership setting. ObjectOwnership is BucketOwnerPreferred, ObjectWriter, or BucketOwnerEnforced. A nil block leaves ownership controls as they are.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>object-ownership</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-acl"><code>acl</code><a class="headerlink" href="#input-acl" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketAcl sets the bucket&#39;s canned access control list. Acl is one of the S3 canned ACLs: private, public-read, public-read-write, authenticated-read, aws-exec-read, bucket-owner-read, bucket-owner-full-control, log-delivery-write. A nil block leaves the bucket&#39;s ACL as it is; removing a previously-set block does NOT reset the ACL -- S3 has no operation to un-set one. This block requires ACLs to be enabled: if ownership-controls sets object-ownership to BucketOwnerEnforced, ACLs are disabled and setting this fails with AccessControlListNotSupported.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>acl</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-accelerate"><code>accelerate</code><a class="headerlink" href="#input-accelerate" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketAccelerate is the bucket&#39;s Transfer Acceleration configuration. Status is Enabled or Suspended. A nil block leaves acceleration as it is.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>status</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-encryption"><code>encryption</code><a class="headerlink" href="#input-encryption" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketEncryption is the bucket&#39;s default server-side encryption. SSEAlgorithm is AES256, aws:kms, or aws:kms:dsse. KMSMasterKeyID applies only with a KMS algorithm. BucketKeyEnabled cuts KMS request cost. A nil block leaves encryption as it is.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>sse-algorithm</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>kms-master-key-id</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>bucket-key-enabled</strong></p>
+<p class="ub-field-type"><code>optional(boolean)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-cors"><code>cors</code><a class="headerlink" href="#input-cors" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketCors is the bucket&#39;s cross-origin resource sharing configuration, a list of up to 100 rules. A nil block leaves the CORS configuration as it is.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>rules</strong></p>
+<p class="ub-field-type"><code>list(<a class="ub-type-link" href="#input-cors-rules">object</a>)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-website"><code>website</code><a class="headerlink" href="#input-website" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketWebsite is the bucket&#39;s static-website hosting configuration. A valid configuration is either a single redirect-all-requests-to, or an index-document with optional error-document and routing-rules; the two forms are mutually exclusive. A nil block leaves the website configuration as it is.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>index-document</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-website-index-document">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>error-document</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-website-error-document">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>redirect-all-requests-to</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-website-redirect-all-requests-to">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>routing-rules</strong></p>
+<p class="ub-field-type"><code>list(<a class="ub-type-link" href="#input-website-routing-rules">object</a>)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-logging"><code>logging</code><a class="headerlink" href="#input-logging" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLogging is the bucket&#39;s server access logging configuration. TargetBucket and TargetPrefix name where access logs are delivered and the key prefix S3 assigns them. TargetGrants optionally grant log-delivery permissions to other grantees; they are unsupported on buckets that enforce bucket-owner ownership. TargetObjectKeyFormat optionally chooses the log object key layout: exactly one of partitioned-prefix or simple-prefix applies. A nil block leaves logging as it is.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>target-bucket</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>target-prefix</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>target-grants</strong></p>
+<p class="ub-field-type"><code>list(<a class="ub-type-link" href="#input-logging-target-grants">object</a>)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>target-object-key-format</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-logging-target-object-key-format">object</a>)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle"><code>lifecycle</code><a class="headerlink" href="#input-lifecycle" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycle is the bucket&#39;s lifecycle configuration, a list of rules that expire, transition, or abort objects on a schedule. A nil block leaves the lifecycle configuration as it is.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>rules</strong></p>
+<p class="ub-field-type"><code>list(<a class="ub-type-link" href="#input-lifecycle-rules">object</a>)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-object-lock"><code>object-lock</code><a class="headerlink" href="#input-object-lock" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketObjectLock is the bucket&#39;s Object Lock default retention rule. It requires object lock to be enabled on the bucket at creation (object-lock-enabled = true on the bucket). A nil block leaves any existing rule in place -- object lock cannot be turned off once enabled. Mode is GOVERNANCE or COMPLIANCE, and the retention takes exactly one of days or years.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>rule</strong></p>
+<p class="ub-field-type"><code><a class="ub-type-link" href="#input-object-lock-rule">object</a></code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-cors-rules"><code>cors.rules</code> <span class="ub-nested-object-qualifier">element</span><a class="headerlink" href="#input-cors-rules" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketCorsRule is one cross-origin access rule. AllowedMethods and AllowedOrigins are required. AllowedMethods values are GET, PUT, POST, DELETE, and HEAD; Bucket&#39;s Constraints declare the rule.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>id</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>allowed-headers</strong></p>
+<p class="ub-field-type"><code>list(string)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>allowed-methods</strong></p>
+<p class="ub-field-type"><code>list(string)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>allowed-origins</strong></p>
+<p class="ub-field-type"><code>list(string)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>expose-headers</strong></p>
+<p class="ub-field-type"><code>list(string)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>max-age-seconds</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-website-index-document"><code>website.index-document</code><a class="headerlink" href="#input-website-index-document" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketWebsiteIndexDocument names the suffix appended to a request for a directory on the website endpoint, such as index.html.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>suffix</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-website-error-document"><code>website.error-document</code><a class="headerlink" href="#input-website-error-document" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketWebsiteErrorDocument names the object key returned when a 4XX error occurs.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>key</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-website-redirect-all-requests-to"><code>website.redirect-all-requests-to</code><a class="headerlink" href="#input-website-redirect-all-requests-to" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketWebsiteRedirectAll redirects every request to the website endpoint to the given host. Protocol is http or https; when unset the original request&#39;s protocol is used.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>host-name</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>protocol</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-website-routing-rules"><code>website.routing-rules</code> <span class="ub-nested-object-qualifier">element</span><a class="headerlink" href="#input-website-routing-rules" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketWebsiteRoutingRule pairs an optional matching condition with the redirect to apply when it matches.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>condition</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-website-routing-rules-condition">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>redirect</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-website-routing-rules-redirect">object</a>)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-logging-target-grants"><code>logging.target-grants</code> <span class="ub-nested-object-qualifier">element</span><a class="headerlink" href="#input-logging-target-grants" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLoggingTargetGrant grants one grantee a logging permission on the target bucket.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>grantee</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-logging-target-grants-grantee">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>permission</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-logging-target-object-key-format"><code>logging.target-object-key-format</code><a class="headerlink" href="#input-logging-target-object-key-format" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLoggingTargetObjectKeyFormat chooses the key layout for delivered log objects. Exactly one of PartitionedPrefix or SimplePrefix applies; SimplePrefix is a presence flag whose true value selects the simple, empty-object format.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>partitioned-prefix</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-logging-target-object-key-format-partitioned-prefix">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>simple-prefix</strong></p>
+<p class="ub-field-type"><code>optional(boolean)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle-rules"><code>lifecycle.rules</code> <span class="ub-nested-object-qualifier">element</span><a class="headerlink" href="#input-lifecycle-rules" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycleRule is one lifecycle rule. ID and Status are required; Status is Enabled or Disabled. A rule scopes its objects with Filter (an empty or absent filter matches every object) and takes at least one action: an expiration, a list of transitions, a noncurrent-version expiration or transitions, or an incomplete-multipart-upload abort. The rules inside the transition lists are API-validated: a constraint cannot reach a list inside a list element.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>id</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>status</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>filter</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-lifecycle-rules-filter">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>expiration</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-lifecycle-rules-expiration">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>transitions</strong></p>
+<p class="ub-field-type"><code>list(<a class="ub-type-link" href="#input-lifecycle-rules-transitions">object</a>)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>noncurrent-version-expiration</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-lifecycle-rules-noncurrent-version-expiration">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>noncurrent-version-transitions</strong></p>
+<p class="ub-field-type"><code>list(<a class="ub-type-link" href="#input-lifecycle-rules-noncurrent-version-transitions">object</a>)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>abort-incomplete-multipart-upload</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-lifecycle-rules-abort-incomplete-multipart-upload">object</a>)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-object-lock-rule"><code>object-lock.rule</code><a class="headerlink" href="#input-object-lock-rule" title="Permanent link">&para;</a></h3>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>default-retention</strong></p>
+<p class="ub-field-type"><code><a class="ub-type-link" href="#input-object-lock-rule-default-retention">object</a></code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-website-routing-rules-condition"><code>website.routing-rules.condition</code><a class="headerlink" href="#input-website-routing-rules-condition" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketWebsiteCondition describes when a routing rule&#39;s redirect applies, by returned HTTP error code, key prefix, or both.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>http-error-code-returned-equals</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>key-prefix-equals</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-website-routing-rules-redirect"><code>website.routing-rules.redirect</code><a class="headerlink" href="#input-website-routing-rules-redirect" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketWebsiteRedirect describes how a matched request is redirected. Protocol is http or https. ReplaceKeyPrefixWith and ReplaceKeyWith are mutually exclusive.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>host-name</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>http-redirect-code</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>protocol</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>replace-key-prefix-with</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>replace-key-with</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-logging-target-grants-grantee"><code>logging.target-grants.grantee</code><a class="headerlink" href="#input-logging-target-grants-grantee" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLoggingGrantee identifies the person or group a logging permission is granted to. Type selects which identifier applies: a canonical user ID, an email address, or a group URI.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>type</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>email-address</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>id</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>uri</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-logging-target-object-key-format-partitioned-prefix"><code>logging.target-object-key-format.partitioned-prefix</code><a class="headerlink" href="#input-logging-target-object-key-format-partitioned-prefix" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLoggingPartitionedPrefix partitions delivered log object keys. PartitionDateSource is EventTime or DeliveryTime.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>partition-date-source</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle-rules-filter"><code>lifecycle.rules.filter</code><a class="headerlink" href="#input-lifecycle-rules-filter" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycleFilter scopes a rule to a subset of objects. Exactly one of Prefix, Tag, ObjectSizeGreaterThan, ObjectSizeLessThan, or And applies; an empty filter matches every object in the bucket.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>prefix</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>tag</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-lifecycle-rules-filter-tag">object</a>)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>object-size-greater-than</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>object-size-less-than</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>and</strong></p>
+<p class="ub-field-type"><code>optional(<a class="ub-type-link" href="#input-lifecycle-rules-filter-and">object</a>)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle-rules-expiration"><code>lifecycle.rules.expiration</code><a class="headerlink" href="#input-lifecycle-rules-expiration" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycleExpiration expires the current object version. Exactly one of Date, Days, or ExpiredObjectDeleteMarker applies. Date is an RFC3339 time.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>date</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>days</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>expired-object-delete-marker</strong></p>
+<p class="ub-field-type"><code>optional(boolean)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle-rules-transitions"><code>lifecycle.rules.transitions</code> <span class="ub-nested-object-qualifier">element</span><a class="headerlink" href="#input-lifecycle-rules-transitions" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycleTransition moves the current object version to another storage class on a schedule. Exactly one of Date or Days sets the timing; Date is an RFC3339 time. StorageClass is one of GLACIER, STANDARD_IA, ONEZONE_IA, INTELLIGENT_TIERING, DEEP_ARCHIVE, or GLACIER_IR.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>date</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>days</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>storage-class</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle-rules-noncurrent-version-expiration"><code>lifecycle.rules.noncurrent-version-expiration</code><a class="headerlink" href="#input-lifecycle-rules-noncurrent-version-expiration" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycleNCExpiration expires noncurrent object versions NoncurrentDays after they become noncurrent, optionally retaining the NewerNoncurrentVersions most recent of them.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>noncurrent-days</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>newer-noncurrent-versions</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle-rules-noncurrent-version-transitions"><code>lifecycle.rules.noncurrent-version-transitions</code> <span class="ub-nested-object-qualifier">element</span><a class="headerlink" href="#input-lifecycle-rules-noncurrent-version-transitions" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycleNCTransition moves noncurrent object versions to another storage class NoncurrentDays after they become noncurrent, optionally retaining the NewerNoncurrentVersions most recent of them. StorageClass takes the same values as a current-version transition.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>noncurrent-days</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>newer-noncurrent-versions</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>storage-class</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle-rules-abort-incomplete-multipart-upload"><code>lifecycle.rules.abort-incomplete-multipart-upload</code><a class="headerlink" href="#input-lifecycle-rules-abort-incomplete-multipart-upload" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycleAbortUpload aborts an incomplete multipart upload DaysAfterInitiation days after it begins, freeing the stored parts.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>days-after-initiation</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-object-lock-rule-default-retention"><code>object-lock.rule.default-retention</code><a class="headerlink" href="#input-object-lock-rule-default-retention" title="Permanent link">&para;</a></h3>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>mode</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>days</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>years</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle-rules-filter-tag"><code>lifecycle.rules.filter.tag</code><a class="headerlink" href="#input-lifecycle-rules-filter-tag" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycleTag is a single key-value tag a filter matches on.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>key</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>value</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+</div>
+</section>
+<section class="ub-nested-object">
+<header class="ub-nested-object-header">
+<h3 class="ub-nested-object-title" id="input-lifecycle-rules-filter-and"><code>lifecycle.rules.filter.and</code><a class="headerlink" href="#input-lifecycle-rules-filter-and" title="Permanent link">&para;</a></h3>
+<p class="ub-nested-object-description">BucketLifecycleAnd combines several predicates a rule must match all of: an optional prefix, a set of tags, and object-size bounds.</p>
+</header>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>prefix</strong></p>
+<p class="ub-field-type"><code>optional(string)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>tags</strong></p>
+<p class="ub-field-type"><code>map(string)</code></p>
+</div>
+<p class="ub-field-meta"><span class="ub-badge ub-badge--required">required</span></p>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>object-size-greater-than</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>object-size-less-than</strong></p>
+<p class="ub-field-type"><code>optional(integer)</code></p>
+</div>
+</section>
+</div>
+</section>
+</div>
+
+<h2 id="input-constraints">Input Constraints<a class="headerlink" href="#input-constraints" title="Permanent link">&para;</a></h2>
+<div class="ub-constraints">
+<section class="ub-constraint-group" data-constraint-group="accelerate">
+<h3 class="ub-constraint-group-title">Accelerate rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary"><strong>accelerate</strong> status must be <code>Enabled</code> or <code>Suspended</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.accelerate.status != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.accelerate.status == &#39;Enabled&#39;</code><br>
+<code>|| input.accelerate.status == &#39;Suspended&#39;</code></dd>
+</dl>
+</details>
+</div>
+</section>
+<section class="ub-constraint-group" data-constraint-group="versioning">
+<h3 class="ub-constraint-group-title">Versioning rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary"><strong>versioning</strong> status must be <code>Enabled</code> or <code>Suspended</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.versioning.status != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.versioning.status == &#39;Enabled&#39;</code><br>
+<code>|| input.versioning.status == &#39;Suspended&#39;</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary"><strong>versioning</strong> mfa-delete must be <code>Enabled</code> or <code>Disabled</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.versioning.mfa-delete != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.versioning.mfa-delete == &#39;Enabled&#39;</code><br>
+<code>|| input.versioning.mfa-delete == &#39;Disabled&#39;</code></dd>
+</dl>
+</details>
+</div>
+</section>
+<section class="ub-constraint-group" data-constraint-group="acl">
+<h3 class="ub-constraint-group-title">Acl rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary"><strong>acl</strong> must be one of the S3 canned bucket ACLs.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.acl.acl != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.acl.acl == &#39;private&#39;</code><br>
+<code>|| input.acl.acl == &#39;public-read&#39;</code><br>
+<code>|| input.acl.acl == &#39;public-read-write&#39;</code><br>
+<code>|| input.acl.acl == &#39;authenticated-read&#39;</code><br>
+<code>|| input.acl.acl == &#39;aws-exec-read&#39;</code><br>
+<code>|| input.acl.acl == &#39;bucket-owner-read&#39;</code><br>
+<code>|| input.acl.acl == &#39;bucket-owner-full-control&#39;</code><br>
+<code>|| input.acl.acl == &#39;log-delivery-write&#39;</code></dd>
+</dl>
+</details>
+</div>
+</section>
+<section class="ub-constraint-group" data-constraint-group="ownership-controls">
+<h3 class="ub-constraint-group-title">Ownership controls rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">object-ownership must be <code>BucketOwnerPreferred</code>, <code>ObjectWriter</code>, or <code>BucketOwnerEnforced</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.ownership-controls.object-ownership != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.ownership-controls.object-ownership == &#39;BucketOwnerPreferred&#39;</code><br>
+<code>|| input.ownership-controls.object-ownership == &#39;ObjectWriter&#39;</code><br>
+<code>|| input.ownership-controls.object-ownership == &#39;BucketOwnerEnforced&#39;</code></dd>
+</dl>
+</details>
+</div>
+</section>
+<section class="ub-constraint-group" data-constraint-group="encryption">
+<h3 class="ub-constraint-group-title">Encryption rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">sse-algorithm must be <code>AES256</code>, <code>aws:kms</code>, or <code>aws:kms:dsse</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.encryption.sse-algorithm != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.encryption.sse-algorithm == &#39;AES256&#39;</code><br>
+<code>|| input.encryption.sse-algorithm == &#39;aws:kms&#39;</code><br>
+<code>|| input.encryption.sse-algorithm == &#39;aws:kms:dsse&#39;</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">kms-master-key-id requires a KMS sse-algorithm.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.encryption.kms-master-key-id != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.encryption.sse-algorithm == &#39;aws:kms&#39;</code><br>
+<code>|| input.encryption.sse-algorithm == &#39;aws:kms:dsse&#39;</code></dd>
+</dl>
+</details>
+</div>
+</section>
+<section class="ub-constraint-group" data-constraint-group="object-lock">
+<h3 class="ub-constraint-group-title">Object lock rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary"><strong>object-lock</strong> requires <strong>object-lock-enabled</strong> to be true.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.object-lock != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.object-lock-enabled == true</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary"><strong>object-lock</strong> mode must be <code>GOVERNANCE</code> or <code>COMPLIANCE</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.object-lock.rule.default-retention.mode != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.object-lock.rule.default-retention.mode == &#39;GOVERNANCE&#39;</code><br>
+<code>|| input.object-lock.rule.default-retention.mode == &#39;COMPLIANCE&#39;</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">At most one of <strong>object-lock.rule.default-retention.days</strong> or <strong>object-lock.rule.default-retention.years</strong>.</p>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary"><strong>object-lock</strong> retention requires days or years.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.object-lock != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.object-lock.rule.default-retention.days != null</code><br>
+<code>|| input.object-lock.rule.default-retention.years != null</code></dd>
+</dl>
+</details>
+</div>
+</section>
+<section class="ub-constraint-group" data-constraint-group="website">
+<h3 class="ub-constraint-group-title">Website rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">Forbidden with <strong>website.redirect-all-requests-to</strong>: <strong>website.index-document</strong>, <strong>website.error-document</strong>, and <strong>website.routing-rules</strong>.</p>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary"><strong>website</strong> requires index-document or redirect-all-requests-to.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.website != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.website.index-document != null</code><br>
+<code>|| input.website.redirect-all-requests-to != null</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">redirect-all-requests-to protocol must be <code>http</code> or <code>https</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.website.redirect-all-requests-to.protocol != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.website.redirect-all-requests-to.protocol == &#39;http&#39;</code><br>
+<code>|| input.website.redirect-all-requests-to.protocol == &#39;https&#39;</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a routing rule requires a redirect.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>input.website.routing-rules ?? []</code></dd>
+<dt>Require</dt>
+<dd><code>@each.value.redirect != null</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a routing rule redirect protocol must be <code>http</code> or <code>https</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>input.website.routing-rules ?? []</code></dd>
+<dt>When</dt>
+<dd><code>@each.value.redirect.protocol != null</code></dd>
+<dt>Require</dt>
+<dd><code>@each.value.redirect.protocol == &#39;http&#39;</code><br>
+<code>|| @each.value.redirect.protocol == &#39;https&#39;</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">At most one of <strong>website.routing-rules[*].redirect.replace-key-prefix-with</strong> or <strong>website.routing-rules[*].redirect.replace-key-with</strong>.</p>
+</div>
+</section>
+<section class="ub-constraint-group" data-constraint-group="cors">
+<h3 class="ub-constraint-group-title">Cors rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary"><strong>cors</strong> holds at most 100 rules.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>Require</dt>
+<dd><code>@core.length(input.cors.rules ?? []) &lt;= 100</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a <strong>cors</strong> rule requires allowed-methods and allowed-origins.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>input.cors.rules ?? []</code></dd>
+<dt>Require</dt>
+<dd><code>@core.length(@each.value.allowed-methods) &gt;= 1</code><br>
+<code>&amp;&amp; @core.length(@each.value.allowed-origins) &gt;= 1</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">an allowed method must be <code>GET</code>, <code>PUT</code>, <code>POST</code>, <code>DELETE</code>, or <code>HEAD</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>@rule</code> in <code>input.cors.rules ?? []</code><br>
+<code>@m</code> in <code>@rule.value.allowed-methods</code></dd>
+<dt>Require</dt>
+<dd><code>@m.value == &#39;GET&#39;</code><br>
+<code>|| @m.value == &#39;PUT&#39;</code><br>
+<code>|| @m.value == &#39;POST&#39;</code><br>
+<code>|| @m.value == &#39;DELETE&#39;</code><br>
+<code>|| @m.value == &#39;HEAD&#39;</code></dd>
+</dl>
+</details>
+</div>
+</section>
+<section class="ub-constraint-group" data-constraint-group="lifecycle">
+<h3 class="ub-constraint-group-title">Lifecycle rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a <strong>lifecycle</strong> rule status must be <code>Enabled</code> or <code>Disabled</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>input.lifecycle.rules ?? []</code></dd>
+<dt>Require</dt>
+<dd><code>@each.value.status == &#39;Enabled&#39;</code><br>
+<code>|| @each.value.status == &#39;Disabled&#39;</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a <strong>lifecycle</strong> rule needs at least one action.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>input.lifecycle.rules ?? []</code></dd>
+<dt>Require</dt>
+<dd><code>@each.value.expiration != null</code><br>
+<code>|| @core.length(@each.value.transitions) &gt;= 1</code><br>
+<code>|| @each.value.noncurrent-version-expiration != null</code><br>
+<code>|| @core.length(@each.value.noncurrent-version-transitions) &gt;= 1</code><br>
+<code>|| @each.value.abort-incomplete-multipart-upload != null</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">At most one of <strong>lifecycle.rules[*].filter.prefix</strong>, <strong>lifecycle.rules[*].filter.tag</strong>, <strong>lifecycle.rules[*].filter.object-size-greater-than</strong>, <strong>lifecycle.rules[*].filter.object-size-less-than</strong>, or <strong>lifecycle.rules[*].filter.and</strong>.</p>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">At most one of <strong>lifecycle.rules[*].expiration.date</strong>, <strong>lifecycle.rules[*].expiration.days</strong>, or <strong>lifecycle.rules[*].expiration.expired-object-delete-marker</strong>.</p>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">an expiration needs date, days, or expired-object-delete-marker.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>input.lifecycle.rules ?? []</code></dd>
+<dt>When</dt>
+<dd><code>@each.value.expiration != null</code></dd>
+<dt>Require</dt>
+<dd><code>@each.value.expiration.date != null</code><br>
+<code>|| @each.value.expiration.days != null</code><br>
+<code>|| @each.value.expiration.expired-object-delete-marker != null</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a transition storage-class must be <code>GLACIER</code>, <code>STANDARD_IA</code>, <code>ONEZONE_IA</code>, <code>INTELLIGENT_TIERING</code>, <code>DEEP_ARCHIVE</code>, or <code>GLACIER_IR</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>@rule</code> in <code>input.lifecycle.rules ?? []</code><br>
+<code>@tr</code> in <code>@rule.value.transitions</code></dd>
+<dt>Require</dt>
+<dd><code>@tr.value.storage-class == &#39;GLACIER&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;STANDARD_IA&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;ONEZONE_IA&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;INTELLIGENT_TIERING&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;DEEP_ARCHIVE&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;GLACIER_IR&#39;</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">At most one of <strong>lifecycle.rules[*].transitions[*].date</strong> or <strong>lifecycle.rules[*].transitions[*].days</strong>.</p>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a transition needs date or days.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>@rule</code> in <code>input.lifecycle.rules ?? []</code><br>
+<code>@tr</code> in <code>@rule.value.transitions</code></dd>
+<dt>Require</dt>
+<dd><code>@tr.value.date != null</code><br>
+<code>|| @tr.value.days != null</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a transition storage-class must be <code>GLACIER</code>, <code>STANDARD_IA</code>, <code>ONEZONE_IA</code>, <code>INTELLIGENT_TIERING</code>, <code>DEEP_ARCHIVE</code>, or <code>GLACIER_IR</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>@rule</code> in <code>input.lifecycle.rules ?? []</code><br>
+<code>@tr</code> in <code>@rule.value.noncurrent-version-transitions</code></dd>
+<dt>Require</dt>
+<dd><code>@tr.value.storage-class == &#39;GLACIER&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;STANDARD_IA&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;ONEZONE_IA&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;INTELLIGENT_TIERING&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;DEEP_ARCHIVE&#39;</code><br>
+<code>|| @tr.value.storage-class == &#39;GLACIER_IR&#39;</code></dd>
+</dl>
+</details>
+</div>
+</section>
+<section class="ub-constraint-group" data-constraint-group="logging">
+<h3 class="ub-constraint-group-title">Logging rules</h3>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a target grant permission must be <code>FULL_CONTROL</code>, <code>READ</code>, or <code>WRITE</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>input.logging.target-grants ?? []</code></dd>
+<dt>Require</dt>
+<dd><code>@each.value.permission == &#39;FULL_CONTROL&#39;</code><br>
+<code>|| @each.value.permission == &#39;READ&#39;</code><br>
+<code>|| @each.value.permission == &#39;WRITE&#39;</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">a grantee type must be <code>CanonicalUser</code>, <code>AmazonCustomerByEmail</code>, or <code>Group</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>For each</dt>
+<dd><code>input.logging.target-grants ?? []</code></dd>
+<dt>When</dt>
+<dd><code>@each.value.grantee.type != null</code></dd>
+<dt>Require</dt>
+<dd><code>@each.value.grantee.type == &#39;CanonicalUser&#39;</code><br>
+<code>|| @each.value.grantee.type == &#39;AmazonCustomerByEmail&#39;</code><br>
+<code>|| @each.value.grantee.type == &#39;Group&#39;</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">At most one of <strong>logging.target-object-key-format.partitioned-prefix</strong> or <strong>logging.target-object-key-format.simple-prefix</strong>.</p>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">target-object-key-format requires partitioned-prefix or simple-prefix.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.logging.target-object-key-format != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.logging.target-object-key-format.partitioned-prefix != null</code><br>
+<code>|| input.logging.target-object-key-format.simple-prefix != null</code></dd>
+</dl>
+</details>
+</div>
+<div class="ub-constraint">
+<p class="ub-constraint-summary">partition-date-source must be <code>EventTime</code> or <code>DeliveryTime</code>.</p>
+<details class="ub-constraint-logic">
+<summary>Rule logic</summary>
+<dl>
+<dt>When</dt>
+<dd><code>input.logging.target-object-key-format.partitioned-prefix.partition-date-source != null</code></dd>
+<dt>Require</dt>
+<dd><code>input.logging.target-object-key-format.partitioned-prefix.partition-date-source == &#39;EventTime&#39;</code><br>
+<code>|| input.logging.target-object-key-format.partitioned-prefix.partition-date-source == &#39;DeliveryTime&#39;</code></dd>
+</dl>
+</details>
+</div>
+</section>
+</div>
+
+<h2 id="outputs">Outputs<a class="headerlink" href="#outputs" title="Permanent link">&para;</a></h2>
+<div class="ub-fields">
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>arn</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>bucket-region</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>bucket-domain-name</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+</section>
+<section class="ub-field ub-field--simple">
+<div class="ub-field-header">
+<p class="ub-field-name"><strong>bucket-regional-domain-name</strong></p>
+<p class="ub-field-type"><code>string</code></p>
+</div>
+</section>
+</div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright (c) 2026 cloudboss
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.prune", "navigation.sections", "navigation.top", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+        <script src="../../../../search/main.js"></script>
+      
+    
+  </body>
+</html>
