@@ -14,8 +14,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/iam/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 type identity struct{ ARN, Name, ID string }
@@ -36,12 +36,7 @@ func run(ctx context.Context) error {
 	identityPath := filepath.Join(dir, "service-linked-role.json")
 	switch os.Getenv("VERIFY_PHASE") {
 	case "applied":
-		store, err := local.NewStore(filepath.Join(dir, ".unobin/state"),
-			"iam-service-linked-role", "config", encrypters.Noop{})
-		if err != nil {
-			return err
-		}
-		snapshot, err := store.Current()
+		snapshot, err := scenario.CurrentSnapshot(ctx, dir, "iam-service-linked-role")
 		if err != nil {
 			return err
 		}

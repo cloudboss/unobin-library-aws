@@ -10,10 +10,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/iam/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	sdkstate "github.com/cloudboss/unobin/pkg/sdk/state"
-	"github.com/cloudboss/unobin/pkg/state/local"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 type fakePolicy struct {
@@ -54,19 +54,18 @@ func TestVerifyPolicyLookupPhases(t *testing.T) {
 			outputs := map[string]any{"arn": "arn", "policy-name": policyName, "path": policyPath,
 				"policy-id": "id", "description": "description", "attachment-count": int64(3),
 				"document": doc, "tags": map[string]any{"Scenario": "iam-policy-lookup"}}
-			store, err := local.NewStore(t.TempDir(), "iam-policy-lookup", "config", encrypters.Noop{})
-			require.NoError(t, err)
-			snapshot := sdkstate.NewSnapshot(sdkstate.FactoryInfo{Name: "iam-policy-lookup"}, "config")
+			buildDir := t.TempDir()
+			snapshot := sdkstate.NewSnapshot(
+				sdkstate.FactoryInfo{Name: "iam-policy-lookup"}, scenario.DefaultStack,
+			)
 			for _, name := range []string{"by-arn", "by-name", "by-path", "by-name-path"} {
 				snapshot.Entries = append(snapshot.Entries, &sdkstate.Entry{
 					Address: "data-source." + name, Category: "data-source", Outputs: outputs,
 					Binding: &sdkstate.Binding{Alias: "aws-iam", Export: "policy"},
 				})
 			}
-			rev, err := store.Write(snapshot)
-			require.NoError(t, err)
-			require.NoError(t, store.SetCurrent(rev))
-			saved, err := store.Current()
+			require.NoError(t, scenario.SaveSnapshot(t.Context(), buildDir, "iam-policy-lookup", snapshot))
+			saved, err := scenario.CurrentSnapshot(t.Context(), buildDir, "iam-policy-lookup")
 			require.NoError(t, err)
 			lookups := map[string]map[string]any{}
 			for _, name := range []string{"by-arn", "by-name", "by-path", "by-name-path"} {

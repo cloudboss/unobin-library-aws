@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -24,6 +23,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 	awscodebuild "github.com/cloudboss/unobin-library-aws/service/codebuild"
 )
 
@@ -60,13 +60,6 @@ func (r *parentResource) Delete(
 	return nil
 }
 
-func fixtureModule(t *testing.T, name string) goschema.ModuleRoot {
-	t.Helper()
-	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", name).Output()
-	require.NoError(t, err)
-	return goschema.ModuleRoot{Path: name, Dir: strings.TrimSpace(string(out))}
-}
-
 func fixtureSavedPlan(t *testing.T, plan *runtime.Plan) *runtime.PlanFile {
 	t.Helper()
 	encoded, err := runtime.EncodePlan(plan)
@@ -95,7 +88,7 @@ func TestFailedActionCleansOwnedActiveBuilds(t *testing.T) {
 				w.Header().Set("Content-Type", "application/x-amz-json-1.1")
 				switch op {
 				case "StartBuild":
-					snapshot, err := persisted.Current()
+					snapshot, err := persisted.Current(r.Context())
 					require.NoError(t, err)
 					require.NotNil(t, snapshot.Find("resource.cleanup"))
 					assert.Equal(t, map[string]any{"projectName": "project"}, body)
@@ -143,8 +136,7 @@ func TestFailedActionCleansOwnedActiveBuilds(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			module, dep := fixtureModule(t, "github.com/cloudboss/unobin-library-aws"),
-				fixtureModule(t, "github.com/cloudboss/unobin")
+			module, dep := testutil.LibraryModuleRoot(t), testutil.UnobinModuleRoot(t)
 			schema, warnings, err := goschema.Read(".", module, dep)
 			require.NoError(t, err)
 			require.Empty(t, warnings)
@@ -189,7 +181,7 @@ func TestFailedActionCleansOwnedActiveBuilds(t *testing.T) {
 			} else {
 				require.ErrorContains(t, err, "timeout must be positive")
 			}
-			snapshot, err := store.Current()
+			snapshot, err := store.Current(t.Context())
 			require.NoError(t, err)
 			require.NotNil(t, snapshot.Find("resource.cleanup"))
 			assert.Nil(t, snapshot.Find("action.build"))

@@ -16,8 +16,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/sfn"
 	sfntypes "github.com/aws/aws-sdk-go-v2/service/sfn/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const (
@@ -189,13 +189,7 @@ func verifyCurrentExecution(ctx context.Context, client *sfn.Client, phase strin
 	if buildDir == "" {
 		return errors.New("VERIFY_BUILD_DIR must be set")
 	}
-	store, err := local.NewStore(
-		filepath.Join(buildDir, ".unobin", "state"), "sfn", "config", encrypters.Noop{},
-	)
-	if err != nil {
-		return fmt.Errorf("open sfn scenario state: %w", err)
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, buildDir, "sfn")
 	if err != nil {
 		return fmt.Errorf("read sfn scenario state: %w", err)
 	}

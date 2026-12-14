@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -15,9 +14,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const secretName = "unobin-it-secret-rotation"
@@ -127,47 +126,14 @@ func verifyRotation(ctx context.Context, client *secretsmanager.Client,
 
 func applyConfig(ctx context.Context, name string) (*runtime.PlanFile, error) {
 	directory := os.Getenv("VERIFY_BUILD_DIR")
-	configPath := filepath.Join(directory, "rotation-"+name, "config.ub")
-	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
-		return nil, err
-	}
 	source := filepath.Join("tests", "integration", "scenarios", "secretsmanager-secret-rotation",
 		"config-"+name+".ub")
 	contents, err := os.ReadFile(source)
 	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(configPath, contents, 0o600); err != nil {
-		return nil, err
-	}
-	command := func(args ...string) error {
-		binary := filepath.Join(directory, "secretsmanager-secret-rotation")
-		cmd := exec.CommandContext(ctx, binary, args...)
-		cmd.Dir = directory
-		if output, err := cmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("scenario command %v: %w: %s", args, err, output)
-		}
-		return nil
-	}
-	if err := command("pin", "-c", configPath); err != nil {
-		return nil, err
-	}
-	planPath := filepath.Join(directory, "rotation-"+name+".plan")
-	if err := command("plan", "-c", configPath, "-o", planPath); err != nil {
-		return nil, err
-	}
-	encoded, err := os.ReadFile(planPath)
-	if err != nil {
-		return nil, err
-	}
-	plan, err := runtime.OpenPlan(encoded, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	if err := command("apply", planPath); err != nil {
-		return nil, err
-	}
-	return plan, nil
+	factory := scenario.Factory{Dir: directory, Name: "secretsmanager-secret-rotation"}
+	return factory.ApplyConfig(
+		ctx, "rotation-"+name, contents, filepath.Join(directory, "rotation-"+name+".plan"),
+	)
 }

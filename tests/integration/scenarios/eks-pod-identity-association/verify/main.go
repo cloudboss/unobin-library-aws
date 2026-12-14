@@ -16,10 +16,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	eks "github.com/aws/aws-sdk-go-v2/service/eks"
 	ekstypes "github.com/aws/aws-sdk-go-v2/service/eks/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/sdk/state"
-	"github.com/cloudboss/unobin/pkg/state/local"
 	awspolicy "github.com/hashicorp/awspolicyequivalence"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const cluster = "unobin-it-eks-pod-id"
@@ -42,12 +42,7 @@ func run(ctx context.Context) error {
 	}
 	var snapshot *state.Snapshot
 	if phase != "destroyed" {
-		store, err := local.NewStore(filepath.Join(build, ".unobin", "state"),
-			"eks-pod-identity-association", "config", encrypters.Noop{})
-		if err != nil {
-			return err
-		}
-		snapshot, err = store.Current()
+		snapshot, err = scenario.CurrentSnapshot(ctx, build, "eks-pod-identity-association")
 		if err != nil {
 			return err
 		}

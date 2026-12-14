@@ -15,7 +15,6 @@ import (
 	"maps"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -24,8 +23,8 @@ import (
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	smithy "github.com/aws/smithy-go"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const (
@@ -74,7 +73,7 @@ func verifyApplied(ctx context.Context, client *s3.Client) error {
 	if region == "" {
 		region = client.Options().Region
 	}
-	if err := verifyBucketLookup(region); err != nil {
+	if err := verifyBucketLookup(ctx, region); err != nil {
 		return err
 	}
 
@@ -156,13 +155,8 @@ func verifyApplied(ctx context.Context, client *s3.Client) error {
 	return nil
 }
 
-func verifyBucketLookup(region string) error {
-	root := filepath.Join(os.Getenv("VERIFY_BUILD_DIR"), ".unobin", "state")
-	store, err := local.NewStore(root, "s3", "config", encrypters.Noop{})
-	if err != nil {
-		return fmt.Errorf("open scenario state: %w", err)
-	}
-	snapshot, err := store.Current()
+func verifyBucketLookup(ctx context.Context, region string) error {
+	snapshot, err := scenario.CurrentSnapshot(ctx, os.Getenv("VERIFY_BUILD_DIR"), "s3")
 	if err != nil {
 		return fmt.Errorf("read scenario state: %w", err)
 	}

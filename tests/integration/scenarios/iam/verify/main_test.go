@@ -2,15 +2,14 @@ package main
 
 import (
 	"net/url"
-	"path/filepath"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	iamtypes "github.com/aws/aws-sdk-go-v2/service/iam/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/sdk/state"
-	"github.com/cloudboss/unobin/pkg/state/local"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func TestVerifyRoleLookup(t *testing.T) {
@@ -45,10 +44,7 @@ func TestVerifyRoleLookup(t *testing.T) {
 					{Key: aws.String("aws:reserved"), Value: aws.String("ignored")},
 				},
 			}
-			store, err := local.NewStore(filepath.Join(buildDir, ".unobin", "state"),
-				"iam", "config", encrypters.Noop{})
-			require.NoError(t, err)
-			snapshot := state.NewSnapshot(state.FactoryInfo{Name: "iam"}, "config")
+			snapshot := state.NewSnapshot(state.FactoryInfo{Name: "iam"}, scenario.DefaultStack)
 			snapshot.Entries = []*state.Entry{{
 				Address: "data-source.iam-role-lookup", Category: "data-source",
 				Binding: &state.Binding{Alias: "aws-iam", Export: "role"},
@@ -59,11 +55,9 @@ func TestVerifyRoleLookup(t *testing.T) {
 					"tags":                        map[string]any{"Mutable": tc.savedTag},
 				},
 			}}
-			rev, err := store.Write(snapshot)
-			require.NoError(t, err)
-			require.NoError(t, store.SetCurrent(rev))
+			require.NoError(t, scenario.SaveSnapshot(t.Context(), buildDir, "iam", snapshot))
 
-			err = verifyRoleLookup(role)
+			err := verifyRoleLookup(t.Context(), role)
 			if tc.wantError != "" {
 				require.ErrorContains(t, err, tc.wantError)
 			} else {

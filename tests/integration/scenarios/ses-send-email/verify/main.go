@@ -6,16 +6,14 @@ import (
 	"log"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ses"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 var identities = []string{
@@ -44,13 +42,9 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	store, err := local.NewStore(filepath.Join(directory, ".unobin", "state"),
-		"ses-send-email", "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
+	factory := scenario.Factory{Dir: directory, Name: "ses-send-email"}
 	current := func() (string, error) {
-		snapshot, err := store.Current()
+		snapshot, err := factory.CurrentSnapshot(ctx)
 		if err != nil {
 			return "", err
 		}
@@ -76,32 +70,15 @@ func run(ctx context.Context) error {
 			configuration = "update/config.ub"
 		}
 		planPath := filepath.Join(directory, "verify.plan")
-		command := func(args ...string) error {
-			cmd := exec.CommandContext(ctx, filepath.Join(directory, "ses-send-email"), args...)
-			cmd.Dir = directory
-			if output, err := cmd.CombinedOutput(); err != nil {
-				return fmt.Errorf("verify managed send plan: %w\n%s", err, output)
-			}
-			return nil
-		}
-		if err := command("plan", "-c", configuration, "-o", planPath); err != nil {
-			return "", err
-		}
-		body, err := os.ReadFile(planPath)
+		plan, err := factory.PlanAndOpen(ctx, configuration, planPath)
 		if err != nil {
-			return "", err
-		}
-		plan, err := runtime.OpenPlan(body, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-			return encrypters.Noop{}, nil
-		})
-		if err != nil {
-			return "", err
+			return "", fmt.Errorf("verify managed send plan: %w", err)
 		}
 		if err := checkPlan(plan, id); err != nil {
 			return "", err
 		}
-		if err := command("apply", planPath); err != nil {
-			return "", err
+		if err := factory.Apply(ctx, planPath); err != nil {
+			return "", fmt.Errorf("verify managed send plan: %w", err)
 		}
 		return current()
 	}

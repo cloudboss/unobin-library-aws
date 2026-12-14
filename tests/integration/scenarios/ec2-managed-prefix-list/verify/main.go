@@ -8,7 +8,6 @@ import (
 	"log"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 
@@ -16,10 +15,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/smithy-go"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func main() {
@@ -65,12 +63,8 @@ func run() error {
 	if phase != "applied" && phase != "updated" {
 		return fmt.Errorf("unknown phase %s", phase)
 	}
-	store, err := local.NewStore(filepath.Join(build, ".unobin", "state"),
-		"ec2-managed-prefix-list", "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+	factory := scenario.Factory{Dir: build, Name: "ec2-managed-prefix-list"}
+	snapshot, err := factory.CurrentSnapshot(ctx)
 	if err != nil {
 		return err
 	}
@@ -179,10 +173,10 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		if err := reapply(func(args ...string) error { return runCLI(ctx, build, args...) }); err != nil {
+		if err := reapply(func(args ...string) error { return factory.Run(ctx, args...) }); err != nil {
 			return err
 		}
-		snapshot, err = store.Current()
+		snapshot, err = factory.CurrentSnapshot(ctx)
 		if err != nil {
 			return err
 		}
@@ -211,31 +205,20 @@ func desired(role, phase string) (map[string]string, string, int32) {
 	return map[string]string{"203.0.113.0/24": "retained"}, "unobin-prefix-unmanaged-it", 2
 }
 
-func runCLI(ctx context.Context, build string, args ...string) error {
-	cmd := exec.CommandContext(ctx, filepath.Join(build, "ec2-managed-prefix-list"), args...)
-	cmd.Dir = build
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("prefix CLI: %s: %w", output, err)
-	}
-	return nil
-}
-
 func unchanged(ctx context.Context, build string) error {
-	if err := runCLI(ctx, build, "plan", "-c", "update/config.ub", "-o",
-		"prefix-unchanged.ubp"); err != nil {
+	factory := scenario.Factory{Dir: build, Name: "ec2-managed-prefix-list"}
+	if err := factory.Plan(ctx, "update/config.ub", "prefix-unchanged.ubp"); err != nil {
 		return err
 	}
 	body, err := os.ReadFile(filepath.Join(build, "prefix-unchanged.ubp"))
 	if err != nil {
 		return err
 	}
-	return unchangedPlan(body)
+	return unchangedPlan(ctx, body)
 }
 
-func unchangedPlan(body []byte) error {
-	plan, err := runtime.OpenPlan(body, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
+func unchangedPlan(ctx context.Context, body []byte) error {
+	plan, err := scenario.OpenPlan(ctx, body)
 	if err != nil {
 		return err
 	}
@@ -268,5 +251,5 @@ func reapply(run func(...string) error) error {
 	if err := run("plan", "-c", "update/config.ub", "-o", "prefix-repair.ubp"); err != nil {
 		return err
 	}
-	return run("apply", "prefix-repair.ubp")
+	return run(scenario.ApplyArgs("prefix-repair.ubp")...)
 }

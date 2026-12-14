@@ -17,11 +17,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
 	"github.com/aws/aws-sdk-go-v2/service/lambda/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
 
 	"github.com/cloudboss/unobin-library-aws/internal/partition"
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const functionName = "unobin-it-lambda-function-lookup"
@@ -187,21 +185,10 @@ func verify(
 }
 
 func refreshLookup(ctx context.Context, directory, stack string) error {
-	command := exec.CommandContext(ctx, filepath.Join(directory, "lambda-function-lookup"),
-		"plan", "-c", stack, "-o", "observed.ubp")
-	command.Dir = directory
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("plan drifted lookup: %w\n%s", err, output)
-	}
-	data, err := os.ReadFile(filepath.Join(directory, "observed.ubp"))
+	factory := scenario.Factory{Dir: directory, Name: "lambda-function-lookup"}
+	plan, err := factory.PlanAndOpen(ctx, stack, "observed.ubp")
 	if err != nil {
-		return err
-	}
-	plan, err := runtime.OpenPlan(data, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
-	if err != nil {
-		return err
+		return fmt.Errorf("plan drifted lookup: %w", err)
 	}
 	found := false
 	for _, step := range plan.Steps {
@@ -215,11 +202,8 @@ func refreshLookup(ctx context.Context, directory, stack string) error {
 	if !found {
 		return errors.New("missing explicit lookup in saved plan")
 	}
-	command = exec.CommandContext(ctx, filepath.Join(directory, "lambda-function-lookup"),
-		"apply", "observed.ubp")
-	command.Dir = directory
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("apply drifted lookup: %w\n%s", err, output)
+	if err := factory.Apply(ctx, "observed.ubp"); err != nil {
+		return fmt.Errorf("apply drifted lookup: %w", err)
 	}
 	return nil
 }

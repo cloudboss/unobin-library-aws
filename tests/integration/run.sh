@@ -231,7 +231,7 @@ for sdir in "${@}"; do
         applied="true"
         (
             cd "${build_dir}"
-            ./${name} apply "${build_dir}/plan.json"
+            ./${name} apply --allow-unencrypted-plan "${build_dir}/plan.json"
         ) || failed_step="apply"
     fi
 
@@ -259,7 +259,7 @@ for sdir in "${@}"; do
         destroy_config="update/config.ub"
         (
             cd "${build_dir}"
-            ./${name} apply "${build_dir}/plan-update.json"
+            ./${name} apply --allow-unencrypted-plan "${build_dir}/plan-update.json"
         ) || failed_step="apply-update"
     fi
 
@@ -283,7 +283,7 @@ for sdir in "${@}"; do
             ./${name} plan --destroy \
                 -c "./${destroy_config}" \
                 -o "${build_dir}/destroy.json"
-            ./${name} apply "${build_dir}/destroy.json"
+            ./${name} apply --allow-unencrypted-plan "${build_dir}/destroy.json"
         ); then
             if [ -z "${failed_step}" ] && [ -d "${sdir}/verify" ]; then
                 (

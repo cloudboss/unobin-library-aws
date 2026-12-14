@@ -16,8 +16,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/iam/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const policyName = "unobin-it-policy-lookup"
@@ -59,12 +59,7 @@ func run(ctx context.Context) error {
 	if phase != "applied" && phase != "updated" {
 		return fmt.Errorf("unknown phase %q", phase)
 	}
-	store, err := local.NewStore(filepath.Join(root, ".unobin/state"), "iam-policy-lookup", "config",
-		encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, root, "iam-policy-lookup")
 	if err != nil {
 		return err
 	}

@@ -12,9 +12,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/aws-sdk-go-v2/service/ec2/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const marker = "ec2-stop-instance-it"
@@ -27,7 +27,7 @@ func main() {
 		err = verify(ctx, ec2.NewFromConfig(cfg), os.Getenv("VERIFY_PHASE"))
 	}
 	if err == nil && os.Getenv("VERIFY_PHASE") == "updated" {
-		err = verifyUpdatePlan(filepath.Join(os.Getenv("VERIFY_BUILD_DIR"), "plan-update.json"))
+		err = verifyUpdatePlan(ctx, filepath.Join(os.Getenv("VERIFY_BUILD_DIR"), "plan-update.json"))
 	}
 	if err != nil {
 		log.Fatal(err)
@@ -93,14 +93,8 @@ func verify(ctx context.Context, client *ec2.Client, phase string) error {
 	return nil
 }
 
-func verifyUpdatePlan(path string) error {
-	encoded, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	plan, err := runtime.OpenPlan(encoded, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
+func verifyUpdatePlan(ctx context.Context, path string) error {
+	plan, err := scenario.OpenPlanFile(ctx, path)
 	if err != nil {
 		return err
 	}

@@ -3,10 +3,11 @@ package main
 import (
 	"testing"
 
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func TestVerifyUnchangedPlan(t *testing.T) {
@@ -55,9 +56,9 @@ func TestVerifyUnchangedPlan(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			body, err := runtime.SealPlan(&runtime.Plan{Steps: tt.steps}, encrypters.Noop{})
+			body, err := scenario.SealPlan(t.Context(), &runtime.Plan{Steps: tt.steps})
 			require.NoError(t, err)
-			err = verifyUnchangedPlan(body)
+			err = verifyUnchangedPlan(t.Context(), body)
 			if tt.wantErr == "" {
 				require.NoError(t, err)
 			} else {
@@ -68,7 +69,7 @@ func TestVerifyUnchangedPlan(t *testing.T) {
 }
 
 func TestVerifyUnchangedPlanRejectsInvalidEnvelope(t *testing.T) {
-	assert.Error(t, verifyUnchangedPlan([]byte("invalid plan")))
+	assert.Error(t, verifyUnchangedPlan(t.Context(), []byte("invalid plan")))
 }
 
 func TestVerifyUnchangedPlanRejectsResourceChanges(t *testing.T) {
@@ -89,9 +90,9 @@ func TestVerifyUnchangedPlanRejectsResourceChanges(t *testing.T) {
 						step.Decision = decision
 					}
 				}
-				body, err := runtime.SealPlan(&runtime.Plan{Steps: steps}, encrypters.Noop{})
+				body, err := scenario.SealPlan(t.Context(), &runtime.Plan{Steps: steps})
 				require.NoError(t, err)
-				assert.EqualError(t, verifyUnchangedPlan(body),
+				assert.EqualError(t, verifyUnchangedPlan(t.Context(), body),
 					"unchanged "+address+" planned "+string(decision))
 			})
 		}

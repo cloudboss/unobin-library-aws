@@ -17,8 +17,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/eks"
 	ekstypes "github.com/aws/aws-sdk-go-v2/service/eks/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const clusterName = "unobin-it-eks-auto-mode"
@@ -93,7 +93,7 @@ func run() error {
 	}
 	updated := phase == "updated"
 	root := os.Getenv("VERIFY_BUILD_DIR")
-	if err := verifyState(root, output.Cluster, updated); err != nil {
+	if err := verifyState(ctx, root, output.Cluster, updated); err != nil {
 		return err
 	}
 	if err := verifyTags(ctx, client, aws.ToString(output.Cluster.Arn), updated); err != nil {
@@ -191,13 +191,8 @@ func verifyCloud(cluster *ekstypes.Cluster, updated, latestFeatures bool) error 
 	return nil
 }
 
-func verifyState(root string, cluster *ekstypes.Cluster, updated bool) error {
-	stateRoot := filepath.Join(root, ".unobin", "state")
-	store, err := local.NewStore(stateRoot, "eks-auto-mode", "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+func verifyState(ctx context.Context, root string, cluster *ekstypes.Cluster, updated bool) error {
+	snapshot, err := scenario.CurrentSnapshot(ctx, root, "eks-auto-mode")
 	if err != nil {
 		return err
 	}

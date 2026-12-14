@@ -6,15 +6,14 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"path/filepath"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
 	kmstypes "github.com/aws/aws-sdk-go-v2/service/kms/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/sdk/state"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const (
@@ -93,7 +92,7 @@ func verifyApplied(
 		return fmt.Errorf("alias %s targets %s, want %s", aliasName, target, keyID)
 	}
 
-	if err := verifyAliasLookup(alias, key.KeyMetadata); err != nil {
+	if err := verifyAliasLookup(ctx, alias, key.KeyMetadata); err != nil {
 		return err
 	}
 	fmt.Printf("ok: key %s rotation enabled is %t, alias %s lookup agrees with KMS\n",
@@ -101,13 +100,10 @@ func verifyApplied(
 	return nil
 }
 
-func verifyAliasLookup(alias *kmstypes.AliasListEntry, key *kmstypes.KeyMetadata) error {
-	root := filepath.Join(os.Getenv("VERIFY_BUILD_DIR"), ".unobin", "state")
-	store, err := local.NewStore(root, "kms", "config", encrypters.Noop{})
-	if err != nil {
-		return fmt.Errorf("open scenario state: %w", err)
-	}
-	snapshot, err := store.Current()
+func verifyAliasLookup(
+	ctx context.Context, alias *kmstypes.AliasListEntry, key *kmstypes.KeyMetadata,
+) error {
+	snapshot, err := scenario.CurrentSnapshot(ctx, os.Getenv("VERIFY_BUILD_DIR"), "kms")
 	if err != nil {
 		return fmt.Errorf("read scenario state: %w", err)
 	}

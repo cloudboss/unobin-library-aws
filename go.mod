@@ -1,6 +1,6 @@
 module github.com/cloudboss/unobin-library-aws
 
-go 1.26.2
+go 1.27.5
 
 require (
 	github.com/ProtonMail/go-crypto v1.4.1
@@ -46,7 +46,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sts v1.42.1
 	github.com/aws/aws-sdk-go-v2/service/wafv2 v1.73.0
 	github.com/aws/smithy-go v1.28.11
-	github.com/cloudboss/unobin v0.14.0
+	github.com/cloudboss/unobin v0.15.0-a.11
 	github.com/hashicorp/aws-sdk-go-base/v2 v2.0.0-beta.73
 	github.com/hashicorp/awspolicyequivalence v1.7.0
 	github.com/stretchr/testify v1.12.1

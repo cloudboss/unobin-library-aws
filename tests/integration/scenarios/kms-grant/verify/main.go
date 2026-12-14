@@ -16,9 +16,9 @@ import (
 	iamtypes "github.com/aws/aws-sdk-go-v2/service/iam/types"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
 	"github.com/aws/aws-sdk-go-v2/service/kms/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/sdk/state"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 type identities struct {
@@ -85,12 +85,7 @@ func run() error {
 	if phase != "applied" && phase != "updated" {
 		return fmt.Errorf("invalid phase %q", phase)
 	}
-	store, err := local.NewStore(filepath.Join(build, ".unobin", "state"),
-		"kms-grant", "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, build, "kms-grant")
 	if err != nil {
 		return err
 	}

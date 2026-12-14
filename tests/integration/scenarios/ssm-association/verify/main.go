@@ -14,8 +14,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"github.com/aws/aws-sdk-go-v2/service/ssm/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const documentName = "unobin-association-document-it"
@@ -57,12 +57,7 @@ func run() error {
 	if phase != "applied" && phase != "updated" {
 		return fmt.Errorf("unknown phase %q", phase)
 	}
-	store, err := local.NewStore(filepath.Join(build, ".unobin", "state"),
-		"ssm-association", "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, build, "ssm-association")
 	if err != nil {
 		return err
 	}

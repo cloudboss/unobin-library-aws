@@ -13,9 +13,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const marker = "ec2-volume-attachment-it"
@@ -80,7 +80,7 @@ func run() error {
 	if string(oldTime) != fixedTime {
 		return fmt.Errorf("flag-only update changed the fixed attachment time to %s", fixedTime)
 	}
-	if err := checkUpdatePlan(filepath.Join(buildDir, "plan-update.json")); err != nil {
+	if err := checkUpdatePlan(ctx, filepath.Join(buildDir, "plan-update.json")); err != nil {
 		return err
 	}
 	if _, err := checkAttached(volumes["new"], "/dev/sdh", instance); err != nil {
@@ -89,14 +89,8 @@ func run() error {
 	return checkAvailable(volumes["old"])
 }
 
-func checkUpdatePlan(path string) error {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	plan, err := runtime.OpenPlan(b, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
+func checkUpdatePlan(ctx context.Context, path string) error {
+	plan, err := scenario.OpenPlanFile(ctx, path)
 	if err != nil {
 		return err
 	}

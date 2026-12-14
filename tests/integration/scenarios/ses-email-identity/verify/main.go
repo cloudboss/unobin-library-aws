@@ -6,16 +6,15 @@ import (
 	"log"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ses"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const initialEmail = "unobin-ses-initial@example.test"
@@ -40,23 +39,18 @@ func main() {
 	if directory == "" {
 		log.Fatal("VERIFY_BUILD_DIR is required")
 	}
+	factory := scenario.Factory{Dir: directory, Name: "ses-email-identity"}
 	run := func(configuration string, decision runtime.Decision, apply bool) error {
 		planPath := filepath.Join(directory, "verify.plan")
-		command := exec.CommandContext(ctx, filepath.Join(directory, "ses-email-identity"),
-			"plan", "-c", configuration, "-o", planPath)
-		command.Dir = directory
-		if output, err := command.CombinedOutput(); err != nil {
-			return fmt.Errorf("plan managed identity: %w\n%s", err, output)
+		if err := factory.Plan(ctx, configuration, planPath); err != nil {
+			return fmt.Errorf("plan managed identity: %w", err)
 		}
-		if err := checkPlan(planPath, decision); err != nil {
+		if err := checkPlan(ctx, planPath, decision); err != nil {
 			return err
 		}
 		if apply {
-			command = exec.CommandContext(ctx, filepath.Join(directory, "ses-email-identity"),
-				"apply", planPath)
-			command.Dir = directory
-			if output, err := command.CombinedOutput(); err != nil {
-				return fmt.Errorf("apply managed identity: %w\n%s", err, output)
+			if err := factory.Apply(ctx, planPath); err != nil {
+				return fmt.Errorf("apply managed identity: %w", err)
 			}
 		}
 		return nil
@@ -122,14 +116,8 @@ func verifyScenario(ctx context.Context, phase string, client identityClient,
 	return read()
 }
 
-func checkPlan(path string, decision runtime.Decision) error {
-	body, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	plan, err := runtime.OpenPlan(body, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
+func checkPlan(ctx context.Context, path string, decision runtime.Decision) error {
+	plan, err := scenario.OpenPlanFile(ctx, path)
 	if err != nil {
 		return err
 	}

@@ -2,16 +2,16 @@ package main
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ses"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 type verifyCall struct {
@@ -92,12 +92,12 @@ func TestCheckPlan(t *testing.T) {
 	for _, decision := range []runtime.Decision{runtime.DecisionNoOp, runtime.DecisionCreate} {
 		for _, actual := range []runtime.Decision{runtime.DecisionNoOp, runtime.DecisionCreate} {
 			path := filepath.Join(t.TempDir(), "saved.plan")
-			body, err := runtime.SealPlan(&runtime.Plan{Steps: []*runtime.PlanStep{
-				{Address: "resource.identity", Kind: runtime.NodeResource, Decision: actual},
-			}}, encrypters.Noop{})
-			require.NoError(t, err)
-			require.NoError(t, os.WriteFile(path, body, 0o600))
-			err = checkPlan(path, decision)
+			require.NoError(t, scenario.WritePlanFile(t.Context(), path, &runtime.Plan{
+				Steps: []*runtime.PlanStep{
+					{Address: "resource.identity", Kind: runtime.NodeResource, Decision: actual},
+				},
+			}))
+			err := checkPlan(t.Context(), path, decision)
 			if decision == actual {
 				require.NoError(t, err)
 			} else {

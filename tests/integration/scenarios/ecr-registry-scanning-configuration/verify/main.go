@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 
@@ -13,9 +12,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ecr"
 	"github.com/aws/aws-sdk-go-v2/service/ecr/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func main() {
@@ -70,23 +69,19 @@ func verifyNoOp(ctx context.Context, phase string) error {
 	if phase == "updated" {
 		configPath = "update/config.ub"
 	}
-	command := exec.CommandContext(ctx, filepath.Join(buildDir, "ecr-registry-scanning-configuration"),
-		"plan", "-c", configPath, "-o", "noop.json")
-	command.Dir = buildDir
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("plan unchanged configuration: %w\n%s", err, output)
+	factory := scenario.Factory{Dir: buildDir, Name: "ecr-registry-scanning-configuration"}
+	if err := factory.Plan(ctx, configPath, "noop.json"); err != nil {
+		return fmt.Errorf("plan unchanged configuration: %w", err)
 	}
-	return checkNoOpPlan(filepath.Join(buildDir, "noop.json"))
+	return checkNoOpPlan(ctx, filepath.Join(buildDir, "noop.json"))
 }
 
-func checkNoOpPlan(path string) error {
+func checkNoOpPlan(ctx context.Context, path string) error {
 	body, err := os.ReadFile(path)
 	if err != nil {
 		return fmt.Errorf("read unchanged plan: %w", err)
 	}
-	plan, err := runtime.OpenPlan(body, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
+	plan, err := scenario.OpenPlan(ctx, body)
 	if err != nil {
 		return fmt.Errorf("open unchanged plan: %w", err)
 	}

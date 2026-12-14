@@ -3,10 +3,11 @@ package main
 import (
 	"testing"
 
-	"github.com/cloudboss/unobin/pkg/encrypters/local"
 	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func TestVerifyUnchangedPlan(t *testing.T) {
@@ -31,14 +32,14 @@ func TestVerifyUnchangedPlan(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			contents, err := runtime.SealPlan(&runtime.Plan{
+			contents, err := scenario.SealPlan(t.Context(), &runtime.Plan{
 				Steps: []*runtime.PlanStep{
 					{Address: "data-source.caller", Decision: runtime.DecisionRead},
 					{Address: tt.address, Decision: tt.decision},
 				},
-			}, local.Noop{})
+			})
 			require.NoError(t, err)
-			err = verifyUnchangedPlan(contents)
+			err = verifyUnchangedPlan(t.Context(), contents)
 			if tt.wantErr == "" {
 				require.NoError(t, err)
 			} else {

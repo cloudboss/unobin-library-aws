@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 
@@ -22,9 +21,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	sqstypes "github.com/aws/aws-sdk-go-v2/service/sqs/types"
 	smithy "github.com/aws/smithy-go"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/sdk/state"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const (
@@ -87,7 +86,7 @@ func verifyApplied(
 	if !reflect.DeepEqual(wantTags, tags.Tags) {
 		return fmt.Errorf("queue tags are %v, want %v", tags.Tags, wantTags)
 	}
-	if err := verifyLookup(url, attrs.Attributes["QueueArn"], tags.Tags); err != nil {
+	if err := verifyLookup(ctx, url, attrs.Attributes["QueueArn"], tags.Tags); err != nil {
 		return err
 	}
 	// The redrive and policy attributes are anchored best-effort: an emulator may
@@ -107,16 +106,11 @@ func verifyApplied(
 	return nil
 }
 
-func verifyLookup(url, arn string, tags map[string]string) error {
+func verifyLookup(ctx context.Context, url, arn string, tags map[string]string) error {
 	if url == "" || arn == "" {
 		return fmt.Errorf("queue URL and ARN must be nonempty")
 	}
-	root := filepath.Join(os.Getenv("VERIFY_BUILD_DIR"), ".unobin", "state")
-	store, err := local.NewStore(root, "sqs", "config", encrypters.Noop{})
-	if err != nil {
-		return fmt.Errorf("open scenario state: %w", err)
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, os.Getenv("VERIFY_BUILD_DIR"), "sqs")
 	if err != nil {
 		return fmt.Errorf("read scenario state: %w", err)
 	}

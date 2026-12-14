@@ -9,7 +9,6 @@ import (
 	"log"
 	"net/url"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 
@@ -17,8 +16,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	iamtypes "github.com/aws/aws-sdk-go-v2/service/iam/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const (
@@ -86,19 +85,14 @@ func verifyRole(ctx context.Context, client *iam.Client, wantTag string, wantDur
 		if aws.ToString(tag.Key) == "Mutable" && aws.ToString(tag.Value) == wantTag {
 			fmt.Printf("ok: role %s has Mutable tag %q and session duration %d\n",
 				roleName, wantTag, wantDuration)
-			return verifyRoleLookup(out.Role)
+			return verifyRoleLookup(ctx, out.Role)
 		}
 	}
 	return fmt.Errorf("role %s has no Mutable tag with value %q", roleName, wantTag)
 }
 
-func verifyRoleLookup(role *iamtypes.Role) error {
-	root := filepath.Join(os.Getenv("VERIFY_BUILD_DIR"), ".unobin", "state")
-	store, err := local.NewStore(root, "iam", "config", encrypters.Noop{})
-	if err != nil {
-		return fmt.Errorf("open scenario state: %w", err)
-	}
-	snapshot, err := store.Current()
+func verifyRoleLookup(ctx context.Context, role *iamtypes.Role) error {
+	snapshot, err := scenario.CurrentSnapshot(ctx, os.Getenv("VERIFY_BUILD_DIR"), "iam")
 	if err != nil {
 		return fmt.Errorf("read scenario state: %w", err)
 	}

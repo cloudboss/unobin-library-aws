@@ -18,8 +18,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/apigatewayv2/types"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/smithy-go"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 type identities struct {
@@ -68,12 +68,7 @@ func run() error {
 	if phase != "applied" && phase != "updated" {
 		return fmt.Errorf("unknown phase %q", phase)
 	}
-	store, err := local.NewStore(filepath.Join(build, ".unobin", "state"),
-		"apigatewayv2-vpc-link", "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, build, "apigatewayv2-vpc-link")
 	if err != nil {
 		return err
 	}

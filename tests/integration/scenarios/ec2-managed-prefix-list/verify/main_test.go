@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func TestUnchangedPlan(t *testing.T) {
@@ -34,16 +34,16 @@ func TestUnchangedPlan(t *testing.T) {
 				steps = append(steps, &runtime.PlanStep{Address: "resource.other",
 					Kind: runtime.NodeResource, Decision: runtime.DecisionNoOp})
 			}
-			body, err := runtime.SealPlan(&runtime.Plan{Steps: steps}, encrypters.Noop{})
+			body, err := scenario.SealPlan(t.Context(), &runtime.Plan{Steps: steps})
 			require.NoError(t, err)
 			if mode == "valid" {
-				require.NoError(t, unchangedPlan(body))
+				require.NoError(t, unchangedPlan(t.Context(), body))
 			} else {
-				require.Error(t, unchangedPlan(body))
+				require.Error(t, unchangedPlan(t.Context(), body))
 			}
 		})
 	}
-	require.Error(t, unchangedPlan([]byte("invalid")))
+	require.Error(t, unchangedPlan(t.Context(), []byte("invalid")))
 }
 
 func TestReapplyUsesSavedPlanAndStopsOnFailure(t *testing.T) {
@@ -51,14 +51,14 @@ func TestReapplyUsesSavedPlanAndStopsOnFailure(t *testing.T) {
 		t.Run(failure, func(t *testing.T) {
 			expected := [][]string{
 				{"plan", "-c", "update/config.ub", "-o", "prefix-repair.ubp"},
-				{"apply", "prefix-repair.ubp"},
+				scenario.ApplyArgs("prefix-repair.ubp"),
 			}
 			var calls [][]string
 			injected := errors.New("injected " + failure + " failure")
 			err := reapply(func(args ...string) error {
 				calls = append(calls, args)
-				if args[0] == "apply" && len(args) != 2 {
-					return fmt.Errorf("apply accepts one saved plan file: %v", args)
+				if args[0] == "apply" && len(args) != 3 {
+					return fmt.Errorf("apply accepts allow-unencrypted-plan and one saved plan file: %v", args)
 				}
 				if args[0] == failure {
 					return injected

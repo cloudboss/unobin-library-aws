@@ -8,13 +8,14 @@ import (
 	"log"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	schedulerapi "github.com/aws/aws-sdk-go-v2/service/scheduler"
 	schedulertypes "github.com/aws/aws-sdk-go-v2/service/scheduler/types"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const groupName = "unobin-it-schedule-group"
@@ -117,26 +118,9 @@ func verifyGroup(
 }
 
 func applyClear(ctx context.Context, buildDir string) error {
-	if err := os.MkdirAll(filepath.Join(buildDir, "clear"), 0o700); err != nil {
-		return err
-	}
-	// The config basename selects the same stack as the first two applies.
-	path := filepath.Join(buildDir, "clear", "config.ub")
-	if err := os.WriteFile(path, clearConfig, 0o600); err != nil {
-		return err
-	}
-	for _, args := range [][]string{
-		{"pin", "-c", "clear/config.ub"},
-		{"plan", "-c", "clear/config.ub", "-o", "plan-clear.json"},
-		{"apply", "plan-clear.json"},
-	} {
-		cmd := exec.CommandContext(ctx, "./scheduler-schedule-group", args...)
-		cmd.Dir = buildDir
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("clear group tags (%s): %w", args[0], err)
-		}
+	factory := scenario.Factory{Dir: buildDir, Name: "scheduler-schedule-group"}
+	if _, err := factory.ApplyConfig(ctx, "clear", clearConfig, "plan-clear.json"); err != nil {
+		return fmt.Errorf("clear group tags: %w", err)
 	}
 	return nil
 }

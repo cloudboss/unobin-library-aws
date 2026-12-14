@@ -6,17 +6,17 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func TestVerifyStoppedAndDestroyed(t *testing.T) {
@@ -111,11 +111,9 @@ func TestVerifyUpdateRequiresActionRerun(t *testing.T) {
 		plan := &runtime.Plan{Steps: []*runtime.PlanStep{{
 			Address: "action.stop", Decision: decision,
 		}}}
-		encoded, err := runtime.SealPlan(plan, encrypters.Noop{})
-		require.NoError(t, err)
 		path := filepath.Join(t.TempDir(), "saved.plan")
-		require.NoError(t, os.WriteFile(path, encoded, 0o600))
-		err = verifyUpdatePlan(path)
+		require.NoError(t, scenario.WritePlanFile(t.Context(), path, plan))
+		err := verifyUpdatePlan(t.Context(), path)
 		if decision == runtime.DecisionRerun {
 			require.NoError(t, err)
 		} else {

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -16,6 +15,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	smtypes "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
 	awspolicy "github.com/hashicorp/awspolicyequivalence"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const (
@@ -170,35 +171,16 @@ func verifyPolicy(ctx context.Context, client *secretsmanager.Client, action str
 
 func removePolicy(ctx context.Context, client *secretsmanager.Client) error {
 	directory := os.Getenv("VERIFY_BUILD_DIR")
-	configPath := filepath.Join(directory, "policy-removed", "config.ub")
-	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
-		return err
-	}
 	source := filepath.Join("tests", "integration", "scenarios", "secretsmanager",
 		"config-policy-removed.ub")
 	contents, err := os.ReadFile(source)
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(configPath, contents, 0o600); err != nil {
-		return err
-	}
-	command := func(args ...string) error {
-		cmd := exec.CommandContext(ctx, filepath.Join(directory, "secretsmanager"), args...)
-		cmd.Dir = directory
-		if output, err := cmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("scenario command %v: %w: %s", args, err, output)
-		}
-		return nil
-	}
-	if err := command("pin", "-c", configPath); err != nil {
-		return err
-	}
-	planPath := filepath.Join(directory, "policy-removed.plan")
-	if err := command("plan", "-c", configPath, "-o", planPath); err != nil {
-		return err
-	}
-	if err := command("apply", planPath); err != nil {
+	factory := scenario.Factory{Dir: directory, Name: "secretsmanager"}
+	if _, err := factory.ApplyConfig(
+		ctx, "policy-removed", contents, filepath.Join(directory, "policy-removed.plan"),
+	); err != nil {
 		return err
 	}
 	secret, err := client.DescribeSecret(ctx, &secretsmanager.DescribeSecretInput{

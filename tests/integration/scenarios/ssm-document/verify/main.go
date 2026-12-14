@@ -7,15 +7,14 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"path/filepath"
 	"reflect"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"github.com/aws/aws-sdk-go-v2/service/ssm/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const documentName = "unobin-document-it"
@@ -88,12 +87,7 @@ func run() error {
 	if !reflect.DeepEqual(map[string]string{"unobin": "ssm-document-it", "state": message}, tagMap) {
 		return fmt.Errorf("unexpected document tags: %v", tagMap)
 	}
-	store, err := local.NewStore(filepath.Join(os.Getenv("VERIFY_BUILD_DIR"), ".unobin", "state"),
-		"ssm-document", "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, os.Getenv("VERIFY_BUILD_DIR"), "ssm-document")
 	if err != nil {
 		return err
 	}

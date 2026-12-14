@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"reflect"
 	"time"
 
@@ -15,9 +13,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const tableName = "unobin-it-table-lookup"
@@ -165,20 +163,10 @@ func lookupSteps(ctx context.Context, configPath string) (map[string]map[string]
 	if dir == "" {
 		return nil, errors.New("VERIFY_BUILD_DIR is required")
 	}
-	command := exec.CommandContext(ctx, filepath.Join(dir, "dynamodb-table"),
-		"plan", "-c", configPath, "-o", "lookup.json")
-	command.Dir = dir
-	if out, err := command.CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("plan table lookups: %w\n%s", err, out)
-	}
-	body, err := os.ReadFile(filepath.Join(dir, "lookup.json"))
+	factory := scenario.Factory{Dir: dir, Name: "dynamodb-table"}
+	plan, err := factory.PlanAndOpen(ctx, configPath, "lookup.json")
 	if err != nil {
-		return nil, err
-	}
-	plan, err := runtime.OpenPlan(body,
-		func(*runtime.StateRef) (encrypt.Encrypter, error) { return encrypters.Noop{}, nil })
-	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("plan table lookups: %w", err)
 	}
 	steps := map[string]map[string]any{}
 	for _, step := range plan.Steps {

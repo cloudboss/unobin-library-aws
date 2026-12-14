@@ -11,11 +11,11 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/eks"
 	ekstypes "github.com/aws/aws-sdk-go-v2/service/eks/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/sdk/state"
-	"github.com/cloudboss/unobin/pkg/state/local"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func TestVerifyTags(t *testing.T) {
@@ -116,12 +116,9 @@ func TestVerifyStateUsesConfiguredStateRootBesideBinary(t *testing.T) {
 		updated := tc.updated
 		root := t.TempDir()
 		require.NoError(t, os.WriteFile(filepath.Join(root, "eks-auto-mode"), nil, 0o700))
-		store, err := local.NewStore(filepath.Join(root, ".unobin", "state"),
-			"eks-auto-mode", "config", encrypters.Noop{})
-		require.NoError(t, err)
 		cluster := scenarioCluster(updated)
 		cluster.Tags = expectedTags(false)
-		snapshot := state.NewSnapshot(state.FactoryInfo{Name: "eks-auto-mode"}, "config")
+		snapshot := state.NewSnapshot(state.FactoryInfo{Name: "eks-auto-mode"}, scenario.DefaultStack)
 		snapshot.Outputs = map[string]any{"latest-features": tc.latest}
 		if !tc.latest {
 			cluster.KubernetesNetworkConfig.ElasticLoadBalancing.GatewayApi = nil
@@ -153,16 +150,12 @@ func TestVerifyStateUsesConfiguredStateRootBesideBinary(t *testing.T) {
 				Inputs:  inputs,
 			})
 		}
-		revision, err := store.Write(snapshot)
-		require.NoError(t, err)
-		require.NoError(t, store.SetCurrent(revision))
-		require.NoError(t, verifyState(root, cluster, updated))
+		require.NoError(t, scenario.SaveSnapshot(t.Context(), root, "eks-auto-mode", snapshot))
+		require.NoError(t, verifyState(t.Context(), root, cluster, updated))
 		snapshot.Find("data-source.cluster-lookup").Outputs["tags"] =
 			map[string]string{"phase": "wrong"}
-		revision, err = store.Write(snapshot)
-		require.NoError(t, err)
-		require.NoError(t, store.SetCurrent(revision))
-		assert.ErrorContains(t, verifyState(root, cluster, updated), "tags")
+		require.NoError(t, scenario.SaveSnapshot(t.Context(), root, "eks-auto-mode", snapshot))
+		assert.ErrorContains(t, verifyState(t.Context(), root, cluster, updated), "tags")
 	}
 }
 

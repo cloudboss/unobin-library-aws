@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -18,6 +17,7 @@ import (
 	"github.com/aws/smithy-go"
 
 	fixture "github.com/cloudboss/unobin-library-aws/tests/integration/peeringfixture"
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 //go:embed testdata/ub/config-relinquish.ub
@@ -147,23 +147,11 @@ func run(ctx context.Context) error {
 		}
 		return nil
 	}
-	if err := os.MkdirAll(filepath.Join(buildDir, "relinquish"), 0o700); err != nil {
-		return err
-	}
-	path := filepath.Join(buildDir, "relinquish", "config.ub")
-	if err := os.WriteFile(path, relinquishConfig, 0o600); err != nil {
-		return err
-	}
-	for _, args := range [][]string{
-		{"pin", "-c", "relinquish/config.ub"},
-		{"plan", "-c", "relinquish/config.ub", "-o", "plan-relinquish.json"},
-		{"apply", "plan-relinquish.json"},
-	} {
-		cmd := exec.CommandContext(ctx, "./ec2-vpc-peering-connection-accepter", args...)
-		cmd.Dir, cmd.Stdout, cmd.Stderr = buildDir, os.Stdout, os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("relinquish accepter management (%s): %w", args[0], err)
-		}
+	factory := scenario.Factory{Dir: buildDir, Name: "ec2-vpc-peering-connection-accepter"}
+	if _, err := factory.ApplyConfig(
+		ctx, "relinquish", relinquishConfig, "plan-relinquish.json",
+	); err != nil {
+		return fmt.Errorf("relinquish accepter management: %w", err)
 	}
 	surviving, err := fixture.Find(ctx, client)
 	if err != nil {

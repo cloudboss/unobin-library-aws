@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -24,6 +23,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/cloudboss/unobin-library-aws/internal/testutil"
 	awsdynamodb "github.com/cloudboss/unobin-library-aws/service/dynamodb"
 )
 
@@ -81,8 +81,7 @@ func TestFailedActionStillCleansUnreturnedBackup(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			module, dep := fixtureModule(t, "github.com/cloudboss/unobin-library-aws"),
-				fixtureModule(t, "github.com/cloudboss/unobin")
+			module, dep := testutil.LibraryModuleRoot(t), testutil.UnobinModuleRoot(t)
 			schema, warnings, err := goschema.Read(".", module, dep)
 			require.NoError(t, err)
 			require.Empty(t, warnings)
@@ -122,7 +121,7 @@ func TestFailedActionStillCleansUnreturnedBackup(t *testing.T) {
 			} else {
 				require.ErrorContains(t, err, "timeout must be positive")
 			}
-			snapshot, err := store.Current()
+			snapshot, err := store.Current(t.Context())
 			require.NoError(t, err)
 			require.NotNil(t, snapshot.Find("resource.cleanup"))
 			assert.Nil(t, snapshot.Find("action.backup"))
@@ -139,13 +138,6 @@ func TestFailedActionStillCleansUnreturnedBackup(t *testing.T) {
 	}
 }
 
-func fixtureModule(t *testing.T, name string) goschema.ModuleRoot {
-	t.Helper()
-	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", name).Output()
-	require.NoError(t, err)
-	return goschema.ModuleRoot{Path: name, Dir: strings.TrimSpace(string(out))}
-}
-
 func fixtureSavedPlan(t *testing.T, plan *runtime.Plan) *runtime.PlanFile {
 	t.Helper()
 	encoded, err := runtime.EncodePlan(plan)
@@ -156,8 +148,8 @@ func fixtureSavedPlan(t *testing.T, plan *runtime.Plan) *runtime.PlanFile {
 }
 
 func TestIntegrationFactoryCompiles(t *testing.T) {
-	module := fixtureModule(t, "github.com/cloudboss/unobin-library-aws")
-	dep := fixtureModule(t, "github.com/cloudboss/unobin")
+	module := testutil.LibraryModuleRoot(t)
+	dep := testutil.UnobinModuleRoot(t)
 	for _, path := range []string{
 		"../../scenarios/dynamodb-create-backup/factory.ub", "testdata/ub/failure/factory.ub",
 	} {

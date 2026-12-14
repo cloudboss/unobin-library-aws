@@ -4,8 +4,8 @@ DIR_OUT  := _output
 UID := $(shell id -u)
 GID := $(shell id -g)
 
-CTR_IMAGE_GO         := ghcr.io/cloudboss/docker.io/library/golang:1.26.2-alpine3.23
-CTR_IMAGE_LINT       := ghcr.io/cloudboss/docker.io/golangci/golangci-lint:v2.11.4-alpine
+CTR_IMAGE_GO         := ghcr.io/cloudboss/docker.io/library/golang:1.27.5-alpine3.25
+CTR_IMAGE_LINT       := ghcr.io/cloudboss/docker.io/golangci/golangci-lint:v2.15.0-alpine
 CTR_IMAGE_FLOCI      := ghcr.io/cloudboss/docker.io/docker.io/floci/floci:2.5.0
 CTR_IMAGE_MINISTACK  := ghcr.io/cloudboss/docker.io/ministackorg/ministack:1.5.43
 CTR_IMAGE_MINISTACK_PATCHED := $(PROJECT)-ministack:1.5.43-codebuild

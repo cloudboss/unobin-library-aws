@@ -8,7 +8,6 @@ import (
 	"log"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -16,9 +15,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/eventbridge"
 	eventtypes "github.com/aws/aws-sdk-go-v2/service/eventbridge/types"
-	"github.com/cloudboss/unobin/pkg/encrypters/local"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const busName = "unobin-it-event-bus-policy"
@@ -107,26 +106,19 @@ func verify(ctx context.Context, phase string) error {
 func verifyUnchanged(ctx context.Context) error {
 	dir := os.Getenv("VERIFY_BUILD_DIR")
 	planPath := filepath.Join(dir, "verify-unchanged.json")
-	command := exec.CommandContext(ctx, filepath.Join(dir, "eventbridge-event-bus-policy"),
-		"plan", "-c", "update/config.ub", "-o", planPath)
-	command.Dir = dir
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("plan unchanged policy: %w: %s", err, output)
+	factory := scenario.Factory{Dir: dir, Name: "eventbridge-event-bus-policy"}
+	if err := factory.Plan(ctx, "update/config.ub", planPath); err != nil {
+		return fmt.Errorf("plan unchanged policy: %w", err)
 	}
 	contents, err := os.ReadFile(planPath)
 	if err != nil {
 		return err
 	}
-	return verifyUnchangedPlan(contents)
+	return verifyUnchangedPlan(ctx, contents)
 }
 
-func verifyUnchangedPlan(contents []byte) error {
-	plan, err := runtime.OpenPlan(contents, func(ref *runtime.StateRef) (encrypt.Encrypter, error) {
-		if ref != nil && ref.Name != local.NoopName {
-			return nil, fmt.Errorf("unsupported plan encrypter %s", ref.Name)
-		}
-		return local.Noop{}, nil
-	})
+func verifyUnchangedPlan(ctx context.Context, contents []byte) error {
+	plan, err := scenario.OpenPlan(ctx, contents)
 	if err != nil {
 		return err
 	}
@@ -143,27 +135,16 @@ func verifyUnchangedPlan(contents []byte) error {
 
 func removePolicy(ctx context.Context, client *eventbridge.Client) error {
 	dir := os.Getenv("VERIFY_BUILD_DIR")
-	configPath := filepath.Join(dir, "policy-removed", "config.ub")
-	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
-		return err
-	}
 	source := filepath.Join("tests", "integration", "scenarios", "eventbridge-event-bus-policy",
 		"config-policy-removed.ub")
 	contents, err := os.ReadFile(source)
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(configPath, contents, 0o600); err != nil {
-		return err
-	}
-	if err := scenarioCommand(ctx, "pin", "-c", configPath); err != nil {
-		return err
-	}
-	planPath := filepath.Join(dir, "policy-removed.json")
-	if err := scenarioCommand(ctx, "plan", "-c", configPath, "-o", planPath); err != nil {
-		return err
-	}
-	if err := scenarioCommand(ctx, "apply", planPath); err != nil {
+	factory := scenario.Factory{Dir: dir, Name: "eventbridge-event-bus-policy"}
+	if _, err := factory.ApplyConfig(
+		ctx, "policy-removed", contents, filepath.Join(dir, "policy-removed.json"),
+	); err != nil {
 		return err
 	}
 	out, err := client.DescribeEventBus(ctx, &eventbridge.DescribeEventBusInput{
@@ -174,16 +155,6 @@ func removePolicy(ctx context.Context, client *eventbridge.Client) error {
 	}
 	if aws.ToString(out.Name) != busName || aws.ToString(out.Policy) != "" {
 		return fmt.Errorf("bus must remain present with no policy after policy deletion: %+v", out)
-	}
-	return nil
-}
-
-func scenarioCommand(ctx context.Context, args ...string) error {
-	dir := os.Getenv("VERIFY_BUILD_DIR")
-	command := exec.CommandContext(ctx, filepath.Join(dir, "eventbridge-event-bus-policy"), args...)
-	command.Dir = dir
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("scenario command %v: %w: %s", args, err, output)
 	}
 	return nil
 }

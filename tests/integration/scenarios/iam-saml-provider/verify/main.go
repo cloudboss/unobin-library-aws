@@ -16,8 +16,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/iam/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 type identity struct {
@@ -42,12 +42,7 @@ func run(ctx context.Context) error {
 	phase := os.Getenv("VERIFY_PHASE")
 	var provider identity
 	if phase == "applied" {
-		store, err := local.NewStore(filepath.Join(dir, ".unobin/state"),
-			"iam-saml-provider", "config", encrypters.Noop{})
-		if err != nil {
-			return err
-		}
-		snapshot, err := store.Current()
+		snapshot, err := scenario.CurrentSnapshot(ctx, dir, "iam-saml-provider")
 		if err != nil {
 			return err
 		}

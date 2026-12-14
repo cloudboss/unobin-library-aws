@@ -18,8 +18,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	eks "github.com/aws/aws-sdk-go-v2/service/eks"
 	ekstypes "github.com/aws/aws-sdk-go-v2/service/eks/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const (
@@ -180,7 +180,7 @@ func verifyPresent(
 	if err := verifyTags(ctx, client, "cluster", arn, expectedClusterTags); err != nil {
 		return clusterIdentity{}, err
 	}
-	if err := verifyClusterLookup(cluster); err != nil {
+	if err := verifyClusterLookup(ctx, cluster); err != nil {
 		return clusterIdentity{}, err
 	}
 	nodeGroup, err := findNodeGroup(ctx, client)
@@ -315,13 +315,8 @@ func verifyPresent(
 	}, nil
 }
 
-func verifyClusterLookup(cluster *ekstypes.Cluster) error {
-	root := filepath.Join(os.Getenv("VERIFY_BUILD_DIR"), ".unobin", "state")
-	store, err := local.NewStore(root, "eks", "config", encrypters.Noop{})
-	if err != nil {
-		return fmt.Errorf("open scenario state: %w", err)
-	}
-	snapshot, err := store.Current()
+func verifyClusterLookup(ctx context.Context, cluster *ekstypes.Cluster) error {
+	snapshot, err := scenario.CurrentSnapshot(ctx, os.Getenv("VERIFY_BUILD_DIR"), "eks")
 	if err != nil {
 		return fmt.Errorf("read scenario state: %w", err)
 	}

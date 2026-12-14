@@ -8,9 +8,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func TestMain(m *testing.M) {
@@ -55,9 +56,7 @@ func noOpSteps() []*runtime.PlanStep {
 
 func writeTestPlan(t *testing.T, path string, steps []*runtime.PlanStep) {
 	t.Helper()
-	body, err := runtime.SealPlan(&runtime.Plan{Steps: steps}, encrypters.Noop{})
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(path, body, 0o600))
+	require.NoError(t, scenario.WritePlanFile(t.Context(), path, &runtime.Plan{Steps: steps}))
 }
 
 func TestCheckNoOpPlan(t *testing.T) {
@@ -95,7 +94,7 @@ func TestCheckNoOpPlan(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "noop.json")
 			writeTestPlan(t, path, tt.steps)
-			err := checkNoOpPlan(path)
+			err := checkNoOpPlan(t.Context(), path)
 			if tt.wantErr != "" {
 				require.ErrorContains(t, err, tt.wantErr)
 			} else {

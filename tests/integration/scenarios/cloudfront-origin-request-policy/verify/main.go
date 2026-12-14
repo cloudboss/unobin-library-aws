@@ -14,8 +14,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/cloudfront"
 	cloudfronttypes "github.com/aws/aws-sdk-go-v2/service/cloudfront/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 const name = "cloudfront-origin-request-policy"
@@ -43,12 +43,7 @@ func run(ctx context.Context) error {
 	}
 	path := filepath.Join(buildDir, "original-origin-request-policy.json")
 	phase := os.Getenv("VERIFY_PHASE")
-	store, err := local.NewStore(filepath.Join(buildDir, ".unobin/state"),
-		name, "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, buildDir, name)
 	if err != nil {
 		return fmt.Errorf("read current state: %w", err)
 	}

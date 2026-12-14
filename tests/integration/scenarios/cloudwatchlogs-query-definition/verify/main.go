@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,10 +14,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
-	"github.com/cloudboss/unobin/pkg/state/local"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 type identity struct {
@@ -64,12 +62,7 @@ func run() error {
 	if phase != "applied" && phase != "updated" {
 		return fmt.Errorf("invalid phase %q", phase)
 	}
-	store, err := local.NewStore(filepath.Join(build, ".unobin", "state"),
-		"cloudwatchlogs-query-definition", "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, build, "cloudwatchlogs-query-definition")
 	if err != nil {
 		return err
 	}
@@ -124,23 +117,19 @@ func run() error {
 }
 
 func verifyUnchanged(ctx context.Context, build string) error {
-	cmd := exec.CommandContext(ctx, filepath.Join(build, "cloudwatchlogs-query-definition"),
-		"plan", "-c", "update/config.ub", "-o", "query-unchanged.ubp")
-	cmd.Dir = build
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("plan unchanged query: %s: %w", output, err)
+	factory := scenario.Factory{Dir: build, Name: "cloudwatchlogs-query-definition"}
+	if err := factory.Plan(ctx, "update/config.ub", "query-unchanged.ubp"); err != nil {
+		return fmt.Errorf("plan unchanged query: %w", err)
 	}
 	body, err := os.ReadFile(filepath.Join(build, "query-unchanged.ubp"))
 	if err != nil {
 		return err
 	}
-	return verifyUnchangedPlan(body)
+	return verifyUnchangedPlan(ctx, body)
 }
 
-func verifyUnchangedPlan(body []byte) error {
-	plan, err := runtime.OpenPlan(body, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
+func verifyUnchangedPlan(ctx context.Context, body []byte) error {
+	plan, err := scenario.OpenPlan(ctx, body)
 	if err != nil {
 		return err
 	}

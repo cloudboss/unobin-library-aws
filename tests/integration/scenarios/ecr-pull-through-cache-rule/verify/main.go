@@ -6,16 +6,14 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
-	"path/filepath"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ecr"
 	"github.com/aws/aws-sdk-go-v2/service/ecr/types"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
+
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func main() {
@@ -88,21 +86,10 @@ func verifyNoOp(ctx context.Context, phase string) error {
 	if phase == "updated" {
 		configPath = "update/config.ub"
 	}
-	command := exec.CommandContext(ctx, filepath.Join(buildDir, "ecr-pull-through-cache-rule"),
-		"plan", "-c", configPath, "-o", "noop.json")
-	command.Dir = buildDir
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("plan unchanged configuration: %w\n%s", err, output)
-	}
-	encoded, err := os.ReadFile(filepath.Join(buildDir, "noop.json"))
+	factory := scenario.Factory{Dir: buildDir, Name: "ecr-pull-through-cache-rule"}
+	saved, err := factory.PlanAndOpen(ctx, configPath, "noop.json")
 	if err != nil {
-		return err
-	}
-	saved, err := runtime.OpenPlan(encoded, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
-	if err != nil {
-		return err
+		return fmt.Errorf("plan unchanged configuration: %w", err)
 	}
 	found := false
 	for _, step := range saved.Steps {

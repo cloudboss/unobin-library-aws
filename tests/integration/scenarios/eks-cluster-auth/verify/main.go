@@ -13,13 +13,11 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/cloudboss/unobin/pkg/awscfg"
-	"github.com/cloudboss/unobin/pkg/encrypters"
 	"github.com/cloudboss/unobin/pkg/runtime"
-	"github.com/cloudboss/unobin/pkg/sdk/encrypt"
 	"github.com/cloudboss/unobin/pkg/sdk/state"
-	"github.com/cloudboss/unobin/pkg/state/local"
 
 	svc "github.com/cloudboss/unobin-library-aws/internal/service/eks"
+	"github.com/cloudboss/unobin-library-aws/tests/integration/scenario"
 )
 
 func main() {
@@ -29,16 +27,12 @@ func main() {
 }
 
 func verify() error {
+	ctx := context.Background()
 	build, phase := os.Getenv("VERIFY_BUILD_DIR"), os.Getenv("VERIFY_PHASE")
 	if phase != "applied" && phase != "updated" && phase != "destroyed" {
 		return fmt.Errorf("unexpected phase %q", phase)
 	}
-	store, err := local.NewStore(filepath.Join(build, ".unobin", "state"),
-		"eks-cluster-auth", "config", encrypters.Noop{})
-	if err != nil {
-		return err
-	}
-	snapshot, err := store.Current()
+	snapshot, err := scenario.CurrentSnapshot(ctx, build, "eks-cluster-auth")
 	if err != nil {
 		return err
 	}
@@ -61,7 +55,7 @@ func verify() error {
 		endpoint = os.Getenv("AWS_ENDPOINT_URL")
 	}
 	lookup := svc.ClusterAuthDataSource{Name: "unobin-nonexistent-cluster"}
-	out, err := lookup.Read(context.Background(), &awscfg.Configuration{
+	out, err := lookup.Read(ctx, &awscfg.Configuration{
 		Region: aws.String(os.Getenv("AWS_REGION")), EndpointURL: aws.String(endpoint),
 	})
 	if err != nil {
@@ -97,13 +91,7 @@ func verify() error {
 	if phase == "updated" {
 		planName = "plan-update.json"
 	}
-	encoded, err := os.ReadFile(filepath.Join(build, planName))
-	if err != nil {
-		return err
-	}
-	plan, err := runtime.OpenPlan(encoded, func(*runtime.StateRef) (encrypt.Encrypter, error) {
-		return encrypters.Noop{}, nil
-	})
+	plan, err := scenario.OpenPlanFile(ctx, filepath.Join(build, planName))
 	if err != nil {
 		return err
 	}
