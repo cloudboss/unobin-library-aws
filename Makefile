@@ -14,7 +14,7 @@ NETWORK         := $(PROJECT)-it
 FLOCI_NAME      := $(PROJECT)-floci
 MINISTACK_NAME  := $(PROJECT)-ministack
 
-UNOBIN_VERSION := $(shell awk '/github.com[/]cloudboss[/]unobin v/{print $$2}' go.mod)
+UNOBIN_VERSION := $(shell awk '$$0 ~ "github.com/cloudboss/unobin v" {print $$2}' go.mod)
 DOCGEN ?= go tool docgen
 
 HAS_COMMAND_DOCKER := $(DIR_OUT)/.command-docker
