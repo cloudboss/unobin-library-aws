@@ -94,7 +94,7 @@ func TestCreateBackupRequestDefaults(t *testing.T) {
 		r := CreateBackupAction{TableName: table}
 		in, timeout := r.prepareBackupRequest()
 		assert.Equal(t, table, aws.ToString(in.TableName))
-		assert.Regexp(t, "^"+regexp.QuoteMeta(table)+"-backup-terraform-[A-Za-z0-9]{26}$",
+		assert.Regexp(t, "^"+regexp.QuoteMeta(table)+"-backup-unobin-[A-Za-z0-9]{26}$",
 			aws.ToString(in.BackupName))
 		assert.Equal(t, 600*time.Second, timeout)
 		second, _ := r.prepareBackupRequest()
@@ -183,7 +183,7 @@ func TestBackupCreationRetryTiming(t *testing.T) {
 		requests[0], requests[0], requests[0], requests[0], requests[0],
 		requests[0], requests[0], requests[0], requests[0],
 	}, requests)
-	assert.Regexp(t, `^arn:table:a b-backup-terraform-[A-Za-z0-9]{26}$`,
+	assert.Regexp(t, `^arn:table:a b-backup-unobin-[A-Za-z0-9]{26}$`,
 		aws.ToString(requests[0].BackupName))
 	for _, request := range requests {
 		assert.Same(t, requests[0], request)

@@ -220,7 +220,7 @@ func (r *HostedZoneResource) read(
 		}
 		// A public zone's delegation set lists its servers in a fixed order, but a
 		// private zone's are read from its apex NS record in no set order, so sort
-		// them to give a deterministic primary, the order Terraform reports.
+		// them to give a deterministic primary.
 		slices.Sort(nameServers)
 	}
 	primary := ""

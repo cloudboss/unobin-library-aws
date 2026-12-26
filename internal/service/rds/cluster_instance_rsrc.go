@@ -28,8 +28,7 @@ const clusterInstanceTimeout = 90 * time.Minute
 
 // clusterInstanceNotFoundChecks is how many consecutive not-found reads the
 // availability wait tolerates before it fails. A describe right after a create
-// can briefly miss the new member; twenty reads matches the tolerance the
-// Terraform provider gives the same refresh.
+// can briefly miss the new member.
 const clusterInstanceNotFoundChecks = 20
 
 // clusterInstancePropagationTimeout bounds the create and modify retries that

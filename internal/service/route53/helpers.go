@@ -30,8 +30,6 @@ func newClient(ctx context.Context, cfg *awsCfg) (*route53.Client, error) {
 // isNotFound reports whether err is Route 53's no-such-hosted-zone error.
 // Route 53 models a missing hosted zone as its own error type, so a Read
 // matches the type to turn a read of a gone zone into runtime.ErrNotFound.
-// This is the same condition the Terraform provider tests with its typed
-// error check.
 func isNotFound(err error) bool {
 	var notFound *route53types.NoSuchHostedZone
 	return errors.As(err, &notFound)

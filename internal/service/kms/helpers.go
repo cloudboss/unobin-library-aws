@@ -24,8 +24,7 @@ func newClient(ctx context.Context, cfg *awsCfg) (*kms.Client, error) {
 
 // isNotFound reports whether err is KMS's NotFound error. KMS models each
 // failure as its own error type, so a Read matches the type to turn a read
-// of a gone key or alias into runtime.ErrNotFound. This is the same
-// condition the Terraform provider tests with its typed error check.
+// of a gone key or alias into runtime.ErrNotFound.
 func isNotFound(err error) bool {
 	var notFound *kmstypes.NotFoundException
 	return errors.As(err, &notFound)

@@ -50,11 +50,7 @@ func (r *AliasResource) Create(ctx context.Context, cfg *awsCfg) (*AliasResource
 		AliasName:   aws.String(r.AliasName),
 		TargetKeyId: aws.String(r.TargetKeyId),
 	}
-	// The target key may have been created moments earlier and not yet
-	// propagated, which CreateAlias reports as not-found; retry until KMS sees
-	// it. Key propagation can take minutes, so the window is generous, matching
-	// the condition the Terraform provider retries with its typed
-	// NotFoundException check.
+	// KMS may need several minutes to recognize a newly created target key.
 	err = retry.OnError(ctx, isNotFound, func(ctx context.Context) error {
 		_, err := client.CreateAlias(ctx, in)
 		return err
@@ -177,7 +173,7 @@ func findAlias(
 // keyARN reconstructs the ARN of the key an alias points at. KMS reports the
 // target only as a bare key id, so the key ARN is built from the alias ARN,
 // which shares the key's partition, region, and account, with the resource
-// replaced by key/<id>. This mirrors the Terraform provider's aliasARNToKeyARN.
+// replaced by key/<id>.
 func keyARN(aliasARN, targetKeyID string) (string, error) {
 	parsed, err := arn.Parse(aliasARN)
 	if err != nil {

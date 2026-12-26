@@ -29,8 +29,7 @@ const dataTypeImage = "aws:ec2:image"
 const typeSecureString = "SecureString"
 
 // validationWait bounds how long the post-create value read retries a not-found
-// while SSM validates an aws:ec2:image value. It mirrors the two-minute window
-// the Terraform provider allows for that asynchronous validation.
+// while SSM validates an aws:ec2:image value asynchronously.
 const validationWait = 2 * time.Minute
 
 // ParameterResource manages an SSM parameter: a single PutParameter upsert keyed by

@@ -36,10 +36,8 @@ func untilConfig() config {
 	}
 }
 
-// stableConfig paces UntilStable, which re-confirms a value that is already
-// present. The value is there, so poll quickly to confirm it is consistent;
-// a slow interval here is wasted wall-clock. One second matches the poll
-// interval the Terraform provider uses for the same confirmation.
+// stableConfig uses a short interval because UntilStable only needs to
+// confirm a value that is already present.
 func stableConfig() config {
 	return config{
 		timeout:  2 * time.Minute,

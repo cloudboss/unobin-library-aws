@@ -25,8 +25,7 @@ func newClient(ctx context.Context, cfg *awsCfg) (*lambda.Client, error) {
 // isNotFound reports whether err is Lambda's ResourceNotFound error. Lambda
 // models each failure as its own error type, so a resource Read matches the
 // type to turn a read of a gone function or policy statement into
-// runtime.ErrNotFound. This is the same condition the Terraform provider
-// tests with its typed error check.
+// runtime.ErrNotFound.
 func isNotFound(err error) bool {
 	var notFound *lambdatypes.ResourceNotFoundException
 	return errors.As(err, &notFound)

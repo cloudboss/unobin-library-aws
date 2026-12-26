@@ -49,8 +49,7 @@ type AvailabilityZonesFilter struct {
 // AvailabilityZonesDataSourceOutput holds the matched zones as three lists. names is the
 // zone names sorted ascending. zone-ids is the matching zone ids, each at the
 // same index as its zone name in names. group-names is the distinct zone-group
-// names, deduplicated and sorted ascending for reproducible output; Terraform
-// models the same value as an unordered set.
+// names, deduplicated and sorted ascending for reproducible output.
 type AvailabilityZonesDataSourceOutput struct {
 	Names      []string `ub:"names"`
 	ZoneIds    []string `ub:"zone-ids"`

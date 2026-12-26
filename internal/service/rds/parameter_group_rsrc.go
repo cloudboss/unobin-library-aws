@@ -149,9 +149,7 @@ func (r *ParameterGroupResource) Read(
 // match the request, and a missing group reads as runtime.ErrNotFound so a plan
 // recreates it. The parameter list is not read back: the parameter set
 // reconciles from the prior-versus-current input diff, so the live list is not
-// part of the output. (The user-versus-engine-default source filter that
-// Terraform applies when persisting the parameter list does not apply here,
-// since the list is never persisted.)
+// part of the output.
 func (r *ParameterGroupResource) read(
 	ctx context.Context, client *rds.Client,
 ) (*ParameterGroupResourceOutput, error) {

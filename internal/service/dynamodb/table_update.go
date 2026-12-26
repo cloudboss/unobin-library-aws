@@ -16,8 +16,7 @@ import (
 
 // createTableTimeout and deleteTableTimeout bound the create and delete retries
 // through the throttling and simultaneity-limit errors DynamoDB returns while
-// many table operations run at once. They match the windows the Terraform
-// provider uses.
+// many table operations run at once.
 const (
 	createTableTimeout = 30 * time.Minute
 	deleteTableTimeout = 10 * time.Minute

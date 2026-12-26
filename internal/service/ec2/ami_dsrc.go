@@ -32,11 +32,6 @@ import (
 // newer image that the lookup would then select, so the lookup errors unless
 // allow-unsafe-filter is set. The owners list, when given, must hold no
 // empty-string element.
-//
-// Terraform's separate best-effort GetInstanceUefiData call is declined: it is a
-// second request per read for a niche UEFI value, it passes an image id where an
-// instance id is expected, and nothing downstream consumes it, so uefi-data is
-// omitted from the output.
 type AMIDataSource struct {
 	Owners            *[]string    `ub:"owners"`
 	ExecutableUsers   *[]string    `ub:"executable-users"`
@@ -174,8 +169,8 @@ func (r *AMIDataSource) checkOwnersElements() error {
 // or an explicit id, where a third party could publish a newer image that the
 // lookup would select. The query counts as pinned when owners is non-empty, when
 // image-ids is non-empty, or when a filter is named image-id or owner-id. An
-// owner-alias filter does not count, matching Terraform. Setting
-// allow-unsafe-filter accepts the risk and skips the block.
+// owner-alias filter does not count. Setting allow-unsafe-filter accepts
+// this risk and skips the check.
 func (r *AMIDataSource) checkUnsafeFilter() error {
 	if !aws.ToBool(r.MostRecent) || aws.ToBool(r.AllowUnsafeFilter) {
 		return nil
@@ -304,8 +299,7 @@ func newestImage(images []ec2types.Image) ec2types.Image {
 }
 
 // creationTime parses an image's creation-date as RFC3339, returning the zero
-// time when it is empty or does not parse, matching Terraform's ignored parse
-// error.
+// time when it is empty or does not parse.
 func creationTime(image ec2types.Image) time.Time {
 	t, err := time.Parse(time.RFC3339, aws.ToString(image.CreationDate))
 	if err != nil {

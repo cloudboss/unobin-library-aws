@@ -130,8 +130,7 @@ func (r *SecurityGroupResource) Create(
 		return nil, err
 	}
 	// AWS attaches an allow-all egress rule to every new group. Remove it so the
-	// group's egress is exactly what its egress rule resources declare, the way
-	// Terraform does, rather than a surprise allow-all nobody asked for.
+	// group's egress is exactly what its egress rule resources declare.
 	if err := r.revokeDefaultEgress(ctx, client, id); err != nil {
 		return nil, err
 	}
@@ -278,11 +277,8 @@ func (r *SecurityGroupResource) revokeDefaultEgress(
 	return revokeEgressRules(ctx, client, id, egress)
 }
 
-// revokeOwnRules strips every rule on this group, so the group's own rules do
-// not block its deletion. It intentionally does not sweep rules in other groups
-// that reference this one, the way the Terraform provider does; the
-// dependency-conflict retry on the delete covers the ordinary case where such a
-// reference is removed around the same time.
+// revokeOwnRules removes only rules owned by this group. If another group
+// still references it, the delete retries until that dependency clears.
 func (r *SecurityGroupResource) revokeOwnRules(
 	ctx context.Context, client *ec2.Client, id string,
 ) error {

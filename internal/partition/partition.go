@@ -40,7 +40,7 @@ func Of(region string) string {
 
 // unsupportedCodes are the API error codes a non-standard partition uses to
 // signal that an operation is not available there. The match is a substring
-// test on the error code, the same comparison the Terraform provider makes.
+// test on the error code.
 var unsupportedCodes = []string{
 	"AccessDenied",
 	"AuthorizationError",

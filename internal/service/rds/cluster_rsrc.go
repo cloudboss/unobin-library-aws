@@ -186,13 +186,8 @@ func (r *ClusterResource) SchemaVersion() int { return 1 }
 // These match the CloudFormation create-only properties plus the whole restore
 // blocks, whose contents are all create-time.
 //
-// snapshot-identifier is listed here even though Terraform suppresses the replace
-// when the value is removed after a restore. unobin cannot express "replace only
-// when changed to a different non-empty value", and CloudFormation itself marks
-// the property create-only, so this port takes the stricter rule: clearing or
-// changing snapshot-identifier replaces the cluster. The alternative -- omitting
-// it from ReplaceFields -- would let a changed snapshot id silently do nothing,
-// which is the worse surprise.
+// Changing or clearing snapshot-identifier replaces the cluster because
+// RDS can restore a snapshot only when creating a cluster.
 func (r *ClusterResource) ReplaceFields() []string {
 	return []string{
 		"availability-zones",

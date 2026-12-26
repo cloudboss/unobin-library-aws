@@ -74,11 +74,8 @@ func (r *SubnetResource) SchemaVersion() int { return 1 }
 // ReplaceFields lists the inputs EC2 fixes when a subnet is created. The VPC,
 // the zone, the IPv4 and IPv6 address sources, the IPv6-only flag, and an
 // Outpost ARN cannot change on an existing subnet, so a change to any of them
-// requires a new subnet. The IPv6 CIDR block is updatable in place when
-// auto-assign was off, but a change while auto-assign was on forces a new
-// subnet; unobin replaces unconditionally, so the block is listed here as a
-// safe over-approximation. This diverges from Terraform, which updates the
-// block in place when auto-assign was off rather than always replacing.
+// requires a new subnet. Changing the IPv6 CIDR block can also require a new
+// subnet when auto-assign is enabled, so Unobin always replaces it.
 func (r *SubnetResource) ReplaceFields() []string {
 	return []string{
 		"vpc-id",
@@ -263,12 +260,8 @@ func (r *SubnetResource) Delete(
 	if err != nil {
 		return err
 	}
-	// A subnet cannot be deleted while a network interface, NAT gateway, or
-	// other resource still sits in it; EC2 reports that as DependencyViolation,
-	// which clears once those resources are gone. Retry the delete through it
-	// over a generous window. The GuardDuty VPC-endpoint dissociation Terraform
-	// attempts here is not ported (see the report); the retry covers the
-	// ordinary case where a dependency is removed around the same time.
+	// EC2 returns DependencyViolation while other resources still use this
+	// subnet. Retry while their network interfaces are being removed.
 	err = retry.OnError(ctx, isDependencyViolation, func(ctx context.Context) error {
 		_, err := client.DeleteSubnet(ctx, &ec2.DeleteSubnetInput{
 			SubnetId: aws.String(prior.Id),

@@ -25,8 +25,7 @@ func newClient(ctx context.Context, cfg *awsCfg) (*iam.Client, error) {
 
 // isNotFound reports whether err is IAM's NoSuchEntity error. IAM models
 // each failure as its own error type, so a resource Read matches the type
-// to turn a read of a gone entity into runtime.ErrNotFound. This is the
-// same condition the Terraform provider tests with its typed error check.
+// to turn a read of a gone entity into runtime.ErrNotFound.
 func isNotFound(err error) bool {
 	var notFound *iamtypes.NoSuchEntityException
 	return errors.As(err, &notFound)

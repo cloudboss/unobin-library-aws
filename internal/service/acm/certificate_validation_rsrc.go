@@ -17,9 +17,8 @@ import (
 
 // validationTimeout bounds the wait for an Amazon-issued certificate to reach
 // ISSUED. ACM retries domain validation for up to 72 hours, but a certificate
-// whose DNS records are already in place issues within minutes; the wait runs
-// for 75 minutes, the same bound the Terraform provider uses, long enough to
-// cover the propagation of freshly created validation records.
+// whose DNS records are already in place issues within minutes. Allow time
+// for new validation records to propagate.
 const validationTimeout = 75 * time.Minute
 
 // CertificateValidationResource is a barrier that completes only once an Amazon-issued

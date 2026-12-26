@@ -82,7 +82,7 @@ func (r *CreateBackupAction) Run(
 func (r *CreateBackupAction) prepareBackupRequest() (*dynamodb.CreateBackupInput, time.Duration) {
 	name := r.BackupName
 	if name == nil {
-		name = aws.String(r.TableName + "-backup-terraform-" + rand.Text())
+		name = aws.String(r.TableName + "-backup-unobin-" + rand.Text())
 	}
 	timeout := 600 * time.Second
 	if r.Timeout != nil {

@@ -23,9 +23,7 @@ func newClient(ctx context.Context, cfg *awsCfg) (*acm.Client, error) {
 
 // isNotFound reports whether err is ACM's resource-not-found error. ACM
 // models a missing certificate as its own error type, so a Read matches the
-// type to turn a read of a gone certificate into runtime.ErrNotFound. This
-// is the same condition the Terraform provider tests with its typed error
-// check.
+// type to turn a read of a gone certificate into runtime.ErrNotFound.
 func isNotFound(err error) bool {
 	var notFound *acmtypes.ResourceNotFoundException
 	return errors.As(err, &notFound)
