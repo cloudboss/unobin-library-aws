@@ -28,6 +28,10 @@ func Library() *runtime.Library {
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
+			"managed-login-branding": makeResource[
+				svc.ManagedLoginBrandingResource,
+				*svc.ManagedLoginBrandingResourceOutput,
+			](),
 			"user":      makeResource[svc.UserResource, *svc.UserResourceOutput](),
 			"user-pool": makeResource[svc.UserPoolResource, *svc.UserPoolResourceOutput](),
 			"user-pool-domain": makeResource[

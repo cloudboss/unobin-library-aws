@@ -1,8 +1,8 @@
 factory: {
   description: '''>-
-    Manages two Cognito user pools, one app client, one domain, and one user.
-    The update changes the primary pool, app client, domain, and user in place,
-    and clears all managed tags from the second pool.
+    Manages two Cognito user pools, one app client with managed login branding, one
+    domain, and one user. The update changes the primary pool, app client, branding,
+    domain, and user in place, and clears all managed tags from the second pool.
     '''
 
   imports: {
@@ -54,6 +54,10 @@ factory: {
       type:    boolean
       default: false
     }
+    branding-settings: {
+      type:    string
+      default: '{"categories":{"global":{"colorSchemeMode":"LIGHT"}}}'
+    }
     domain-managed-login-version: {
       type:    integer
       default: 1
@@ -66,7 +70,7 @@ factory: {
       type: map(string)
       default: {
         'middle_name': 'Remove Me'
-        name:        'Initial User'
+        name:          'Initial User'
       }
     }
   }
@@ -91,6 +95,11 @@ factory: {
       auth-session-validity:   input.client-auth-session-validity
       enable-token-revocation: input.client-enable-token-revocation
     }
+    branding: aws-cognitoidp.managed-login-branding {
+      user-pool-id: resource.primary.user-pool-id
+      client-id:    resource.primary-client.id
+      settings:     input.branding-settings
+    }
     primary-domain: aws-cognitoidp.user-pool-domain {
       domain:                'unobin-it-user-pool-domain'
       user-pool-id:          resource.primary.user-pool-id
@@ -113,13 +122,14 @@ factory: {
     clear-id:       { value: resource.clear.user-pool-id }
     clear-arn:      { value: resource.clear.arn }
     clear-tier:     { value: resource.clear.user-pool-tier }
-    client-id:     { value: resource.primary-client.id }
-    client-name:   { value: resource.primary-client.name }
-    client-secret: { value: resource.primary-client.client-secret }
-    domain:        { value: resource.primary-domain.domain }
+    client-id:      { value: resource.primary-client.id }
+    client-name:    { value: resource.primary-client.name }
+    branding-id:    { value: resource.branding.managed-login-branding-id }
+    client-secret:  { value: resource.primary-client.client-secret }
+    domain:         { value: resource.primary-domain.domain }
     domain-pool-id: { value: resource.primary-domain.user-pool-id }
-    user-username: { value: resource.primary-user.username }
-    user-status:   { value: resource.primary-user.status }
-    user-sub:      { value: resource.primary-user.sub }
+    user-username:  { value: resource.primary-user.username }
+    user-status:    { value: resource.primary-user.status }
+    user-sub:       { value: resource.primary-user.sub }
   }
 }

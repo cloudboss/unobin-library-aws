@@ -29,6 +29,16 @@ const (
 )
 
 type verifierClient interface {
+	DescribeManagedLoginBrandingByClient(
+		context.Context,
+		*cognitoidentityprovider.DescribeManagedLoginBrandingByClientInput,
+		...func(*cognitoidentityprovider.Options),
+	) (*cognitoidentityprovider.DescribeManagedLoginBrandingByClientOutput, error)
+	DescribeManagedLoginBranding(
+		context.Context,
+		*cognitoidentityprovider.DescribeManagedLoginBrandingInput,
+		...func(*cognitoidentityprovider.Options),
+	) (*cognitoidentityprovider.DescribeManagedLoginBrandingOutput, error)
 	DescribeUserPoolDomain(
 		context.Context,
 		*cognitoidentityprovider.DescribeUserPoolDomainInput,
@@ -116,11 +126,12 @@ type observedUser struct {
 }
 
 type recordedPools struct {
-	Primary poolIdentity   `json:"primary"`
-	Clear   poolIdentity   `json:"clear"`
-	Client  clientIdentity `json:"client"`
-	Domain  domainIdentity `json:"domain"`
-	User    userIdentity   `json:"user"`
+	BrandingID string         `json:"branding_id"`
+	Primary    poolIdentity   `json:"primary"`
+	Clear      poolIdentity   `json:"clear"`
+	Client     clientIdentity `json:"client"`
+	Domain     domainIdentity `json:"domain"`
+	User       userIdentity   `json:"user"`
 }
 
 type poolIdentity struct {
@@ -203,6 +214,10 @@ func verifyApplied(ctx context.Context, client verifierClient) error {
 	if err != nil {
 		return err
 	}
+	brandingID, err := verifyBranding(ctx, client, clientOutput, "LIGHT")
+	if err != nil {
+		return err
+	}
 	domain, err := verifyDomainPresent(ctx, client, primary.id, 1)
 	if err != nil {
 		return err
@@ -220,11 +235,12 @@ func verifyApplied(ctx context.Context, client verifierClient) error {
 		return err
 	}
 	return writeRecordedPools(recordedPools{
-		Primary: identityFromObserved(primary),
-		Clear:   identityFromObserved(clear),
-		Client:  clientIdentityFromObserved(clientOutput),
-		Domain:  domainIdentityFromObserved(domain),
-		User:    userIdentityFromObserved(userOutput),
+		BrandingID: brandingID,
+		Primary:    identityFromObserved(primary),
+		Clear:      identityFromObserved(clear),
+		Client:     clientIdentityFromObserved(clientOutput),
+		Domain:     domainIdentityFromObserved(domain),
+		User:       userIdentityFromObserved(userOutput),
 	})
 }
 
@@ -258,6 +274,13 @@ func verifyUpdated(ctx context.Context, client verifierClient) error {
 	if err := verifyClientIdentity(clientOutput, recorded.Client); err != nil {
 		return err
 	}
+	brandingID, err := verifyBranding(ctx, client, clientOutput, "DARK")
+	if err != nil {
+		return err
+	}
+	if brandingID != recorded.BrandingID {
+		return fmt.Errorf("branding ID is %q, want %q", brandingID, recorded.BrandingID)
+	}
 	domain, err := verifyDomainPresent(ctx, client, primary.id, 2)
 	if err != nil {
 		return err
@@ -290,6 +313,61 @@ func verifyUpdated(ctx context.Context, client verifierClient) error {
 		return err
 	}
 	return verifyIdentity("clear", clear, recorded.Clear)
+}
+
+func verifyBranding(
+	ctx context.Context, client verifierClient, app observedClient, mode string,
+) (string, error) {
+	result, err := client.DescribeManagedLoginBrandingByClient(ctx,
+		&cognitoidentityprovider.DescribeManagedLoginBrandingByClientInput{
+			UserPoolId: new(app.poolID), ClientId: new(app.id),
+		})
+	if err != nil {
+		return "", fmt.Errorf("describe branding for client %s: %w", app.id, err)
+	}
+	if result == nil || result.ManagedLoginBranding == nil {
+		return "", errors.New("client has no branding")
+	}
+	style := result.ManagedLoginBranding
+	if aws.ToString(style.UserPoolId) != app.poolID ||
+		aws.ToString(style.ManagedLoginBrandingId) == "" {
+		return "", errors.New("invalid branding identity")
+	}
+	if style.UseCognitoProvidedValues || style.Settings == nil {
+		return "", errors.New("expected custom branding settings")
+	}
+	raw, err := style.Settings.MarshalSmithyDocument()
+	if err != nil {
+		return "", fmt.Errorf("marshal branding settings: %w", err)
+	}
+	var settings struct {
+		Categories struct {
+			Global struct{ ColorSchemeMode string }
+		}
+	}
+	if err := json.Unmarshal(raw, &settings); err != nil {
+		return "", fmt.Errorf("decode branding settings: %w", err)
+	}
+	if got := settings.Categories.Global.ColorSchemeMode; got != mode {
+		return "", fmt.Errorf("branding colorSchemeMode is %q, want %q", got, mode)
+	}
+	return *style.ManagedLoginBrandingId, nil
+}
+
+func verifyBrandingDestroyed(
+	ctx context.Context, client verifierClient, pools recordedPools,
+) error {
+	_, err := client.DescribeManagedLoginBranding(ctx,
+		&cognitoidentityprovider.DescribeManagedLoginBrandingInput{
+			UserPoolId: new(pools.Primary.ID), ManagedLoginBrandingId: new(pools.BrandingID),
+		})
+	if _, ok := errors.AsType[*cognitotypes.ResourceNotFoundException](err); ok {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("describe destroyed branding: %w", err)
+	}
+	return fmt.Errorf("branding %s still exists", pools.BrandingID)
 }
 
 func verifyDomainPresent(
@@ -707,13 +785,16 @@ func verifyDestroyed(ctx context.Context, client verifierClient) error {
 			return fmt.Errorf("describe destroyed %s user pool: %w", name, err)
 		}
 	}
+	if err := verifyBrandingDestroyed(ctx, client, recorded); err != nil {
+		return err
+	}
 	if err := verifyClientDestroyed(ctx, client, recorded.Client); err != nil {
 		return err
 	}
 	if err := verifyDomainDestroyed(ctx, client, recorded.Domain); err != nil {
 		return err
 	}
-	fmt.Println("ok: Cognito user pools, client, domain, and user are gone")
+	fmt.Println("ok: Cognito user pools, client, branding, domain, and user are gone")
 	return nil
 }
 

@@ -1,0 +1,43 @@
+factory: {
+  imports:         { idp: 'github.com/cloudboss/unobin-library-aws//service/cognitoidp' }
+  library-configs: { idp: {} }
+  resources: {
+    pool: idp.managed-login-branding {
+      use-cognito-provided-values: true
+      client-id:                   'client'
+    }
+    client: idp.managed-login-branding {
+      use-cognito-provided-values: true
+      user-pool-id:                'pool'
+    }
+    wrong: idp.managed-login-branding {
+      use-cognito-provided-values: true
+      client-id:                   false
+      user-pool-id:                55
+    }
+    category: idp.managed-login-branding {
+      use-cognito-provided-values: true
+      user-pool-id:                'pool'
+      client-id:                   'client'
+      assets:                      [{ color-mode: 'LIGHT', extension: 'PNG' }]
+    }
+    color: idp.managed-login-branding {
+      use-cognito-provided-values: true
+      user-pool-id:                'pool'
+      client-id:                   'client'
+      assets:                      [{ category: 'FORM_LOGO', extension: 'PNG' }]
+    }
+    extension: idp.managed-login-branding {
+      use-cognito-provided-values: true
+      user-pool-id:                'pool'
+      client-id:                   'client'
+      assets:                      [{ category: 'FORM_LOGO', color-mode: 'LIGHT' }]
+    }
+    types: idp.managed-login-branding {
+      use-cognito-provided-values: true
+      user-pool-id:                'pool'
+      client-id:                   'client'
+      assets:                      [{ category: 1, color-mode: 2, extension: false }]
+    }
+  }
+}

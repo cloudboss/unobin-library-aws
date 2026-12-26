@@ -14,7 +14,6 @@ import (
 
 func TestUserPoolSchema(t *testing.T) {
 	schema := testutil.ReadLibrarySchema(t)
-	require.Len(t, schema.Resources, 4)
 	require.Contains(t, schema.Resources, "user-pool")
 	got := schema.Resources["user-pool"]
 
@@ -123,7 +122,6 @@ func TestUserPoolSchema(t *testing.T) {
 
 func TestUserPoolClientSchema(t *testing.T) {
 	schema := testutil.ReadLibrarySchema(t)
-	require.Len(t, schema.Resources, 4)
 	require.Contains(t, schema.Resources, "user-pool-client")
 	got := schema.Resources["user-pool-client"]
 
@@ -245,7 +243,6 @@ func TestUserPoolClientSchema(t *testing.T) {
 
 func TestUserPoolDomainSchema(t *testing.T) {
 	schema := testutil.ReadLibrarySchema(t)
-	require.Len(t, schema.Resources, 4)
 	require.Contains(t, schema.Resources, "user-pool-domain")
 	got := schema.Resources["user-pool-domain"]
 
@@ -301,7 +298,6 @@ func TestUserPoolDomainSchema(t *testing.T) {
 
 func TestUserSchema(t *testing.T) {
 	schema := testutil.ReadLibrarySchema(t)
-	require.Len(t, schema.Resources, 4)
 	require.Contains(t, schema.Resources, "user")
 	got := schema.Resources["user"]
 

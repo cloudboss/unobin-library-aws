@@ -8,6 +8,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	cognitoidentityprovider "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider"
+	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/document"
 	cognitotypes "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -67,6 +68,11 @@ func TestVerifyUpdatedAcceptsInPlaceChangesAndTagClear(t *testing.T) {
 	err := verifyUpdated(context.Background(), client)
 
 	require.NoError(t, err)
+	client.branding.ManagedLoginBrandingId = new("other")
+	require.ErrorContains(t, verifyUpdated(t.Context(), client), "branding ID")
+	client.branding.ManagedLoginBrandingId = new("style")
+	client.branding.Settings = document.NewLazyDocument(map[string]any{})
+	require.ErrorContains(t, verifyUpdated(t.Context(), client), "colorSchemeMode")
 }
 
 func TestVerifyUpdatedRejectsReplacement(t *testing.T) {
@@ -96,6 +102,7 @@ func TestVerifyDestroyedAcceptsTypedNotFound(t *testing.T) {
 	t.Setenv("VERIFY_BUILD_DIR", t.TempDir())
 	require.NoError(t, writeRecordedPools(expectedRecordedPools(testPrimaryID)))
 	client := &fakeVerifierClient{
+		brandingErr: &cognitotypes.ResourceNotFoundException{},
 		describeErrors: map[string]error{
 			testPrimaryID: &cognitotypes.ResourceNotFoundException{
 				Message: aws.String("primary is gone"),
@@ -129,6 +136,10 @@ func TestVerifyDestroyedAcceptsTypedNotFound(t *testing.T) {
 	err := verifyDestroyed(context.Background(), client)
 
 	require.NoError(t, err)
+	client.brandingErr = nil
+	require.ErrorContains(t, verifyDestroyed(t.Context(), client), "branding style still exists")
+	client.brandingErr = errors.New("denied")
+	require.ErrorIs(t, verifyDestroyed(t.Context(), client), client.brandingErr)
 }
 
 func TestVerifyDomainDestroyedAcceptsEmptySuccessfulDescriptions(t *testing.T) {
@@ -264,6 +275,8 @@ func TestManagedTagsExcludesAWSKeys(t *testing.T) {
 }
 
 type fakeVerifierClient struct {
+	branding              *cognitotypes.ManagedLoginBrandingType
+	brandingErr           error
 	listPages             map[string]*cognitoidentityprovider.ListUserPoolsOutput
 	describeOutputs       map[string]*cognitoidentityprovider.DescribeUserPoolOutput
 	describeErrors        map[string]error
@@ -277,6 +290,31 @@ type fakeVerifierClient struct {
 	describeClientErrors  map[string]error
 	getUserOutputs        map[string]*cognitoidentityprovider.AdminGetUserOutput
 	getUserErrors         map[string]error
+}
+
+func (c *fakeVerifierClient) DescribeManagedLoginBrandingByClient(
+	_ context.Context, in *cognitoidentityprovider.DescribeManagedLoginBrandingByClientInput,
+	_ ...func(*cognitoidentityprovider.Options),
+) (*cognitoidentityprovider.DescribeManagedLoginBrandingByClientOutput, error) {
+	if aws.ToString(in.UserPoolId) != testPrimaryID || aws.ToString(in.ClientId) != testClientID {
+		return nil, errors.New("unexpected pool or client")
+	}
+	return &cognitoidentityprovider.DescribeManagedLoginBrandingByClientOutput{
+		ManagedLoginBranding: c.branding,
+	}, c.brandingErr
+}
+
+func (c *fakeVerifierClient) DescribeManagedLoginBranding(
+	_ context.Context, in *cognitoidentityprovider.DescribeManagedLoginBrandingInput,
+	_ ...func(*cognitoidentityprovider.Options),
+) (*cognitoidentityprovider.DescribeManagedLoginBrandingOutput, error) {
+	if aws.ToString(in.UserPoolId) != testPrimaryID ||
+		aws.ToString(in.ManagedLoginBrandingId) != "style" {
+		return nil, errors.New("unexpected pool or branding ID")
+	}
+	return &cognitoidentityprovider.DescribeManagedLoginBrandingOutput{
+		ManagedLoginBranding: c.branding,
+	}, c.brandingErr
 }
 
 func (c *fakeVerifierClient) DescribeUserPoolDomain(
@@ -377,7 +415,17 @@ func updatedVerifierClient(
 ) *fakeVerifierClient {
 	primaryARN := userPoolARN(primaryID)
 	clearARN := userPoolARN(testClearID)
+	mode := "LIGHT"
+	if primaryName == primaryUpdatedName {
+		mode = "DARK"
+	}
 	return &fakeVerifierClient{
+		branding: &cognitotypes.ManagedLoginBrandingType{
+			UserPoolId: new(primaryID), ManagedLoginBrandingId: new("style"),
+			Settings: document.NewLazyDocument(map[string]any{
+				"categories": map[string]any{"global": map[string]any{"colorSchemeMode": mode}},
+			}),
+		},
 		listPages: map[string]*cognitoidentityprovider.ListUserPoolsOutput{
 			"": {
 				UserPools: []cognitotypes.UserPoolDescriptionType{
@@ -491,6 +539,7 @@ func userPoolOutput(
 func expectedRecordedPools(primaryID string) recordedPools {
 	creationDate := testCreationDate.Format(time.RFC3339Nano)
 	return recordedPools{
+		BrandingID: "style",
 		Primary: poolIdentity{
 			ID: primaryID, ARN: userPoolARN(primaryID), CreationDate: creationDate,
 		},

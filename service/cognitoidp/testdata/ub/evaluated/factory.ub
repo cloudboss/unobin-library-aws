@@ -1,0 +1,35 @@
+factory: {
+  imports: { idp: 'github.com/cloudboss/unobin-library-aws//service/cognitoidp' }
+  inputs: {
+    endpoint: { type: string }
+    pool:     { type: string }
+    client:   { type: string }
+    settings: { type: optional(string) }
+    defaults: { type: optional(boolean) }
+    assets: {
+      type: list(
+        object(
+          {
+            category:    string
+            color-mode:  string
+            extension:   string
+            bytes:       optional(string)
+            resource-id: optional(string)
+          },
+        ),
+      )
+    }
+  }
+  library-configs: {
+    idp: { endpoint-url: input.endpoint, region: 'us-east-1', max-attempts: 1 }
+  }
+  resources: {
+    style: idp.managed-login-branding {
+      user-pool-id:                input.pool
+      client-id:                   input.client
+      settings:                    input.settings
+      use-cognito-provided-values: input.defaults
+      assets:                      input.assets
+    }
+  }
+}
