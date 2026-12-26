@@ -23,7 +23,7 @@ import (
 	"github.com/cloudboss/unobin-library-aws/service/cognitoidp"
 )
 
-func brandingFactory(t *testing.T, name string) (*runtime.Executor, *check.Checker) {
+func cognitoFactory(t *testing.T, name string) (*runtime.Executor, *check.Checker) {
 	t.Helper()
 	lib := runtime.LibraryWithPath(cognitoidp.Library(),
 		"github.com/cloudboss/unobin-library-aws//service/cognitoidp")
@@ -40,19 +40,19 @@ func brandingFactory(t *testing.T, name string) (*runtime.Executor, *check.Check
 	require.NoError(t, err)
 	body := file.Factory.Body
 	checker := check.NewSyntax(body, libs, nil, "")
-	store, err := local.NewStore(t.TempDir(), "branding", "test", encrypters.Noop{})
+	store, err := local.NewStore(t.TempDir(), "cognito", "test", encrypters.Noop{})
 	require.NoError(t, err)
 	return &runtime.Executor{
 		DAG: checker.DAG(), SyntaxSource: &body, Libraries: libs, Store: store,
-		Factory: state.FactoryInfo{Name: "branding", Version: "v0", ContentRevision: "test"},
+		Factory: state.FactoryInfo{Name: "cognito", Version: "v0", ContentRevision: "test"},
 	}, checker
 }
 
 func TestBrandingCompile(t *testing.T) {
-	_, valid := brandingFactory(t, "valid")
+	_, valid := cognitoFactory(t, "valid")
 	require.NoError(t, valid.References(nil).Err())
 	require.NoError(t, valid.LiteralConstraints().Err())
-	_, invalid := brandingFactory(t, "invalid")
+	_, invalid := cognitoFactory(t, "invalid")
 	err := invalid.References(nil).Err()
 	for _, field := range []string{
 		`missing required input "user-pool-id"`, `missing required input "client-id"`,
@@ -63,7 +63,7 @@ func TestBrandingCompile(t *testing.T) {
 	}
 	assert.Equal(t, 3, strings.Count(err.Error(), "expected string, got integer"))
 	assert.Equal(t, 2, strings.Count(err.Error(), "expected string, got boolean"))
-	_, rules := brandingFactory(t, "rules")
+	_, rules := cognitoFactory(t, "rules")
 	require.NoError(t, rules.References(nil).Err())
 	err = rules.LiteralConstraints().Err()
 	for _, message := range []string{
@@ -78,7 +78,7 @@ func TestBrandingCompile(t *testing.T) {
 
 func brandingExecutor(t *testing.T) *runtime.Executor {
 	t.Helper()
-	executor, checker := brandingFactory(t, "evaluated")
+	executor, checker := cognitoFactory(t, "evaluated")
 	require.NoError(t, checker.References(nil).Err())
 	require.NoError(t, checker.LiteralConstraints().Err())
 	executor.Inputs = map[string]any{

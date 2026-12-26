@@ -1,0 +1,29 @@
+factory: {
+  imports:         { idp: 'github.com/cloudboss/unobin-library-aws//service/cognitoidp' }
+  library-configs: { idp: {} }
+  resources: {
+    minimal: idp.identity-provider {
+      user-pool-id:     ''
+      provider-name:    '東京'
+      provider-type:    'OIDC'
+      provider-details: {}
+    }
+    full: idp.identity-provider {
+      user-pool-id:      'pool'
+      provider-name:     'Example'
+      provider-type:     'SAML'
+      provider-details:  { MetadataURL: 'https://example.org/metadata' }
+      attribute-mapping: { email: 'mail' }
+      idp-identifiers:   [' example+1@a.b-', ' example+1@a.b-']
+    }
+  }
+  outputs: {
+    user-pool-id:      { value: resource.full.user-pool-id }
+    provider-name:     { value: resource.full.provider-name }
+    provider-type:     { value: resource.full.provider-type }
+    provider-details:  { value: resource.full.provider-details }
+    attribute-mapping: { value: resource.full.attribute-mapping }
+    idp-identifiers:   { value: resource.full.idp-identifiers }
+    region:            { value: resource.full.region }
+  }
+}

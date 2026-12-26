@@ -1,0 +1,13 @@
+factory: {
+  imports:         { idp: 'github.com/cloudboss/unobin-library-aws//service/cognitoidp' }
+  library-configs: { idp: {} }
+  resources: {
+    wrong: idp.identity-provider {
+      user-pool-id:     'pool'
+      provider-name:    ''
+      provider-type:    'saml'
+      provider-details: {}
+      idp-identifiers:  ['a/b']
+    }
+  }
+}

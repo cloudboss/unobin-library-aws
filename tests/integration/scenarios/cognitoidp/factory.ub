@@ -1,8 +1,8 @@
 factory: {
   description: '''>-
-    Manages two Cognito user pools, one app client with managed login branding, one
-    domain, and one user. The update changes the primary pool, app client, branding,
-    domain, and user in place, and clears all managed tags from the second pool.
+    Manages two Cognito user pools, one app client with managed login branding, one identity
+    provider, one domain, and one user. The update changes the primary pool, app client, branding,
+    provider scopes, domain, and user in place, and clears all managed tags from the second pool.
     '''
 
   imports: {
@@ -54,6 +54,10 @@ factory: {
       type:    boolean
       default: false
     }
+    provider-scopes: {
+      type:    string
+      default: 'openid email'
+    }
     branding-settings: {
       type:    string
       default: '{"categories":{"global":{"colorSchemeMode":"LIGHT"}}}'
@@ -95,6 +99,16 @@ factory: {
       auth-session-validity:   input.client-auth-session-validity
       enable-token-revocation: input.client-enable-token-revocation
     }
+    google: aws-cognitoidp.identity-provider {
+      user-pool-id:  resource.primary.user-pool-id
+      provider-name: 'Google'
+      provider-type: 'Google'
+      provider-details: {
+        'client_id':        'unobin-it.apps.googleusercontent.com'
+        'client_secret':    'unobin-it-example'
+        'authorize_scopes': input.provider-scopes
+      }
+    }
     branding: aws-cognitoidp.managed-login-branding {
       user-pool-id: resource.primary.user-pool-id
       client-id:    resource.primary-client.id
@@ -124,6 +138,7 @@ factory: {
     clear-tier:     { value: resource.clear.user-pool-tier }
     client-id:      { value: resource.primary-client.id }
     client-name:    { value: resource.primary-client.name }
+    provider-name:  { value: resource.google.provider-name }
     branding-id:    { value: resource.branding.managed-login-branding-id }
     client-secret:  { value: resource.primary-client.client-secret }
     domain:         { value: resource.primary-domain.domain }

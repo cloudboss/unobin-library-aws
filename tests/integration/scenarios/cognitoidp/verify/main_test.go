@@ -68,6 +68,12 @@ func TestVerifyUpdatedAcceptsInPlaceChangesAndTagClear(t *testing.T) {
 	err := verifyUpdated(context.Background(), client)
 
 	require.NoError(t, err)
+	client.provider.CreationDate = new(testCreationDate.Add(time.Minute))
+	require.ErrorContains(t, verifyUpdated(t.Context(), client), "identity provider creation time")
+	client.provider.CreationDate = new(testCreationDate)
+	client.provider.ProviderDetails["authorize_scopes"] = "openid email"
+	require.ErrorContains(t, verifyUpdated(t.Context(), client), "provider scopes")
+	client.provider.ProviderDetails["authorize_scopes"] = "openid email profile"
 	client.branding.ManagedLoginBrandingId = new("other")
 	require.ErrorContains(t, verifyUpdated(t.Context(), client), "branding ID")
 	client.branding.ManagedLoginBrandingId = new("style")
@@ -102,6 +108,7 @@ func TestVerifyDestroyedAcceptsTypedNotFound(t *testing.T) {
 	t.Setenv("VERIFY_BUILD_DIR", t.TempDir())
 	require.NoError(t, writeRecordedPools(expectedRecordedPools(testPrimaryID)))
 	client := &fakeVerifierClient{
+		providerErr: &cognitotypes.ResourceNotFoundException{},
 		brandingErr: &cognitotypes.ResourceNotFoundException{},
 		describeErrors: map[string]error{
 			testPrimaryID: &cognitotypes.ResourceNotFoundException{
@@ -136,6 +143,11 @@ func TestVerifyDestroyedAcceptsTypedNotFound(t *testing.T) {
 	err := verifyDestroyed(context.Background(), client)
 
 	require.NoError(t, err)
+	client.providerErr = nil
+	require.ErrorContains(t, verifyDestroyed(t.Context(), client), "identity provider still exists")
+	client.providerErr = errors.New("denied")
+	require.ErrorIs(t, verifyDestroyed(t.Context(), client), client.providerErr)
+	client.providerErr = &cognitotypes.ResourceNotFoundException{}
 	client.brandingErr = nil
 	require.ErrorContains(t, verifyDestroyed(t.Context(), client), "branding style still exists")
 	client.brandingErr = errors.New("denied")
@@ -275,6 +287,8 @@ func TestManagedTagsExcludesAWSKeys(t *testing.T) {
 }
 
 type fakeVerifierClient struct {
+	provider              *cognitotypes.IdentityProviderType
+	providerErr           error
 	branding              *cognitotypes.ManagedLoginBrandingType
 	brandingErr           error
 	listPages             map[string]*cognitoidentityprovider.ListUserPoolsOutput
@@ -290,6 +304,17 @@ type fakeVerifierClient struct {
 	describeClientErrors  map[string]error
 	getUserOutputs        map[string]*cognitoidentityprovider.AdminGetUserOutput
 	getUserErrors         map[string]error
+}
+
+func (c *fakeVerifierClient) DescribeIdentityProvider(
+	_ context.Context, in *cognitoidentityprovider.DescribeIdentityProviderInput,
+	_ ...func(*cognitoidentityprovider.Options),
+) (*cognitoidentityprovider.DescribeIdentityProviderOutput, error) {
+	if aws.ToString(in.UserPoolId) != testPrimaryID || aws.ToString(in.ProviderName) != "Google" {
+		return nil, errors.New("unexpected pool or identity provider")
+	}
+	return &cognitoidentityprovider.DescribeIdentityProviderOutput{IdentityProvider: c.provider},
+		c.providerErr
 }
 
 func (c *fakeVerifierClient) DescribeManagedLoginBrandingByClient(
@@ -415,11 +440,19 @@ func updatedVerifierClient(
 ) *fakeVerifierClient {
 	primaryARN := userPoolARN(primaryID)
 	clearARN := userPoolARN(testClearID)
+	scopes := "openid email"
 	mode := "LIGHT"
 	if primaryName == primaryUpdatedName {
+		scopes = "openid email profile"
 		mode = "DARK"
 	}
 	return &fakeVerifierClient{
+		provider: &cognitotypes.IdentityProviderType{
+			UserPoolId: new(primaryID), ProviderName: new("Google"), ProviderType: "Google",
+			CreationDate: new(testCreationDate), ProviderDetails: map[string]string{
+				"client_id": "unobin-it.apps.googleusercontent.com", "authorize_scopes": scopes,
+			},
+		},
 		branding: &cognitotypes.ManagedLoginBrandingType{
 			UserPoolId: new(primaryID), ManagedLoginBrandingId: new("style"),
 			Settings: document.NewLazyDocument(map[string]any{
@@ -539,7 +572,8 @@ func userPoolOutput(
 func expectedRecordedPools(primaryID string) recordedPools {
 	creationDate := testCreationDate.Format(time.RFC3339Nano)
 	return recordedPools{
-		BrandingID: "style",
+		ProviderCreated: creationDate,
+		BrandingID:      "style",
 		Primary: poolIdentity{
 			ID: primaryID, ARN: userPoolARN(primaryID), CreationDate: creationDate,
 		},

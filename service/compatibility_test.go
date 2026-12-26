@@ -22,7 +22,7 @@ func TestLibraryCompatibility(t *testing.T) {
 			}
 			switch name {
 			case "applicationautoscaling", "cloudfront", "cloudwatch", "cloudwatchlogs",
-				"codebuild", "dynamodb", "ec2", "ecr", "eks", "eventbridge", "iam", "kms",
+				"codebuild", "cognitoidp", "dynamodb", "ec2", "ecr", "eks", "eventbridge", "iam", "kms",
 				"lambda", "s3", "scheduler", "ses", "sfn", "sns", "sqs", "wafv2":
 				want = runtime.LibraryCompatibility{
 					RequiredAPI:            "1.1",

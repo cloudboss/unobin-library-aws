@@ -29,6 +29,11 @@ const (
 )
 
 type verifierClient interface {
+	DescribeIdentityProvider(
+		context.Context,
+		*cognitoidentityprovider.DescribeIdentityProviderInput,
+		...func(*cognitoidentityprovider.Options),
+	) (*cognitoidentityprovider.DescribeIdentityProviderOutput, error)
 	DescribeManagedLoginBrandingByClient(
 		context.Context,
 		*cognitoidentityprovider.DescribeManagedLoginBrandingByClientInput,
@@ -126,12 +131,13 @@ type observedUser struct {
 }
 
 type recordedPools struct {
-	BrandingID string         `json:"branding_id"`
-	Primary    poolIdentity   `json:"primary"`
-	Clear      poolIdentity   `json:"clear"`
-	Client     clientIdentity `json:"client"`
-	Domain     domainIdentity `json:"domain"`
-	User       userIdentity   `json:"user"`
+	ProviderCreated string         `json:"provider_created"`
+	BrandingID      string         `json:"branding_id"`
+	Primary         poolIdentity   `json:"primary"`
+	Clear           poolIdentity   `json:"clear"`
+	Client          clientIdentity `json:"client"`
+	Domain          domainIdentity `json:"domain"`
+	User            userIdentity   `json:"user"`
 }
 
 type poolIdentity struct {
@@ -234,13 +240,18 @@ func verifyApplied(ctx context.Context, client verifierClient) error {
 	if err != nil {
 		return err
 	}
+	created, err := verifyProvider(ctx, client, primary.id, "openid email")
+	if err != nil {
+		return err
+	}
 	return writeRecordedPools(recordedPools{
-		BrandingID: brandingID,
-		Primary:    identityFromObserved(primary),
-		Clear:      identityFromObserved(clear),
-		Client:     clientIdentityFromObserved(clientOutput),
-		Domain:     domainIdentityFromObserved(domain),
-		User:       userIdentityFromObserved(userOutput),
+		ProviderCreated: created,
+		BrandingID:      brandingID,
+		Primary:         identityFromObserved(primary),
+		Clear:           identityFromObserved(clear),
+		Client:          clientIdentityFromObserved(clientOutput),
+		Domain:          domainIdentityFromObserved(domain),
+		User:            userIdentityFromObserved(userOutput),
 	})
 }
 
@@ -273,6 +284,13 @@ func verifyUpdated(ctx context.Context, client verifierClient) error {
 	}
 	if err := verifyClientIdentity(clientOutput, recorded.Client); err != nil {
 		return err
+	}
+	created, err := verifyProvider(ctx, client, primary.id, "openid email profile")
+	if err != nil {
+		return err
+	}
+	if created != recorded.ProviderCreated {
+		return errors.New("identity provider creation time changed")
 	}
 	brandingID, err := verifyBranding(ctx, client, clientOutput, "DARK")
 	if err != nil {
@@ -313,6 +331,47 @@ func verifyUpdated(ctx context.Context, client verifierClient) error {
 		return err
 	}
 	return verifyIdentity("clear", clear, recorded.Clear)
+}
+
+func verifyProvider(
+	ctx context.Context, client verifierClient, poolID, scopes string,
+) (string, error) {
+	result, err := client.DescribeIdentityProvider(ctx,
+		&cognitoidentityprovider.DescribeIdentityProviderInput{
+			UserPoolId: new(poolID), ProviderName: new("Google"),
+		})
+	if err != nil {
+		return "", fmt.Errorf("describe Google identity provider: %w", err)
+	}
+	if result == nil || result.IdentityProvider == nil {
+		return "", errors.New("missing identity provider")
+	}
+	p := result.IdentityProvider
+	if aws.ToString(p.UserPoolId) != poolID || aws.ToString(p.ProviderName) != "Google" ||
+		p.ProviderType != cognitotypes.IdentityProviderTypeTypeGoogle || p.CreationDate == nil {
+		return "", errors.New("unexpected identity provider")
+	}
+	if p.ProviderDetails["client_id"] != "unobin-it.apps.googleusercontent.com" {
+		return "", errors.New("unexpected identity provider client ID")
+	}
+	if p.ProviderDetails["authorize_scopes"] != scopes {
+		return "", fmt.Errorf("expected identity provider scopes %q", scopes)
+	}
+	return p.CreationDate.UTC().Format(time.RFC3339Nano), nil
+}
+
+func verifyProviderDestroyed(ctx context.Context, client verifierClient, poolID string) error {
+	_, err := client.DescribeIdentityProvider(ctx,
+		&cognitoidentityprovider.DescribeIdentityProviderInput{
+			UserPoolId: new(poolID), ProviderName: new("Google"),
+		})
+	if _, ok := errors.AsType[*cognitotypes.ResourceNotFoundException](err); ok {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("describe destroyed identity provider: %w", err)
+	}
+	return errors.New("identity provider still exists")
 }
 
 func verifyBranding(
@@ -785,6 +844,9 @@ func verifyDestroyed(ctx context.Context, client verifierClient) error {
 			return fmt.Errorf("describe destroyed %s user pool: %w", name, err)
 		}
 	}
+	if err := verifyProviderDestroyed(ctx, client, recorded.Primary.ID); err != nil {
+		return err
+	}
 	if err := verifyBrandingDestroyed(ctx, client, recorded); err != nil {
 		return err
 	}
@@ -794,7 +856,7 @@ func verifyDestroyed(ctx context.Context, client verifierClient) error {
 	if err := verifyDomainDestroyed(ctx, client, recorded.Domain); err != nil {
 		return err
 	}
-	fmt.Println("ok: Cognito user pools, client, branding, domain, and user are gone")
+	fmt.Println("ok: Cognito user pools, client, provider, branding, domain and user are gone")
 	return nil
 }
 

@@ -1,0 +1,24 @@
+factory: {
+  imports:         { idp: 'github.com/cloudboss/unobin-library-aws//service/cognitoidp' }
+  library-configs: { idp: { endpoint-url: input.endpoint, region: input.region, max-attempts: 1 } }
+  inputs: {
+    endpoint:    { type: string }
+    region:      { type: string }
+    pool:        { type: string }
+    name:        { type: string }
+    kind:        { type: string }
+    details:     { type: map(string) }
+    mapping:     { type: optional(map(string)) }
+    identifiers: { type: optional(list(string)) }
+  }
+  resources: {
+    provider: idp.identity-provider {
+      user-pool-id:      input.pool
+      provider-name:     input.name
+      provider-type:     input.kind
+      provider-details:  input.details
+      attribute-mapping: input.mapping
+      idp-identifiers:   input.identifiers
+    }
+  }
+}

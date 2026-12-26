@@ -23,11 +23,15 @@ func Library() *runtime.Library {
 		Name:        "aws-cognitoidp",
 		Description: "AWS Cognito Identity Provider library for Unobin.",
 		Compatibility: runtime.LibraryCompatibility{
-			RequiredAPI:            "1.0",
+			RequiredAPI:            "1.1",
 			SuggestedUnobinVersion: "v0.13.0",
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
+			"identity-provider": makeResource[
+				svc.IdentityProviderResource,
+				*svc.IdentityProviderResourceOutput,
+			](),
 			"managed-login-branding": makeResource[
 				svc.ManagedLoginBrandingResource,
 				*svc.ManagedLoginBrandingResourceOutput,
