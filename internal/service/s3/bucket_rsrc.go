@@ -99,11 +99,6 @@ func (r *BucketResource) Migrate(
 	}
 }
 
-// ReplaceFields lists the inputs that require a new bucket when changed.
-func (r *BucketResource) ReplaceFields() []string {
-	return []string{"bucket", "bucket-namespace", "object-lock-enabled"}
-}
-
 // Constraints declares the rules S3 places on the bucket's configuration
 // blocks: each block's enums and cross-field requirements, the per-rule rules
 // of the cors, lifecycle, routing, and grant lists, the cors method values and
