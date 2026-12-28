@@ -132,7 +132,10 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 				constraint.Present(r.ObjectLock.Rule.DefaultRetention.Years))).
 			Message("object-lock retention requires days or years"),
 		constraint.ForbiddenWith(r.Website.RedirectAllRequestsTo,
-			r.Website.IndexDocument, r.Website.ErrorDocument, r.Website.RoutingRules),
+			r.Website.IndexDocument, r.Website.ErrorDocument),
+		constraint.When(constraint.Present(r.Website.RedirectAllRequestsTo)).
+			Require(constraint.MaxItems(r.Website.RoutingRules, 0)).
+			Message("routing-rules cannot be used with redirect-all-requests-to"),
 		constraint.When(constraint.Present(r.Website)).
 			Require(constraint.Any(constraint.Present(r.Website.IndexDocument),
 				constraint.Present(r.Website.RedirectAllRequestsTo))).

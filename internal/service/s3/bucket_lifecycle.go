@@ -34,18 +34,16 @@ type BucketLifecycle struct {
 // is Enabled or Disabled. A rule scopes its objects with Filter (an empty or
 // absent filter matches every object) and takes at least one action: an
 // expiration, a list of transitions, a noncurrent-version expiration or
-// transitions, or an incomplete-multipart-upload abort. The rules inside the
-// transition lists are API-validated: a constraint cannot reach a list inside
-// a list element.
+// transitions, or an incomplete-multipart-upload abort.
 type BucketLifecycleRule struct {
-	ID                             string                        `ub:"id"`
-	Status                         string                        `ub:"status"`
-	Filter                         *BucketLifecycleFilter        `ub:"filter"`
-	Expiration                     *BucketLifecycleExpiration    `ub:"expiration"`
-	Transitions                    []BucketLifecycleTransition   `ub:"transitions"`
-	NoncurrentVersionExpiration    *BucketLifecycleNCExpiration  `ub:"noncurrent-version-expiration"`
-	NoncurrentVersionTransitions   []BucketLifecycleNCTransition `ub:"noncurrent-version-transitions"`
-	AbortIncompleteMultipartUpload *BucketLifecycleAbortUpload   `ub:"abort-incomplete-multipart-upload"`
+	ID                             string                         `ub:"id"`
+	Status                         string                         `ub:"status"`
+	Filter                         *BucketLifecycleFilter         `ub:"filter"`
+	Expiration                     *BucketLifecycleExpiration     `ub:"expiration"`
+	Transitions                    *[]BucketLifecycleTransition   `ub:"transitions"`
+	NoncurrentVersionExpiration    *BucketLifecycleNCExpiration   `ub:"noncurrent-version-expiration"`
+	NoncurrentVersionTransitions   *[]BucketLifecycleNCTransition `ub:"noncurrent-version-transitions"`
+	AbortIncompleteMultipartUpload *BucketLifecycleAbortUpload    `ub:"abort-incomplete-multipart-upload"`
 }
 
 // BucketLifecycleFilter scopes a rule to a subset of objects. Exactly one of
@@ -68,10 +66,10 @@ type BucketLifecycleTag struct {
 // BucketLifecycleAnd combines several predicates a rule must match all
 // of: an optional prefix, a set of tags, and object-size bounds.
 type BucketLifecycleAnd struct {
-	Prefix                *string           `ub:"prefix"`
-	Tags                  map[string]string `ub:"tags"`
-	ObjectSizeGreaterThan *int64            `ub:"object-size-greater-than"`
-	ObjectSizeLessThan    *int64            `ub:"object-size-less-than"`
+	Prefix                *string            `ub:"prefix"`
+	Tags                  *map[string]string `ub:"tags"`
+	ObjectSizeGreaterThan *int64             `ub:"object-size-greater-than"`
+	ObjectSizeLessThan    *int64             `ub:"object-size-less-than"`
 }
 
 // BucketLifecycleExpiration expires the current object version. Exactly one of
@@ -171,20 +169,20 @@ func lifecycleRules(in []BucketLifecycleRule) ([]s3types.LifecycleRule, error) {
 			}
 			out.Expiration = expiration
 		}
-		if len(rule.Transitions) > 0 {
-			transitions, err := lifecycleTransitions(rule.Transitions)
+		if transitions := ptr.Value(rule.Transitions); len(transitions) > 0 {
+			sdkTransitions, err := lifecycleTransitions(transitions)
 			if err != nil {
 				return nil, err
 			}
-			out.Transitions = transitions
+			out.Transitions = sdkTransitions
 		}
 		if rule.NoncurrentVersionExpiration != nil {
 			out.NoncurrentVersionExpiration =
 				lifecycleNoncurrentVersionExpiration(rule.NoncurrentVersionExpiration)
 		}
-		if len(rule.NoncurrentVersionTransitions) > 0 {
+		if ncTransitions := ptr.Value(rule.NoncurrentVersionTransitions); len(ncTransitions) > 0 {
 			out.NoncurrentVersionTransitions =
-				lifecycleNoncurrentVersionTransitions(rule.NoncurrentVersionTransitions)
+				lifecycleNoncurrentVersionTransitions(ncTransitions)
 		}
 		if rule.AbortIncompleteMultipartUpload != nil {
 			out.AbortIncompleteMultipartUpload =
@@ -227,8 +225,8 @@ func lifecycleFilterAnd(in *BucketLifecycleAnd) *s3types.LifecycleRuleAndOperato
 	if in.Prefix != nil {
 		out.Prefix = in.Prefix
 	}
-	if len(in.Tags) > 0 {
-		out.Tags = bucketTags(in.Tags)
+	if tags := ptr.Value(in.Tags); len(tags) > 0 {
+		out.Tags = bucketTags(tags)
 	}
 	if in.ObjectSizeGreaterThan != nil {
 		out.ObjectSizeGreaterThan = in.ObjectSizeGreaterThan

@@ -109,6 +109,35 @@ func TestBucketObjectLockReplacement(t *testing.T) {
 		map[string][]string{"object-lock-enabled": {"pending"}}, false))
 }
 
+func TestBucketWebsiteRedirectOnly(t *testing.T) {
+	schema := testutil.ReadLibrarySchema(t).Resources["bucket"]
+	rule := map[string]any{"host-name": "example.com"}
+
+	for name, website := range map[string]map[string]any{
+		"omitted routing rules": {"redirect-all-requests-to": rule},
+		"null routing rules":    {"redirect-all-requests-to": rule, "routing-rules": nil},
+		"empty routing rules":   {"redirect-all-requests-to": rule, "routing-rules": []any{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			in := map[string]any{"bucket": "assets", "website": website}
+			require.Empty(t, testutil.CheckConstraints(t, schema, in))
+		})
+	}
+
+	t.Run("non-empty routing rules rejected", func(t *testing.T) {
+		in := map[string]any{
+			"bucket": "assets",
+			"website": map[string]any{
+				"redirect-all-requests-to": rule,
+				"routing-rules": []any{
+					map[string]any{"redirect": map[string]any{"host-name": "other.example.com"}},
+				},
+			},
+		}
+		require.NotEmpty(t, testutil.CheckConstraints(t, schema, in))
+	})
+}
+
 func TestS3Schemas(t *testing.T) {
 	schema := testutil.ReadLibrarySchema(t)
 
@@ -126,10 +155,10 @@ func TestS3Schemas(t *testing.T) {
 				"cors": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
 					{Name: "rules", Type: typecheck.TList(typecheck.TObject([]typecheck.ObjectField{
 						{Name: "id", Type: typecheck.TString(), Optional: true},
-						{Name: "allowed-headers", Type: typecheck.TList(typecheck.TString())},
+						{Name: "allowed-headers", Type: typecheck.TList(typecheck.TString()), Optional: true},
 						{Name: "allowed-methods", Type: typecheck.TList(typecheck.TString())},
 						{Name: "allowed-origins", Type: typecheck.TList(typecheck.TString())},
-						{Name: "expose-headers", Type: typecheck.TList(typecheck.TString())},
+						{Name: "expose-headers", Type: typecheck.TList(typecheck.TString()), Optional: true},
 						{Name: "max-age-seconds", Type: typecheck.TInteger(), Optional: true},
 					}))},
 				})),
@@ -153,7 +182,7 @@ func TestS3Schemas(t *testing.T) {
 							{Name: "object-size-less-than", Type: typecheck.TInteger(), Optional: true},
 							{Name: "and", Type: typecheck.TObject([]typecheck.ObjectField{
 								{Name: "prefix", Type: typecheck.TString(), Optional: true},
-								{Name: "tags", Type: typecheck.TMap(typecheck.TString())},
+								{Name: "tags", Type: typecheck.TMap(typecheck.TString()), Optional: true},
 								{Name: "object-size-greater-than", Type: typecheck.TInteger(), Optional: true},
 								{Name: "object-size-less-than", Type: typecheck.TInteger(), Optional: true},
 							}), Optional: true},
@@ -167,7 +196,7 @@ func TestS3Schemas(t *testing.T) {
 							{Name: "date", Type: typecheck.TString(), Optional: true},
 							{Name: "days", Type: typecheck.TInteger(), Optional: true},
 							{Name: "storage-class", Type: typecheck.TString()},
-						}))},
+						})), Optional: true},
 						{Name: "noncurrent-version-expiration", Type: typecheck.TObject([]typecheck.ObjectField{
 							{Name: "noncurrent-days", Type: typecheck.TInteger(), Optional: true},
 							{Name: "newer-noncurrent-versions", Type: typecheck.TInteger(), Optional: true},
@@ -179,6 +208,7 @@ func TestS3Schemas(t *testing.T) {
 								{Name: "newer-noncurrent-versions", Type: typecheck.TInteger(), Optional: true},
 								{Name: "storage-class", Type: typecheck.TString()},
 							})),
+							Optional: true,
 						},
 						{Name: "abort-incomplete-multipart-upload", Type: typecheck.TObject([]typecheck.ObjectField{
 							{Name: "days-after-initiation", Type: typecheck.TInteger(), Optional: true},
@@ -196,7 +226,7 @@ func TestS3Schemas(t *testing.T) {
 							{Name: "uri", Type: typecheck.TString(), Optional: true},
 						}), Optional: true},
 						{Name: "permission", Type: typecheck.TString()},
-					}))},
+					})), Optional: true},
 					{Name: "target-object-key-format", Type: typecheck.TObject([]typecheck.ObjectField{
 						{Name: "partitioned-prefix", Type: typecheck.TObject([]typecheck.ObjectField{
 							{Name: "partition-date-source", Type: typecheck.TString()},
@@ -251,7 +281,7 @@ func TestS3Schemas(t *testing.T) {
 							{Name: "replace-key-prefix-with", Type: typecheck.TString(), Optional: true},
 							{Name: "replace-key-with", Type: typecheck.TString(), Optional: true},
 						}), Optional: true},
-					}))},
+					})), Optional: true},
 				})),
 			},
 			Outputs: map[string]typecheck.Type{
@@ -350,8 +380,15 @@ func TestS3Schemas(t *testing.T) {
 					Kind: "forbidden-with",
 					Fields: []string{
 						"input.website.redirect-all-requests-to", "input.website.index-document",
-						"input.website.error-document", "input.website.routing-rules",
+						"input.website.error-document",
 					},
+				},
+				{
+					Kind: "predicate",
+					When: "(input.website.redirect-all-requests-to != null)",
+					Require: "(input.website.routing-rules == null || " +
+						"@core.length(input.website.routing-rules) <= 0)",
+					Message: "routing-rules cannot be used with redirect-all-requests-to",
 				},
 				{
 					Kind: "predicate",

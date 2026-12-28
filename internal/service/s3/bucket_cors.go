@@ -29,12 +29,12 @@ type BucketCors struct {
 // AllowedOrigins are required. AllowedMethods values are GET, PUT, POST,
 // DELETE, and HEAD; Bucket's Constraints declare the rule.
 type BucketCorsRule struct {
-	ID             *string  `ub:"id"`
-	AllowedHeaders []string `ub:"allowed-headers"`
-	AllowedMethods []string `ub:"allowed-methods"`
-	AllowedOrigins []string `ub:"allowed-origins"`
-	ExposeHeaders  []string `ub:"expose-headers"`
-	MaxAgeSeconds  *int64   `ub:"max-age-seconds"`
+	ID             *string   `ub:"id"`
+	AllowedHeaders *[]string `ub:"allowed-headers"`
+	AllowedMethods []string  `ub:"allowed-methods"`
+	AllowedOrigins []string  `ub:"allowed-origins"`
+	ExposeHeaders  *[]string `ub:"expose-headers"`
+	MaxAgeSeconds  *int64    `ub:"max-age-seconds"`
 }
 
 // reconcileCors writes the bucket's CORS configuration when desired differs from
@@ -76,8 +76,8 @@ func corsRules(in []BucketCorsRule) []s3types.CORSRule {
 		if rule.ID != nil {
 			out.ID = rule.ID
 		}
-		if len(rule.AllowedHeaders) > 0 {
-			out.AllowedHeaders = rule.AllowedHeaders
+		if headers := ptr.Value(rule.AllowedHeaders); len(headers) > 0 {
+			out.AllowedHeaders = headers
 		}
 		if len(rule.AllowedMethods) > 0 {
 			out.AllowedMethods = rule.AllowedMethods
@@ -85,8 +85,8 @@ func corsRules(in []BucketCorsRule) []s3types.CORSRule {
 		if len(rule.AllowedOrigins) > 0 {
 			out.AllowedOrigins = rule.AllowedOrigins
 		}
-		if len(rule.ExposeHeaders) > 0 {
-			out.ExposeHeaders = rule.ExposeHeaders
+		if headers := ptr.Value(rule.ExposeHeaders); len(headers) > 0 {
+			out.ExposeHeaders = headers
 		}
 		out.MaxAgeSeconds = ptr.Int32(rule.MaxAgeSeconds)
 		rules = append(rules, out)

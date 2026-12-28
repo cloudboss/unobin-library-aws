@@ -7,6 +7,8 @@ import (
 	s3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/cloudboss/unobin/pkg/runtime"
+
+	"github.com/cloudboss/unobin-library-aws/internal/ptr"
 )
 
 // BucketLogging is the bucket's server access logging configuration.
@@ -19,7 +21,7 @@ import (
 type BucketLogging struct {
 	TargetBucket          string                              `ub:"target-bucket"`
 	TargetPrefix          string                              `ub:"target-prefix"`
-	TargetGrants          []BucketLoggingTargetGrant          `ub:"target-grants"`
+	TargetGrants          *[]BucketLoggingTargetGrant         `ub:"target-grants"`
 	TargetObjectKeyFormat *BucketLoggingTargetObjectKeyFormat `ub:"target-object-key-format"`
 }
 
@@ -71,8 +73,8 @@ func reconcileLogging(
 			TargetBucket: aws.String(desired.TargetBucket),
 			TargetPrefix: aws.String(desired.TargetPrefix),
 		}
-		if len(desired.TargetGrants) > 0 {
-			enabled.TargetGrants = loggingTargetGrants(desired.TargetGrants)
+		if grants := ptr.Value(desired.TargetGrants); len(grants) > 0 {
+			enabled.TargetGrants = loggingTargetGrants(grants)
 		}
 		if desired.TargetObjectKeyFormat != nil {
 			enabled.TargetObjectKeyFormat = loggingKeyFormat(desired.TargetObjectKeyFormat)

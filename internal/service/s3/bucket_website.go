@@ -7,6 +7,8 @@ import (
 	s3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/cloudboss/unobin/pkg/runtime"
+
+	"github.com/cloudboss/unobin-library-aws/internal/ptr"
 )
 
 // websiteNotFoundCodes are the S3 codes that mean no website configuration is
@@ -26,7 +28,7 @@ type BucketWebsite struct {
 	IndexDocument         *BucketWebsiteIndexDocument `ub:"index-document"`
 	ErrorDocument         *BucketWebsiteErrorDocument `ub:"error-document"`
 	RedirectAllRequestsTo *BucketWebsiteRedirectAll   `ub:"redirect-all-requests-to"`
-	RoutingRules          []BucketWebsiteRoutingRule  `ub:"routing-rules"`
+	RoutingRules          *[]BucketWebsiteRoutingRule `ub:"routing-rules"`
 }
 
 // BucketWebsiteIndexDocument names the suffix appended to a request for a
@@ -119,8 +121,8 @@ func websiteConfiguration(desired *BucketWebsite) *s3types.WebsiteConfiguration 
 	if desired.RedirectAllRequestsTo != nil {
 		config.RedirectAllRequestsTo = websiteRedirectAll(desired.RedirectAllRequestsTo)
 	}
-	if len(desired.RoutingRules) > 0 {
-		config.RoutingRules = websiteRoutingRules(desired.RoutingRules)
+	if rules := ptr.Value(desired.RoutingRules); len(rules) > 0 {
+		config.RoutingRules = websiteRoutingRules(rules)
 	}
 	return config
 }
