@@ -432,3 +432,64 @@ func TestBucketCreateCleansUpOnFailure(t *testing.T) {
 		})
 	}
 }
+
+func TestBucketCreateOwnershipAndConfig(t *testing.T) {
+	t.Run("sends object ownership header on CreateBucket", func(t *testing.T) {
+		var ownership string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				ownership = req.Header.Get("x-amz-object-ownership")
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+		r := &BucketResource{
+			Bucket:            "assets",
+			OwnershipControls: &BucketOwnershipControls{ObjectOwnership: "BucketOwnerEnforced"},
+		}
+		_, err := r.create(t.Context(), client, "us-west-2")
+		require.NoError(t, err)
+		assert.Equal(t, "BucketOwnerEnforced", ownership)
+	})
+
+	t.Run("does not drop LocationConstraint on standard AWS MalformedXML", func(t *testing.T) {
+		var attempts int
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				attempts++
+				return &http.Response{
+					StatusCode: http.StatusBadRequest,
+					Body: io.NopCloser(strings.NewReader(
+						"<Error><Code>MalformedXML</Code><Message>bad xml</Message></Error>",
+					)),
+				}, nil
+			}),
+		})
+		r := &BucketResource{Bucket: "assets"}
+		_, err := r.create(t.Context(), client, "us-west-2")
+		require.ErrorContains(t, err, "MalformedXML")
+		assert.Equal(t, 1, attempts)
+	})
+}
+
+func TestBucketReadUsesBucketRegionForARN(t *testing.T) {
+	client := s3ClientFromConfig(aws.Config{
+		Region:      "us-east-1",
+		Credentials: aws.AnonymousCredentials{},
+		HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"X-Amz-Bucket-Region": {"us-gov-west-1"}},
+				Body:       http.NoBody,
+			}, nil
+		}),
+	})
+	r := &BucketResource{Bucket: "assets"}
+	out, err := r.read(t.Context(), client, "us-east-1")
+	require.NoError(t, err)
+	assert.Equal(t, "arn:aws-us-gov:s3:::assets", out.Arn)
+	assert.Equal(t, "us-gov-west-1", out.BucketRegion)
+}

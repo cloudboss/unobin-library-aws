@@ -292,8 +292,11 @@ func (r *BucketResource) Create(ctx context.Context, cfg *awsCfg) (*BucketResour
 		}
 	}
 	// The bucket exists; write each configuration block that was declared.
-	// ObjectLockEnabled was already sent on CreateBucket.
-	createPrior := &BucketResource{ObjectLockEnabled: r.ObjectLockEnabled}
+	// ObjectLockEnabled and OwnershipControls were already sent on CreateBucket.
+	createPrior := &BucketResource{
+		ObjectLockEnabled: r.ObjectLockEnabled,
+		OwnershipControls: r.OwnershipControls,
+	}
 	if err := r.reconcile(ctx, client, createPrior); err != nil {
 		return nil, r.cleanupFailedCreate(ctx, client, err)
 	}
@@ -444,16 +447,18 @@ func (r *BucketResource) create(
 	// An endpoint that cannot tag on create reports it as a not-authorized
 	// s3:TagResource, an unsupported argument, or malformed XML. Retry without
 	// the tags; they are applied after the existence wait.
-	if bucketTagOnCreateRejected(err) {
+	if tagged && bucketTagOnCreateRejected(err) {
 		noTags := r.createInput(region, false, true)
 		err = bucketCreateRetry(ctx, client, noTags)
 		if err == nil {
 			return false, nil
 		}
 	}
-	// A third-party or ISO endpoint may reject the configuration body entirely,
-	// still as malformed XML. Drop the whole configuration and retry.
-	if bucketConfigRejected(err) {
+	// A custom or third-party endpoint may reject CreateBucketConfiguration as
+	// malformed XML. Never drop LocationConstraint on standard AWS outside
+	// us-east-1, which would silently place the bucket in us-east-1.
+	if bucketConfigRejected(err) &&
+		(region == bucketRegionUSEast1 || client.Options().BaseEndpoint != nil) {
 		bare := r.createInput(region, false, false)
 		if err := bucketCreateRetry(ctx, client, bare); err != nil {
 			return false, fmt.Errorf("create bucket %s: %w", r.Bucket, err)
@@ -476,6 +481,9 @@ func (r *BucketResource) createInput(
 		Bucket:                     aws.String(r.Bucket),
 		BucketNamespace:            s3types.BucketNamespace(ptr.Value(r.BucketNamespace)),
 		ObjectLockEnabledForBucket: r.ObjectLockEnabled,
+	}
+	if r.OwnershipControls != nil {
+		in.ObjectOwnership = s3types.ObjectOwnership(r.OwnershipControls.ObjectOwnership)
 	}
 	if !withConfig {
 		return in
@@ -530,7 +538,7 @@ func (r *BucketResource) read(
 		return nil, err
 	}
 	return &BucketResourceOutput{
-		Arn:                      bucketARN(region, r.Bucket),
+		Arn:                      bucketARN(bucketRegion, r.Bucket),
 		BucketRegion:             bucketRegion,
 		BucketDomainName:         domain,
 		BucketRegionalDomainName: regional,
