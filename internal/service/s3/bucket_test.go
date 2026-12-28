@@ -4,9 +4,11 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -151,4 +153,224 @@ func TestBucketObjectLockDisabling(t *testing.T) {
 			assert.Equal(t, tc.replace, bucketObjectLockDisabling(tc.prior, tc.desired))
 		})
 	}
+}
+
+func TestBucketEmptyAllPaginationDecodesKeyMarker(t *testing.T) {
+	var keyMarkers []string
+	var versionMarkers []string
+	client := s3ClientFromConfig(aws.Config{
+		Region:      "us-west-2",
+		Credentials: aws.AnonymousCredentials{},
+		HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+			if req.Method == http.MethodPost {
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"application/xml"}},
+					Body:       io.NopCloser(strings.NewReader("<DeleteResult/>")),
+				}, nil
+			}
+			q := req.URL.Query()
+			require.Equal(t, "url", q.Get("encoding-type"))
+			keyMarkers = append(keyMarkers, q.Get("key-marker"))
+			versionMarkers = append(versionMarkers, q.Get("version-id-marker"))
+			body := "<ListVersionsResult><IsTruncated>false</IsTruncated></ListVersionsResult>"
+			if len(keyMarkers) == 1 {
+				body = "<ListVersionsResult><IsTruncated>true</IsTruncated>" +
+					"<EncodingType>url</EncodingType>" +
+					"<NextKeyMarker>logs%2Ffile%20a</NextKeyMarker>" +
+					"<NextVersionIdMarker>v1</NextVersionIdMarker>" +
+					"<Version><Key>logs%2Ffile%20a</Key><VersionId>v1</VersionId></Version>" +
+					"</ListVersionsResult>"
+			}
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": {"application/xml"}},
+				Body:       io.NopCloser(strings.NewReader(body)),
+			}, nil
+		}),
+	})
+
+	require.NoError(t, bucketEmptyAll(t.Context(), client, "assets"))
+	assert.Equal(t, []string{"", "logs/file a"}, keyMarkers)
+	assert.Equal(t, []string{"", "v1"}, versionMarkers)
+}
+
+func TestBucketDeleteObjectsLockSafety(t *testing.T) {
+	t.Run("policy denial does not mutate legal hold", func(t *testing.T) {
+		var holdPuts []string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				switch req.Method {
+				case http.MethodPost:
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body: io.NopCloser(strings.NewReader(
+							"<DeleteResult><Error><Key>invoice</Key><VersionId>v1</VersionId>" +
+								"<Code>AccessDenied</Code><Message>denied by policy</Message>" +
+								"</Error></DeleteResult>",
+						)),
+					}, nil
+				case http.MethodGet:
+					return &http.Response{
+						StatusCode: http.StatusNotFound,
+						Body: io.NopCloser(strings.NewReader(
+							"<Error><Code>NoSuchObjectLockConfiguration</Code></Error>",
+						)),
+					}, nil
+				case http.MethodPut:
+					b, err := io.ReadAll(req.Body)
+					require.NoError(t, err)
+					holdPuts = append(holdPuts, string(b))
+				}
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+
+		err := bucketDeleteObjects(t.Context(), client, "assets", []s3types.ObjectIdentifier{
+			{Key: new("invoice"), VersionId: new("v1")},
+		})
+		require.ErrorContains(t, err, "AccessDenied")
+		assert.Empty(t, holdPuts)
+	})
+
+	t.Run("compliance retention preserves legal hold", func(t *testing.T) {
+		var holdPuts []string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				switch {
+				case req.Method == http.MethodPost:
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body: io.NopCloser(strings.NewReader(
+							"<DeleteResult><Error><Key>audit</Key><VersionId>v1</VersionId>" +
+								"<Code>AccessDenied</Code><Message>Access Denied</Message>" +
+								"</Error></DeleteResult>",
+						)),
+					}, nil
+				case req.Method == http.MethodGet && req.URL.Query().Has("retention"):
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body: io.NopCloser(strings.NewReader(
+							"<Retention><Mode>COMPLIANCE</Mode>" +
+								"<RetainUntilDate>2099-01-01T00:00:00Z</RetainUntilDate></Retention>",
+						)),
+					}, nil
+				case req.Method == http.MethodPut:
+					b, err := io.ReadAll(req.Body)
+					require.NoError(t, err)
+					holdPuts = append(holdPuts, string(b))
+				}
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+
+		err := bucketDeleteObjects(t.Context(), client, "assets", []s3types.ObjectIdentifier{
+			{Key: new("audit"), VersionId: new("v1")},
+		})
+		require.ErrorContains(t, err, "compliance retention")
+		assert.Empty(t, holdPuts)
+	})
+
+	t.Run("governance only skips legal hold put", func(t *testing.T) {
+		var holdPuts []string
+		var bypassHeader string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				switch {
+				case req.Method == http.MethodPost:
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body: io.NopCloser(strings.NewReader(
+							"<DeleteResult><Error><Key>gov</Key><VersionId>v1</VersionId>" +
+								"<Code>AccessDenied</Code><Message>Access Denied</Message>" +
+								"</Error></DeleteResult>",
+						)),
+					}, nil
+				case req.Method == http.MethodGet && req.URL.Query().Has("retention"):
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body: io.NopCloser(strings.NewReader(
+							"<Retention><Mode>GOVERNANCE</Mode>" +
+								"<RetainUntilDate>2099-01-01T00:00:00Z</RetainUntilDate></Retention>",
+						)),
+					}, nil
+				case req.Method == http.MethodGet && req.URL.Query().Has("legal-hold"):
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body: io.NopCloser(strings.NewReader(
+							"<LegalHold><Status>OFF</Status></LegalHold>",
+						)),
+					}, nil
+				case req.Method == http.MethodPut:
+					b, err := io.ReadAll(req.Body)
+					require.NoError(t, err)
+					holdPuts = append(holdPuts, string(b))
+				case req.Method == http.MethodDelete:
+					bypassHeader = req.Header.Get("x-amz-bypass-governance-retention")
+				}
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+
+		err := bucketDeleteObjects(t.Context(), client, "assets", []s3types.ObjectIdentifier{
+			{Key: new("gov"), VersionId: new("v1")},
+		})
+		require.NoError(t, err)
+		assert.Empty(t, holdPuts)
+		assert.Equal(t, "true", bypassHeader)
+	})
+
+	t.Run("restores legal hold when delete still fails", func(t *testing.T) {
+		var holdStatuses []string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				switch {
+				case req.Method == http.MethodPost:
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body: io.NopCloser(strings.NewReader(
+							"<DeleteResult><Error><Key>held</Key><VersionId>v1</VersionId>" +
+								"<Code>AccessDenied</Code><Message>Access Denied</Message>" +
+								"</Error></DeleteResult>",
+						)),
+					}, nil
+				case req.Method == http.MethodGet && req.URL.Query().Has("legal-hold"):
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body: io.NopCloser(strings.NewReader(
+							"<LegalHold><Status>ON</Status></LegalHold>",
+						)),
+					}, nil
+				case req.Method == http.MethodPut && req.URL.Query().Has("legal-hold"):
+					b, err := io.ReadAll(req.Body)
+					require.NoError(t, err)
+					holdStatuses = append(holdStatuses, string(b))
+				case req.Method == http.MethodDelete:
+					return &http.Response{
+						StatusCode: http.StatusForbidden,
+						Body: io.NopCloser(strings.NewReader(
+							"<Error><Code>AccessDenied</Code></Error>",
+						)),
+					}, nil
+				}
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+
+		err := bucketDeleteObjects(t.Context(), client, "assets", []s3types.ObjectIdentifier{
+			{Key: new("held"), VersionId: new("v1")},
+		})
+		require.ErrorContains(t, err, "AccessDenied")
+		require.Len(t, holdStatuses, 2)
+		assert.Contains(t, holdStatuses[0], "<Status>OFF</Status>")
+		assert.Contains(t, holdStatuses[1], "<Status>ON</Status>")
+	})
 }

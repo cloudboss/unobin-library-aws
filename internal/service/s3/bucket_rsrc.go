@@ -707,15 +707,17 @@ func bucketDeleteCall(ctx context.Context, client *s3.Client, bucket string) err
 // as AccessDenied is held by a legal hold or governance retention; it is
 // released and retried so an Object Lock bucket can still be emptied.
 func bucketEmptyAll(ctx context.Context, client *s3.Client, bucket string) error {
-	// The listing is URL-encoded so a key holding any byte, including ones the
-	// response XML could not otherwise carry, comes back intact and is decoded
-	// before use.
-	pager := s3.NewListObjectVersionsPaginator(client, &s3.ListObjectVersionsInput{
-		Bucket:       aws.String(bucket),
-		EncodingType: s3types.EncodingTypeUrl,
-	})
-	for pager.HasMorePages() {
-		page, err := pager.NextPage(ctx)
+	// URL-encoded listing keeps control bytes intact in response XML. The SDK
+	// paginator forwards NextKeyMarker without decoding it, so this loop decodes
+	// NextKeyMarker before requesting the next page.
+	var keyMarker, versionIDMarker *string
+	for {
+		page, err := client.ListObjectVersions(ctx, &s3.ListObjectVersionsInput{
+			Bucket:          aws.String(bucket),
+			EncodingType:    s3types.EncodingTypeUrl,
+			KeyMarker:       keyMarker,
+			VersionIdMarker: versionIDMarker,
+		})
 		if err != nil {
 			if bucketIsGone(err) {
 				return nil
@@ -734,7 +736,10 @@ func bucketEmptyAll(ctx context.Context, client *s3.Client, bucket string) error
 			if !bucketKeyInXMLRange(key) {
 				return bucketDeleteOne(ctx, client, bucket, key, versionID)
 			}
-			bulk = append(bulk, s3types.ObjectIdentifier{Key: aws.String(key), VersionId: versionID})
+			bulk = append(bulk, s3types.ObjectIdentifier{
+				Key:       aws.String(key),
+				VersionId: versionID,
+			})
 			return nil
 		}
 		for _, v := range page.Versions {
@@ -750,6 +755,15 @@ func bucketEmptyAll(ctx context.Context, client *s3.Client, bucket string) error
 		if err := bucketDeleteObjects(ctx, client, bucket, bulk); err != nil {
 			return err
 		}
+		if !aws.ToBool(page.IsTruncated) || page.NextKeyMarker == nil {
+			break
+		}
+		nextKey, err := url.QueryUnescape(aws.ToString(page.NextKeyMarker))
+		if err != nil {
+			return fmt.Errorf("decode next key marker in %s: %w", bucket, err)
+		}
+		keyMarker = aws.String(nextKey)
+		versionIDMarker = page.NextVersionIdMarker
 	}
 	return nil
 }
@@ -765,10 +779,16 @@ func bucketDeleteOne(
 		Key:       aws.String(key),
 		VersionId: versionID,
 	})
-	if err != nil && !bucketIsGone(err) {
-		return fmt.Errorf("delete object %s/%s: %w", bucket, key, err)
+	if err == nil || bucketIsGone(err) {
+		return nil
 	}
-	return nil
+	if isAccessDenied(err) {
+		return bucketReleaseAndDelete(
+			ctx, client, bucket, key, versionID,
+			fmt.Errorf("delete object %s/%s: %w", bucket, key, err),
+		)
+	}
+	return fmt.Errorf("delete object %s/%s: %w", bucket, key, err)
 }
 
 // bucketKeyInXMLRange reports whether every character in key is one the XML the
@@ -818,44 +838,106 @@ func bucketDeleteObjects(
 	return nil
 }
 
-// bucketReleaseAndRetry handles the per-object failures a bulk delete reports.
-// An AccessDenied means the object is held by a legal hold or governance
-// retention, so its hold is turned off and it is deleted singly with the
-// governance bypass set, valid because only an Object Lock bucket reports it.
-// Any other per-object error is surfaced.
 func bucketReleaseAndRetry(
 	ctx context.Context, client *s3.Client, bucket string, failures []s3types.Error,
 ) error {
 	for i := range failures {
 		f := failures[i]
+		key := aws.ToString(f.Key)
+		origErr := fmt.Errorf("delete object %s/%s: %s: %s",
+			bucket, key, aws.ToString(f.Code), aws.ToString(f.Message))
 		if aws.ToString(f.Code) != "AccessDenied" {
-			return fmt.Errorf("delete object %s/%s: %s",
-				bucket, aws.ToString(f.Key), aws.ToString(f.Message))
+			return origErr
 		}
-		_, err := client.PutObjectLegalHold(ctx, &s3.PutObjectLegalHoldInput{
+		if err := bucketReleaseAndDelete(
+			ctx, client, bucket, key, f.VersionId, origErr,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// bucketReleaseAndDelete inspects Object Lock state before clearing a legal
+// hold or bypassing governance retention. Policy denials and active compliance
+// retention return without altering the legal hold; if deletion still fails
+// after clearing a legal hold, the hold is restored best-effort.
+func bucketReleaseAndDelete(
+	ctx context.Context, client *s3.Client,
+	bucket, key string, versionID *string, origErr error,
+) error {
+	hasGovernance := false
+	retResp, err := client.GetObjectRetention(ctx, &s3.GetObjectRetentionInput{
+		Bucket:    aws.String(bucket),
+		Key:       aws.String(key),
+		VersionId: versionID,
+	})
+	if err == nil && retResp != nil && retResp.Retention != nil {
+		if retResp.Retention.Mode == s3types.ObjectLockRetentionModeCompliance &&
+			retResp.Retention.RetainUntilDate != nil &&
+			retResp.Retention.RetainUntilDate.After(time.Now()) {
+			return fmt.Errorf("delete object %s/%s: under compliance retention until %s: %w",
+				bucket, key, retResp.Retention.RetainUntilDate.Format(time.RFC3339), origErr)
+		}
+		hasGovernance = retResp.Retention.Mode == s3types.ObjectLockRetentionModeGovernance
+	}
+	hasLegalHold := false
+	holdResp, err := client.GetObjectLegalHold(ctx, &s3.GetObjectLegalHoldInput{
+		Bucket:    aws.String(bucket),
+		Key:       aws.String(key),
+		VersionId: versionID,
+	})
+	if err == nil && holdResp != nil && holdResp.LegalHold != nil {
+		hasLegalHold = holdResp.LegalHold.Status == s3types.ObjectLockLegalHoldStatusOn
+	}
+	if !hasGovernance && !hasLegalHold {
+		return origErr
+	}
+	if hasLegalHold {
+		_, err = client.PutObjectLegalHold(ctx, &s3.PutObjectLegalHoldInput{
 			Bucket:    aws.String(bucket),
-			Key:       f.Key,
-			VersionId: f.VersionId,
+			Key:       aws.String(key),
+			VersionId: versionID,
 			LegalHold: &s3types.ObjectLockLegalHold{
 				Status: s3types.ObjectLockLegalHoldStatusOff,
 			},
 		})
 		if err != nil {
 			if bucketIsGone(err) {
-				continue
+				return nil
 			}
-			return fmt.Errorf("release legal hold %s/%s: %w",
-				bucket, aws.ToString(f.Key), err)
+			return fmt.Errorf("release legal hold %s/%s: %w", bucket, key, err)
 		}
-		_, err = client.DeleteObject(ctx, &s3.DeleteObjectInput{
-			Bucket:                    aws.String(bucket),
-			Key:                       f.Key,
-			VersionId:                 f.VersionId,
-			BypassGovernanceRetention: aws.Bool(true),
-		})
-		if err != nil && !bucketIsGone(err) {
-			return fmt.Errorf("delete object %s/%s: %w", bucket, aws.ToString(f.Key), err)
+	}
+	delIn := &s3.DeleteObjectInput{
+		Bucket:    aws.String(bucket),
+		Key:       aws.String(key),
+		VersionId: versionID,
+	}
+	if hasGovernance {
+		delIn.BypassGovernanceRetention = aws.Bool(true)
+	}
+	_, err = client.DeleteObject(ctx, delIn)
+	if err != nil && !bucketIsGone(err) {
+		delErr := fmt.Errorf("delete object %s/%s: %w", bucket, key, err)
+		if hasLegalHold {
+			restoreCtx, cancel := context.WithTimeout(
+				context.WithoutCancel(ctx), 30*time.Second)
+			defer cancel()
+			_, restoreErr := client.PutObjectLegalHold(restoreCtx, &s3.PutObjectLegalHoldInput{
+				Bucket:    aws.String(bucket),
+				Key:       aws.String(key),
+				VersionId: versionID,
+				LegalHold: &s3types.ObjectLockLegalHold{
+					Status: s3types.ObjectLockLegalHoldStatusOn,
+				},
+			})
+			if restoreErr != nil && !bucketIsGone(restoreErr) {
+				return errors.Join(delErr,
+					fmt.Errorf("restore legal hold %s/%s: %w", bucket, key, restoreErr))
+			}
 		}
+		return delErr
 	}
 	return nil
 }
