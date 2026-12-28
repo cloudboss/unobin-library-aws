@@ -41,6 +41,7 @@ func (r *BucketResource) ResourceDefinition() runtime.ResourceDefinition[BucketR
 	})
 	return runtime.ResourceDefinition[BucketResource, *BucketResourceOutput, *awsCfg]{
 		SchemaVersion: r.SchemaVersion(),
+		Migrate:       r.Migrate,
 		Validate: func(ctx context.Context, input BucketResource, cfg *awsCfg) error {
 			return (&input).ValidateInputs(ctx, cfg)
 		},

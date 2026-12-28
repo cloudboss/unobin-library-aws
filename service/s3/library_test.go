@@ -411,6 +411,132 @@ func TestS3Schemas(t *testing.T) {
 				"bucket-region":               typecheck.TString(),
 				"bucket-domain-name":          typecheck.TString(),
 				"bucket-regional-domain-name": typecheck.TString(),
+				"observed-tags":               typecheck.TOptional(typecheck.TMap(typecheck.TString())),
+				"observed-versioning": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
+					{Name: "status", Type: typecheck.TString()},
+					{Name: "mfa-delete", Type: typecheck.TString()},
+				})),
+				"observed-public-access-block": typecheck.TOptional(
+					typecheck.TObject([]typecheck.ObjectField{
+						{Name: "block-public-acls", Type: typecheck.TBoolean()},
+						{Name: "block-public-policy", Type: typecheck.TBoolean()},
+						{Name: "ignore-public-acls", Type: typecheck.TBoolean()},
+						{Name: "restrict-public-buckets", Type: typecheck.TBoolean()},
+					})),
+				"observed-ownership-controls": typecheck.TOptional(typecheck.TString()),
+				"observed-accelerate":         typecheck.TOptional(typecheck.TString()),
+				"observed-encryption": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
+					{Name: "sse-algorithm", Type: typecheck.TString()},
+					{Name: "kms-master-key-id", Type: typecheck.TString()},
+					{Name: "bucket-key-enabled", Type: typecheck.TBoolean()},
+				})),
+				"observed-cors": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
+					{Name: "rules", Type: typecheck.TList(typecheck.TObject([]typecheck.ObjectField{
+						{Name: "id", Type: typecheck.TString(), Optional: true},
+						{Name: "allowed-headers", Type: typecheck.TList(typecheck.TString()), Optional: true},
+						{Name: "allowed-methods", Type: typecheck.TList(typecheck.TString())},
+						{Name: "allowed-origins", Type: typecheck.TList(typecheck.TString())},
+						{Name: "expose-headers", Type: typecheck.TList(typecheck.TString()), Optional: true},
+						{Name: "max-age-seconds", Type: typecheck.TInteger(), Optional: true},
+					}))},
+				})),
+				"observed-website": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
+					{Name: "index-document", Type: typecheck.TObject([]typecheck.ObjectField{
+						{Name: "suffix", Type: typecheck.TString()},
+					}), Optional: true},
+					{Name: "error-document", Type: typecheck.TObject([]typecheck.ObjectField{
+						{Name: "key", Type: typecheck.TString()},
+					}), Optional: true},
+					{Name: "redirect-all-requests-to", Type: typecheck.TObject([]typecheck.ObjectField{
+						{Name: "host-name", Type: typecheck.TString()},
+						{Name: "protocol", Type: typecheck.TString(), Optional: true},
+					}), Optional: true},
+					{Name: "routing-rules", Type: typecheck.TList(typecheck.TObject([]typecheck.ObjectField{
+						{Name: "condition", Type: typecheck.TObject([]typecheck.ObjectField{
+							{Name: "http-error-code-returned-equals", Type: typecheck.TString(), Optional: true},
+							{Name: "key-prefix-equals", Type: typecheck.TString(), Optional: true},
+						}), Optional: true},
+						{Name: "redirect", Type: typecheck.TObject([]typecheck.ObjectField{
+							{Name: "host-name", Type: typecheck.TString(), Optional: true},
+							{Name: "http-redirect-code", Type: typecheck.TString(), Optional: true},
+							{Name: "protocol", Type: typecheck.TString(), Optional: true},
+							{Name: "replace-key-prefix-with", Type: typecheck.TString(), Optional: true},
+							{Name: "replace-key-with", Type: typecheck.TString(), Optional: true},
+						}), Optional: true},
+					})), Optional: true},
+				})),
+				"observed-logging": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
+					{Name: "target-bucket", Type: typecheck.TString()},
+					{Name: "target-prefix", Type: typecheck.TString()},
+					{Name: "target-grants", Type: typecheck.TList(typecheck.TObject([]typecheck.ObjectField{
+						{Name: "grantee", Type: typecheck.TObject([]typecheck.ObjectField{
+							{Name: "type", Type: typecheck.TString()},
+							{Name: "email-address", Type: typecheck.TString(), Optional: true},
+							{Name: "id", Type: typecheck.TString(), Optional: true},
+							{Name: "uri", Type: typecheck.TString(), Optional: true},
+						}), Optional: true},
+						{Name: "permission", Type: typecheck.TString()},
+					})), Optional: true},
+					{Name: "target-object-key-format", Type: typecheck.TObject([]typecheck.ObjectField{
+						{Name: "partitioned-prefix", Type: typecheck.TObject([]typecheck.ObjectField{
+							{Name: "partition-date-source", Type: typecheck.TString()},
+						}), Optional: true},
+						{Name: "simple-prefix", Type: typecheck.TBoolean(), Optional: true},
+					}), Optional: true},
+				})),
+				"observed-lifecycle": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
+					{Name: "rules", Type: typecheck.TList(typecheck.TObject([]typecheck.ObjectField{
+						{Name: "id", Type: typecheck.TString()},
+						{Name: "status", Type: typecheck.TString()},
+						{Name: "filter", Type: typecheck.TObject([]typecheck.ObjectField{
+							{Name: "prefix", Type: typecheck.TString(), Optional: true},
+							{Name: "tag", Type: typecheck.TObject([]typecheck.ObjectField{
+								{Name: "key", Type: typecheck.TString()},
+								{Name: "value", Type: typecheck.TString()},
+							}), Optional: true},
+							{Name: "object-size-greater-than", Type: typecheck.TInteger(), Optional: true},
+							{Name: "object-size-less-than", Type: typecheck.TInteger(), Optional: true},
+							{Name: "and", Type: typecheck.TObject([]typecheck.ObjectField{
+								{Name: "prefix", Type: typecheck.TString(), Optional: true},
+								{Name: "tags", Type: typecheck.TMap(typecheck.TString()), Optional: true},
+								{Name: "object-size-greater-than", Type: typecheck.TInteger(), Optional: true},
+								{Name: "object-size-less-than", Type: typecheck.TInteger(), Optional: true},
+							}), Optional: true},
+						}), Optional: true},
+						{Name: "expiration", Type: typecheck.TObject([]typecheck.ObjectField{
+							{Name: "date", Type: typecheck.TString(), Optional: true},
+							{Name: "days", Type: typecheck.TInteger(), Optional: true},
+							{Name: "expired-object-delete-marker", Type: typecheck.TBoolean(), Optional: true},
+						}), Optional: true},
+						{Name: "transitions", Type: typecheck.TList(typecheck.TObject([]typecheck.ObjectField{
+							{Name: "date", Type: typecheck.TString(), Optional: true},
+							{Name: "days", Type: typecheck.TInteger(), Optional: true},
+							{Name: "storage-class", Type: typecheck.TString()},
+						})), Optional: true},
+						{Name: "noncurrent-version-expiration", Type: typecheck.TObject([]typecheck.ObjectField{
+							{Name: "noncurrent-days", Type: typecheck.TInteger(), Optional: true},
+							{Name: "newer-noncurrent-versions", Type: typecheck.TInteger(), Optional: true},
+						}), Optional: true},
+						{
+							Name: "noncurrent-version-transitions",
+							Type: typecheck.TList(typecheck.TObject([]typecheck.ObjectField{
+								{Name: "noncurrent-days", Type: typecheck.TInteger(), Optional: true},
+								{Name: "newer-noncurrent-versions", Type: typecheck.TInteger(), Optional: true},
+								{Name: "storage-class", Type: typecheck.TString()},
+							})),
+							Optional: true,
+						},
+						{Name: "abort-incomplete-multipart-upload", Type: typecheck.TObject([]typecheck.ObjectField{
+							{Name: "days-after-initiation", Type: typecheck.TInteger(), Optional: true},
+						}), Optional: true},
+					}))},
+				})),
+				"observed-object-lock": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
+					{Name: "enabled", Type: typecheck.TBoolean()},
+					{Name: "mode", Type: typecheck.TString()},
+					{Name: "days", Type: typecheck.TInteger()},
+					{Name: "years", Type: typecheck.TInteger()},
+				})),
 			},
 			Constraints: []lang.ConstraintSpec{
 				{

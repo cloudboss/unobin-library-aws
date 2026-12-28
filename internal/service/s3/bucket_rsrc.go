@@ -68,13 +68,36 @@ type BucketResource struct {
 // addresses callers reach the bucket at, the regional form pinning the region
 // into the host so a request is not redirected.
 type BucketResourceOutput struct {
-	Arn                      string `ub:"arn"`
-	BucketRegion             string `ub:"bucket-region"`
-	BucketDomainName         string `ub:"bucket-domain-name"`
-	BucketRegionalDomainName string `ub:"bucket-regional-domain-name"`
+	Arn                       string                           `ub:"arn"`
+	BucketRegion              string                           `ub:"bucket-region"`
+	BucketDomainName          string                           `ub:"bucket-domain-name"`
+	BucketRegionalDomainName  string                           `ub:"bucket-regional-domain-name"`
+	ObservedTags              *map[string]string               `ub:"observed-tags"`
+	ObservedVersioning        *BucketObservedVersioning        `ub:"observed-versioning"`
+	ObservedPublicAccessBlock *BucketObservedPublicAccessBlock `ub:"observed-public-access-block"`
+	ObservedOwnershipControls *string                          `ub:"observed-ownership-controls"`
+	ObservedAccelerate        *string                          `ub:"observed-accelerate"`
+	ObservedEncryption        *BucketObservedEncryption        `ub:"observed-encryption"`
+	ObservedCors              *BucketCors                      `ub:"observed-cors"`
+	ObservedWebsite           *BucketWebsite                   `ub:"observed-website"`
+	ObservedLogging           *BucketLogging                   `ub:"observed-logging"`
+	ObservedLifecycle         *BucketLifecycle                 `ub:"observed-lifecycle"`
+	ObservedObjectLock        *BucketObservedObjectLock        `ub:"observed-object-lock"`
 }
 
-func (r *BucketResource) SchemaVersion() int { return 1 }
+func (r *BucketResource) SchemaVersion() int { return 2 }
+
+func (r *BucketResource) Migrate(
+	oldVersion int, prior runtime.MigrationState,
+) (runtime.MigrationState, error) {
+	switch oldVersion {
+	case 1:
+		return prior, nil
+	default:
+		return runtime.MigrationState{}, fmt.Errorf(
+			"unsupported bucket schema version %d", oldVersion)
+	}
+}
 
 // ReplaceFields lists the inputs that require a new bucket when changed.
 func (r *BucketResource) ReplaceFields() []string {
@@ -424,6 +447,15 @@ func (r *BucketResource) reconcile(
 	client *s3.Client,
 	prior *BucketResource,
 ) error {
+	return r.reconcileObserved(ctx, client, prior, nil)
+}
+
+func (r *BucketResource) reconcileObserved(
+	ctx context.Context,
+	client *s3.Client,
+	prior *BucketResource,
+	observed *BucketResourceOutput,
+) error {
 	// A nil prior is a create: substitute a zero bucket so every prior block reads
 	// as absent, and each reconcile sees its block as new.
 	isCreate := prior == nil
@@ -432,10 +464,52 @@ func (r *BucketResource) reconcile(
 	}
 	enablingObjectLock := !isCreate &&
 		!ptr.Value(prior.ObjectLockEnabled) && ptr.Value(r.ObjectLockEnabled)
+	priorVersioning := prior.Versioning
+	if r.versioningDrifted(observed) {
+		priorVersioning = nil
+	}
+	priorPAB := prior.PublicAccessBlock
+	if r.publicAccessBlockDrifted(observed) {
+		priorPAB = nil
+	}
+	priorOwnership := prior.OwnershipControls
+	if r.ownershipControlsDrifted(observed) {
+		priorOwnership = nil
+	}
+	priorAccelerate := prior.Accelerate
+	if r.accelerateDrifted(observed) {
+		priorAccelerate = nil
+	}
+	priorEncryption := prior.Encryption
+	if r.encryptionDrifted(observed) {
+		priorEncryption = nil
+	}
+	priorCors := prior.Cors
+	if r.corsDrifted(observed) {
+		priorCors = nil
+	}
+	priorWebsite := prior.Website
+	if r.websiteDrifted(observed) {
+		priorWebsite = nil
+	}
+	priorLogging := prior.Logging
+	if r.loggingDrifted(observed) {
+		priorLogging = nil
+	}
+	priorLifecycle := prior.Lifecycle
+	if r.lifecycleDrifted(observed) {
+		priorLifecycle = nil
+	}
+	priorObjectLockEnabled := ptr.Value(prior.ObjectLockEnabled)
+	priorObjectLock := prior.ObjectLock
+	if r.objectLockDrifted(observed) {
+		priorObjectLockEnabled = false
+		priorObjectLock = nil
+	}
 	steps := []func() error{
 		func() error {
 			if err := reconcileVersioningWithLock(
-				ctx, client, r.Bucket, r.Versioning, prior.Versioning,
+				ctx, client, r.Bucket, r.Versioning, priorVersioning,
 				ptr.Value(r.ObjectLockEnabled),
 			); err != nil {
 				return err
@@ -449,38 +523,38 @@ func (r *BucketResource) reconcile(
 		},
 		func() error {
 			return reconcilePublicAccessBlock(
-				ctx, client, r.Bucket, r.PublicAccessBlock, prior.PublicAccessBlock)
+				ctx, client, r.Bucket, r.PublicAccessBlock, priorPAB)
 		},
 		func() error {
 			return reconcileOwnershipControls(
-				ctx, client, r.Bucket, r.OwnershipControls, prior.OwnershipControls)
+				ctx, client, r.Bucket, r.OwnershipControls, priorOwnership)
 		},
 		func() error {
 			return reconcileAcl(ctx, client, r.Bucket, r.Acl, prior.Acl)
 		},
 		func() error {
-			return reconcileAccelerate(ctx, client, r.Bucket, r.Accelerate, prior.Accelerate)
+			return reconcileAccelerate(ctx, client, r.Bucket, r.Accelerate, priorAccelerate)
 		},
 		func() error {
-			return reconcileEncryption(ctx, client, r.Bucket, r.Encryption, prior.Encryption)
+			return reconcileEncryption(ctx, client, r.Bucket, r.Encryption, priorEncryption)
 		},
 		func() error {
-			return reconcileCors(ctx, client, r.Bucket, r.Cors, prior.Cors)
+			return reconcileCors(ctx, client, r.Bucket, r.Cors, priorCors)
 		},
 		func() error {
-			return reconcileWebsite(ctx, client, r.Bucket, r.Website, prior.Website)
+			return reconcileWebsite(ctx, client, r.Bucket, r.Website, priorWebsite)
 		},
 		func() error {
-			return reconcileLogging(ctx, client, r.Bucket, r.Logging, prior.Logging)
+			return reconcileLogging(ctx, client, r.Bucket, r.Logging, priorLogging)
 		},
 		func() error {
-			return reconcileLifecycle(ctx, client, r.Bucket, r.Lifecycle, prior.Lifecycle)
+			return reconcileLifecycle(ctx, client, r.Bucket, r.Lifecycle, priorLifecycle)
 		},
 		func() error {
 			return reconcileObjectLock(
 				ctx, client, r.Bucket,
-				ptr.Value(r.ObjectLockEnabled), ptr.Value(prior.ObjectLockEnabled),
-				r.ObjectLock, prior.ObjectLock,
+				ptr.Value(r.ObjectLockEnabled), priorObjectLockEnabled,
+				r.ObjectLock, priorObjectLock,
 			)
 		},
 	}
@@ -628,12 +702,16 @@ func (r *BucketResource) read(
 	if err != nil {
 		return nil, err
 	}
-	return &BucketResourceOutput{
+	out := &BucketResourceOutput{
 		Arn:                      bucketARN(bucketRegion, r.Bucket),
 		BucketRegion:             bucketRegion,
 		BucketDomainName:         domain,
 		BucketRegionalDomainName: regional,
-	}, nil
+	}
+	if err := r.readManagedConfig(ctx, client, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (r *BucketResource) Update(
@@ -644,12 +722,13 @@ func (r *BucketResource) Update(
 		return nil, err
 	}
 	// Tags and the configuration blocks reconcile in place.
-	if runtime.Changed(ptr.Value(prior.Inputs.Tags), ptr.Value(r.Tags)) {
+	if runtime.Changed(ptr.Value(prior.Inputs.Tags), ptr.Value(r.Tags)) ||
+		r.tagsDrifted(prior.Observed) {
 		if err := r.syncTags(ctx, client); err != nil {
 			return nil, err
 		}
 	}
-	if err := r.reconcile(ctx, client, &prior.Inputs); err != nil {
+	if err := r.reconcileObserved(ctx, client, &prior.Inputs, prior.Observed); err != nil {
 		return nil, err
 	}
 	return r.read(ctx, client, client.Options().Region)

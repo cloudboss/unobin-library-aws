@@ -12,6 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
+	"github.com/cloudboss/unobin/pkg/runtime"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -687,4 +688,112 @@ func TestBucketInt32Bounds(t *testing.T) {
 			assert.False(t, sent)
 		})
 	}
+}
+
+func TestBucketManagedConfigDrift(t *testing.T) {
+	t.Run("read observes public access block present and missing", func(t *testing.T) {
+		var present atomic.Bool
+		present.Store(true)
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-east-1",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				if req.Method == http.MethodHead {
+					return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+				}
+				if req.URL.Query().Has("publicAccessBlock") {
+					if !present.Load() {
+						return &http.Response{
+							StatusCode: http.StatusNotFound,
+							Body: io.NopCloser(strings.NewReader(
+								"<Error><Code>NoSuchPublicAccessBlockConfiguration</Code></Error>",
+							)),
+						}, nil
+					}
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body: io.NopCloser(strings.NewReader(
+							"<PublicAccessBlockConfiguration>" +
+								"<BlockPublicAcls>true</BlockPublicAcls>" +
+								"<BlockPublicPolicy>true</BlockPublicPolicy>" +
+								"<IgnorePublicAcls>true</IgnorePublicAcls>" +
+								"<RestrictPublicBuckets>true</RestrictPublicBuckets>" +
+								"</PublicAccessBlockConfiguration>",
+						)),
+					}, nil
+				}
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+
+		r := &BucketResource{
+			Bucket: "assets",
+			PublicAccessBlock: &BucketPublicAccessBlock{
+				BlockPublicAcls:       new(true),
+				BlockPublicPolicy:     new(true),
+				IgnorePublicAcls:      new(true),
+				RestrictPublicBuckets: new(true),
+			},
+		}
+		out1, err := r.read(t.Context(), client, "us-east-1")
+		require.NoError(t, err)
+		assert.Equal(t, &BucketObservedPublicAccessBlock{
+			BlockPublicAcls:       true,
+			BlockPublicPolicy:     true,
+			IgnorePublicAcls:      true,
+			RestrictPublicBuckets: true,
+		}, out1.ObservedPublicAccessBlock)
+
+		present.Store(false)
+		out2, err := r.read(t.Context(), client, "us-east-1")
+		require.NoError(t, err)
+		assert.Nil(t, out2.ObservedPublicAccessBlock)
+	})
+
+	t.Run("reconcile repairs drifted public access block and versioning", func(t *testing.T) {
+		var calls []string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-east-1",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				calls = append(calls, req.Method+" "+req.URL.RawQuery)
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+		r := &BucketResource{
+			Bucket:     "assets",
+			Versioning: &BucketVersioning{Status: "Enabled"},
+			PublicAccessBlock: &BucketPublicAccessBlock{
+				BlockPublicAcls:       new(true),
+				BlockPublicPolicy:     new(true),
+				IgnorePublicAcls:      new(true),
+				RestrictPublicBuckets: new(true),
+			},
+		}
+		prior := *r
+		observed := &BucketResourceOutput{
+			ObservedVersioning: &BucketObservedVersioning{Status: "Suspended"},
+		}
+		require.NoError(t, r.reconcileObserved(t.Context(), client, &prior, observed))
+		assert.Equal(t, []string{"PUT versioning=", "PUT publicAccessBlock="}, calls)
+	})
+}
+
+func TestBucketMigrate(t *testing.T) {
+	r := &BucketResource{}
+	state := runtime.MigrationState{
+		Inputs: map[string]any{"bucket": "assets"},
+		Outputs: map[string]any{
+			"arn":                         "arn:aws:s3:::assets",
+			"bucket-region":               "us-east-1",
+			"bucket-domain-name":          "assets.s3.amazonaws.com",
+			"bucket-regional-domain-name": "assets.s3.us-east-1.amazonaws.com",
+		},
+	}
+	got, err := r.Migrate(1, state)
+	require.NoError(t, err)
+	assert.Equal(t, state, got)
+
+	_, err = r.Migrate(99, state)
+	require.ErrorContains(t, err, "unsupported bucket schema version 99")
 }
