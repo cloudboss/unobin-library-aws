@@ -4,7 +4,9 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -373,4 +375,60 @@ func TestBucketDeleteObjectsLockSafety(t *testing.T) {
 		assert.Contains(t, holdStatuses[0], "<Status>OFF</Status>")
 		assert.Contains(t, holdStatuses[1], "<Status>ON</Status>")
 	})
+}
+
+func TestBucketCreateCleansUpOnFailure(t *testing.T) {
+	t.Setenv("AWS_ACCESS_KEY_ID", "test")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "test")
+	t.Setenv("AWS_CONFIG_FILE", "/dev/null")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", "/dev/null")
+	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
+
+	for _, region := range []string{"us-east-1", "us-west-2"} {
+		t.Run(region, func(t *testing.T) {
+			var exists atomic.Bool
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.Method {
+				case http.MethodHead:
+					if !exists.Load() {
+						w.WriteHeader(http.StatusNotFound)
+					}
+				case http.MethodDelete:
+					exists.Store(false)
+				case http.MethodPut:
+					if r.URL.Query().Has("versioning") {
+						w.WriteHeader(http.StatusForbidden)
+						_, _ = io.WriteString(w, "<Error><Code>AccessDenied</Code></Error>")
+						return
+					}
+					if exists.Load() {
+						w.WriteHeader(http.StatusConflict)
+						_, _ = io.WriteString(w, "<Error><Code>BucketAlreadyOwnedByYou</Code></Error>")
+						return
+					}
+					exists.Store(true)
+				}
+			}))
+			t.Cleanup(srv.Close)
+
+			cfg := &awsCfg{
+				Region:      new(region),
+				EndpointURL: &srv.URL,
+				MaxAttempts: new(int64(1)),
+			}
+			r := &BucketResource{
+				Bucket:     "assets",
+				Versioning: &BucketVersioning{Status: "Enabled"},
+			}
+			out, err := r.Create(t.Context(), cfg)
+			require.Nil(t, out)
+			require.ErrorContains(t, err, "AccessDenied")
+			assert.False(t, exists.Load())
+
+			r.Versioning = nil
+			out, err = r.Create(t.Context(), cfg)
+			require.NoError(t, err)
+			require.NotNil(t, out)
+		})
+	}
 }

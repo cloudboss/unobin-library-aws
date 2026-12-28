@@ -282,22 +282,41 @@ func (r *BucketResource) Create(ctx context.Context, cfg *awsCfg) (*BucketResour
 	// take it for deleted and recreate it. Wait for it to become visible before
 	// computing outputs.
 	if err := r.waitExists(ctx, client); err != nil {
-		return nil, err
+		return nil, r.cleanupFailedCreate(ctx, client, err)
 	}
 	// When the endpoint refused tag-on-create the create stripped the tags, so
 	// they are written now that the bucket is visible.
 	if len(ptr.Value(r.Tags)) > 0 && !tagged {
 		if err := r.putTags(ctx, client); err != nil {
-			return nil, err
+			return nil, r.cleanupFailedCreate(ctx, client, err)
 		}
 	}
 	// The bucket exists; write each configuration block that was declared.
 	// ObjectLockEnabled was already sent on CreateBucket.
 	createPrior := &BucketResource{ObjectLockEnabled: r.ObjectLockEnabled}
 	if err := r.reconcile(ctx, client, createPrior); err != nil {
-		return nil, err
+		return nil, r.cleanupFailedCreate(ctx, client, err)
 	}
-	return r.read(ctx, client, region)
+	out, err := r.read(ctx, client, region)
+	if err != nil {
+		return nil, r.cleanupFailedCreate(ctx, client, err)
+	}
+	return out, nil
+}
+
+func (r *BucketResource) cleanupFailedCreate(
+	ctx context.Context, client *s3.Client, cause error,
+) error {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+	defer cancel()
+	if err := bucketDeleteCall(cleanupCtx, client, r.Bucket); err != nil && !bucketIsGone(err) {
+		return errors.Join(cause, fmt.Errorf("clean up bucket %s after failed create: %w",
+			r.Bucket, err))
+	}
+	if err := r.waitGone(cleanupCtx, client); err != nil {
+		return errors.Join(cause, fmt.Errorf("wait for bucket %s cleanup: %w", r.Bucket, err))
+	}
+	return cause
 }
 
 // reconcile writes each configuration block whose input differs from prior, in
