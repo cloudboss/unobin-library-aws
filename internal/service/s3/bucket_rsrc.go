@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -90,12 +91,27 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 		constraint.When(constraint.Present(r.BucketNamespace)).
 			Require(constraint.OneOf(r.BucketNamespace, "account-regional", "global")).
 			Message("bucket-namespace must be account-regional or global"),
+		constraint.When(constraint.Equals(r.BucketNamespace, "account-regional")).
+			Require(constraint.IsMatch(r.Bucket, `-[0-9]{12}-[a-z0-9-]+-an$`)).
+			Message("account-regional bucket name must end with -<account-id>-<region>-an"),
+		constraint.When(constraint.Any(
+			constraint.Absent(r.BucketNamespace),
+			constraint.Equals(r.BucketNamespace, "global"),
+		)).
+			Require(constraint.Not(constraint.IsMatch(r.Bucket, `-an$`))).
+			Message("global bucket name must not end with -an"),
 		constraint.When(constraint.Present(r.Accelerate.Status)).
 			Require(constraint.OneOf(r.Accelerate.Status, "Enabled", "Suspended")).
 			Message("accelerate status must be Enabled or Suspended"),
 		constraint.When(constraint.Present(r.Versioning.Status)).
 			Require(constraint.OneOf(r.Versioning.Status, "Enabled", "Suspended")).
 			Message("versioning status must be Enabled or Suspended"),
+		constraint.When(constraint.All(
+			constraint.IsTrue(r.ObjectLockEnabled),
+			constraint.Present(r.Versioning.Status),
+		)).
+			Require(constraint.Equals(r.Versioning.Status, "Enabled")).
+			Message("versioning status must be Enabled when object-lock-enabled is true"),
 		constraint.When(constraint.Present(r.Versioning.MfaDelete)).
 			Require(constraint.OneOf(r.Versioning.MfaDelete, "Enabled", "Disabled")).
 			Message("versioning mfa-delete must be Enabled or Disabled"),
@@ -104,10 +120,12 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 			Message("versioning mfa-delete requires mfa"),
 		constraint.When(constraint.Present(r.Acl.Acl)).
 			Require(constraint.OneOf(r.Acl.Acl, "private", "public-read",
-				"public-read-write", "authenticated-read", "aws-exec-read",
-				"bucket-owner-read", "bucket-owner-full-control",
-				"log-delivery-write")).
+				"public-read-write", "authenticated-read", "log-delivery-write")).
 			Message("acl must be one of the S3 canned bucket ACLs"),
+		constraint.When(constraint.Present(r.Acl)).
+			Require(constraint.OneOf(r.OwnershipControls.ObjectOwnership,
+				"BucketOwnerPreferred", "ObjectWriter")).
+			Message("acl requires ownership-controls with BucketOwnerPreferred or ObjectWriter"),
 		constraint.When(constraint.Present(r.OwnershipControls.ObjectOwnership)).
 			Require(constraint.OneOf(r.OwnershipControls.ObjectOwnership,
 				"BucketOwnerPreferred", "ObjectWriter", "BucketOwnerEnforced")).
@@ -134,6 +152,14 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 				constraint.Present(r.ObjectLock.Rule.DefaultRetention.Days),
 				constraint.Present(r.ObjectLock.Rule.DefaultRetention.Years))).
 			Message("object-lock retention requires days or years"),
+		constraint.Must(
+			constraint.AtLeast(r.ObjectLock.Rule.DefaultRetention.Days, 1),
+			constraint.AtMost(r.ObjectLock.Rule.DefaultRetention.Days, 2147483647),
+		).Message("object-lock days must be between 1 and 2147483647"),
+		constraint.Must(
+			constraint.AtLeast(r.ObjectLock.Rule.DefaultRetention.Years, 1),
+			constraint.AtMost(r.ObjectLock.Rule.DefaultRetention.Years, 2147483647),
+		).Message("object-lock years must be between 1 and 2147483647"),
 		constraint.ForbiddenWith(r.Website.RedirectAllRequestsTo,
 			r.Website.IndexDocument, r.Website.ErrorDocument),
 		constraint.When(constraint.Present(r.Website.RedirectAllRequestsTo)).
@@ -176,6 +202,10 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 										"POST, DELETE, or HEAD"),
 							}
 						}),
+					constraint.Must(
+						constraint.AtLeast(rule.MaxAgeSeconds, 0),
+						constraint.AtMost(rule.MaxAgeSeconds, 2147483647),
+					).Message("cors max-age-seconds must be between 0 and 2147483647"),
 				}
 			}),
 		constraint.ForEach(r.Lifecycle.Rules,
@@ -200,6 +230,27 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 							constraint.Present(rule.Expiration.Days),
 							constraint.Present(rule.Expiration.ExpiredObjectDeleteMarker))).
 						Message("an expiration needs date, days, or expired-object-delete-marker"),
+					constraint.Must(
+						constraint.AtLeast(rule.Expiration.Days, 1),
+						constraint.AtMost(rule.Expiration.Days, 2147483647),
+					).Message("expiration days must be between 1 and 2147483647"),
+					constraint.Must(
+						constraint.AtLeast(rule.NoncurrentVersionExpiration.NoncurrentDays, 1),
+						constraint.AtMost(
+							rule.NoncurrentVersionExpiration.NoncurrentDays, 2147483647),
+					).Message("noncurrent-days must be between 1 and 2147483647"),
+					constraint.Must(
+						constraint.AtLeast(
+							rule.NoncurrentVersionExpiration.NewerNoncurrentVersions, 1),
+						constraint.AtMost(
+							rule.NoncurrentVersionExpiration.NewerNoncurrentVersions, 2147483647),
+					).Message("newer-noncurrent-versions must be between 1 and 2147483647"),
+					constraint.Must(
+						constraint.AtLeast(
+							rule.AbortIncompleteMultipartUpload.DaysAfterInitiation, 1),
+						constraint.AtMost(
+							rule.AbortIncompleteMultipartUpload.DaysAfterInitiation, 2147483647),
+					).Message("days-after-initiation must be between 1 and 2147483647"),
 					constraint.ForEach(rule.Transitions,
 						func(tr BucketLifecycleTransition) []constraint.Constraint {
 							return []constraint.Constraint{
@@ -213,6 +264,10 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 								constraint.Must(constraint.Any(constraint.Present(tr.Date),
 									constraint.Present(tr.Days))).
 									Message("a transition needs date or days"),
+								constraint.Must(
+									constraint.AtLeast(tr.Days, 0),
+									constraint.AtMost(tr.Days, 2147483647),
+								).Message("transition days must be between 0 and 2147483647"),
 							}
 						}),
 					constraint.ForEach(rule.NoncurrentVersionTransitions,
@@ -224,6 +279,16 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 									Message("a transition storage-class must be GLACIER, " +
 										"STANDARD_IA, ONEZONE_IA, INTELLIGENT_TIERING, " +
 										"DEEP_ARCHIVE, or GLACIER_IR"),
+								constraint.Must(
+									constraint.AtLeast(tr.NoncurrentDays, 0),
+									constraint.AtMost(tr.NoncurrentDays, 2147483647),
+								).Message(
+									"noncurrent transition days must be between 0 and 2147483647"),
+								constraint.Must(
+									constraint.AtLeast(tr.NewerNoncurrentVersions, 1),
+									constraint.AtMost(tr.NewerNoncurrentVersions, 2147483647),
+								).Message(
+									"newer-noncurrent-versions must be between 1 and 2147483647"),
 							}
 						}),
 				}
@@ -236,8 +301,8 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 						Message("a target grant permission must be FULL_CONTROL, READ, or WRITE"),
 					constraint.When(constraint.Present(grant.Grantee.Type)).
 						Require(constraint.OneOf(grant.Grantee.Type,
-							"CanonicalUser", "AmazonCustomerByEmail", "Group")).
-						Message("a grantee type must be CanonicalUser, AmazonCustomerByEmail, or Group"),
+							"CanonicalUser", "Group")).
+						Message("a grantee type must be CanonicalUser or Group"),
 				}
 			}),
 		constraint.AtMostOneOf(r.Logging.TargetObjectKeyFormat.PartitionedPrefix,
@@ -247,6 +312,9 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 				constraint.Present(r.Logging.TargetObjectKeyFormat.PartitionedPrefix),
 				constraint.Present(r.Logging.TargetObjectKeyFormat.SimplePrefix))).
 			Message("target-object-key-format requires partitioned-prefix or simple-prefix"),
+		constraint.When(constraint.Present(r.Logging.TargetObjectKeyFormat.SimplePrefix)).
+			Require(constraint.IsTrue(r.Logging.TargetObjectKeyFormat.SimplePrefix)).
+			Message("simple-prefix must be true when set"),
 		constraint.When(constraint.Present(
 			r.Logging.TargetObjectKeyFormat.PartitionedPrefix.PartitionDateSource)).
 			Require(constraint.OneOf(
@@ -254,6 +322,25 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 				"EventTime", "DeliveryTime")).
 			Message("partition-date-source must be EventTime or DeliveryTime"),
 	}
+}
+
+var accountRegionalBucketSuffix = regexp.MustCompile(`-([0-9]{12})-([a-z0-9-]+)-an$`)
+
+func (r *BucketResource) ValidateInputs(_ context.Context, cfg *awsCfg) error {
+	if ptr.Value(r.BucketNamespace) == "account-regional" {
+		m := accountRegionalBucketSuffix.FindStringSubmatch(r.Bucket)
+		if m == nil {
+			return fmt.Errorf(
+				"bucket %q in account-regional namespace must end with -<account-id>-<region>-an",
+				r.Bucket)
+		}
+		if cfg != nil && ptr.Value(cfg.Region) != "" && m[2] != *cfg.Region {
+			return fmt.Errorf(
+				"bucket %q region suffix %q does not match configured region %q",
+				r.Bucket, m[2], *cfg.Region)
+		}
+	}
+	return nil
 }
 
 func (r *BucketResource) Create(ctx context.Context, cfg *awsCfg) (*BucketResourceOutput, error) {

@@ -179,16 +179,26 @@ func lifecycleRules(in []BucketLifecycleRule) ([]s3types.LifecycleRule, error) {
 			out.Transitions = sdkTransitions
 		}
 		if rule.NoncurrentVersionExpiration != nil {
-			out.NoncurrentVersionExpiration =
-				lifecycleNoncurrentVersionExpiration(rule.NoncurrentVersionExpiration)
+			ncExp, err := lifecycleNoncurrentVersionExpiration(rule.NoncurrentVersionExpiration)
+			if err != nil {
+				return nil, err
+			}
+			out.NoncurrentVersionExpiration = ncExp
 		}
 		if ncTransitions := ptr.Value(rule.NoncurrentVersionTransitions); len(ncTransitions) > 0 {
-			out.NoncurrentVersionTransitions =
-				lifecycleNoncurrentVersionTransitions(ncTransitions)
+			sdkNCTransitions, err := lifecycleNoncurrentVersionTransitions(ncTransitions)
+			if err != nil {
+				return nil, err
+			}
+			out.NoncurrentVersionTransitions = sdkNCTransitions
 		}
 		if rule.AbortIncompleteMultipartUpload != nil {
-			out.AbortIncompleteMultipartUpload =
-				lifecycleAbortIncompleteMultipartUpload(rule.AbortIncompleteMultipartUpload)
+			abort, err := lifecycleAbortIncompleteMultipartUpload(
+				rule.AbortIncompleteMultipartUpload)
+			if err != nil {
+				return nil, err
+			}
+			out.AbortIncompleteMultipartUpload = abort
 		}
 		rules = append(rules, out)
 	}
@@ -253,7 +263,11 @@ func lifecycleExpiration(
 		out.Date = aws.Time(t)
 	}
 	if in.Days != nil {
-		out.Days = ptr.Int32(in.Days)
+		days, err := bucketInt32("lifecycle expiration days", in.Days, 1)
+		if err != nil {
+			return nil, err
+		}
+		out.Days = days
 	}
 	if in.ExpiredObjectDeleteMarker != nil {
 		out.ExpiredObjectDeleteMarker = in.ExpiredObjectDeleteMarker
@@ -280,58 +294,79 @@ func lifecycleTransitions(
 			t.Date = aws.Time(parsed)
 		}
 		if transition.Days != nil {
-			t.Days = ptr.Int32(transition.Days)
+			days, err := bucketInt32("lifecycle transition days", transition.Days, 0)
+			if err != nil {
+				return nil, err
+			}
+			t.Days = days
 		}
 		out = append(out, t)
 	}
 	return out, nil
 }
 
-// lifecycleNoncurrentVersionExpiration expands a rule's noncurrent-version
-// expiration, narrowing each count to the SDK int32 width when present.
 func lifecycleNoncurrentVersionExpiration(
 	in *BucketLifecycleNCExpiration,
-) *s3types.NoncurrentVersionExpiration {
+) (*s3types.NoncurrentVersionExpiration, error) {
 	out := &s3types.NoncurrentVersionExpiration{}
 	if in.NoncurrentDays != nil {
-		out.NoncurrentDays = ptr.Int32(in.NoncurrentDays)
+		days, err := bucketInt32("lifecycle noncurrent-days", in.NoncurrentDays, 1)
+		if err != nil {
+			return nil, err
+		}
+		out.NoncurrentDays = days
 	}
 	if in.NewerNoncurrentVersions != nil {
-		out.NewerNoncurrentVersions = ptr.Int32(in.NewerNoncurrentVersions)
+		newer, err := bucketInt32(
+			"lifecycle newer-noncurrent-versions", in.NewerNoncurrentVersions, 1)
+		if err != nil {
+			return nil, err
+		}
+		out.NewerNoncurrentVersions = newer
 	}
-	return out
+	return out, nil
 }
 
-// lifecycleNoncurrentVersionTransitions expands a rule's noncurrent-version
-// transitions, narrowing each count to the SDK int32 width when present and
-// converting StorageClass to the SDK enum.
 func lifecycleNoncurrentVersionTransitions(
 	in []BucketLifecycleNCTransition,
-) []s3types.NoncurrentVersionTransition {
+) ([]s3types.NoncurrentVersionTransition, error) {
 	out := make([]s3types.NoncurrentVersionTransition, 0, len(in))
 	for _, transition := range in {
 		t := s3types.NoncurrentVersionTransition{
 			StorageClass: s3types.TransitionStorageClass(transition.StorageClass),
 		}
 		if transition.NoncurrentDays != nil {
-			t.NoncurrentDays = ptr.Int32(transition.NoncurrentDays)
+			days, err := bucketInt32(
+				"lifecycle noncurrent-transition noncurrent-days", transition.NoncurrentDays, 0)
+			if err != nil {
+				return nil, err
+			}
+			t.NoncurrentDays = days
 		}
 		if transition.NewerNoncurrentVersions != nil {
-			t.NewerNoncurrentVersions = ptr.Int32(transition.NewerNoncurrentVersions)
+			newer, err := bucketInt32(
+				"lifecycle noncurrent-transition newer-noncurrent-versions",
+				transition.NewerNoncurrentVersions, 1)
+			if err != nil {
+				return nil, err
+			}
+			t.NewerNoncurrentVersions = newer
 		}
 		out = append(out, t)
 	}
-	return out
+	return out, nil
 }
 
-// lifecycleAbortIncompleteMultipartUpload expands a rule's incomplete-multipart
-// abort, narrowing the day count to the SDK int32 width when present.
 func lifecycleAbortIncompleteMultipartUpload(
 	in *BucketLifecycleAbortUpload,
-) *s3types.AbortIncompleteMultipartUpload {
+) (*s3types.AbortIncompleteMultipartUpload, error) {
 	out := &s3types.AbortIncompleteMultipartUpload{}
 	if in.DaysAfterInitiation != nil {
-		out.DaysAfterInitiation = ptr.Int32(in.DaysAfterInitiation)
+		days, err := bucketInt32("lifecycle days-after-initiation", in.DaysAfterInitiation, 1)
+		if err != nil {
+			return nil, err
+		}
+		out.DaysAfterInitiation = days
 	}
-	return out
+	return out, nil
 }

@@ -591,3 +591,100 @@ func TestBucketLoggingEmptyFormatRejected(t *testing.T) {
 	require.ErrorContains(t, err, "simple-prefix")
 	assert.False(t, sent)
 }
+
+func TestBucketInt32Bounds(t *testing.T) {
+	overflow := int64(1<<32 + 1)
+	zero := int64(0)
+	neg := int64(-1)
+	cases := map[string]BucketResource{
+		"lifecycle expiration overflow": {
+			Lifecycle: &BucketLifecycle{Rules: []BucketLifecycleRule{{
+				ID: "r", Status: "Enabled",
+				Expiration: &BucketLifecycleExpiration{Days: &overflow},
+			}}},
+		},
+		"lifecycle expiration zero": {
+			Lifecycle: &BucketLifecycle{Rules: []BucketLifecycleRule{{
+				ID: "r", Status: "Enabled",
+				Expiration: &BucketLifecycleExpiration{Days: &zero},
+			}}},
+		},
+		"lifecycle transition overflow": {
+			Lifecycle: &BucketLifecycle{Rules: []BucketLifecycleRule{{
+				ID: "r", Status: "Enabled",
+				Transitions: &[]BucketLifecycleTransition{{
+					StorageClass: "GLACIER", Days: &overflow,
+				}},
+			}}},
+		},
+		"lifecycle noncurrent expiration overflow": {
+			Lifecycle: &BucketLifecycle{Rules: []BucketLifecycleRule{{
+				ID: "r", Status: "Enabled",
+				NoncurrentVersionExpiration: &BucketLifecycleNCExpiration{
+					NoncurrentDays: &overflow,
+				},
+			}}},
+		},
+		"lifecycle noncurrent transition overflow": {
+			Lifecycle: &BucketLifecycle{Rules: []BucketLifecycleRule{{
+				ID: "r", Status: "Enabled",
+				NoncurrentVersionTransitions: &[]BucketLifecycleNCTransition{{
+					StorageClass: "GLACIER", NoncurrentDays: &overflow,
+				}},
+			}}},
+		},
+		"lifecycle abort upload overflow": {
+			Lifecycle: &BucketLifecycle{Rules: []BucketLifecycleRule{{
+				ID: "r", Status: "Enabled",
+				AbortIncompleteMultipartUpload: &BucketLifecycleAbortUpload{
+					DaysAfterInitiation: &overflow,
+				},
+			}}},
+		},
+		"object lock days overflow": {
+			ObjectLockEnabled: new(true),
+			ObjectLock: &BucketObjectLock{
+				Rule: BucketObjectLockRule{
+					DefaultRetention: BucketObjectLockDefaultRetention{
+						Mode: "COMPLIANCE", Days: &overflow,
+					},
+				},
+			},
+		},
+		"object lock years overflow": {
+			ObjectLockEnabled: new(true),
+			ObjectLock: &BucketObjectLock{
+				Rule: BucketObjectLockRule{
+					DefaultRetention: BucketObjectLockDefaultRetention{
+						Mode: "COMPLIANCE", Years: &overflow,
+					},
+				},
+			},
+		},
+		"cors max-age negative": {
+			Cors: &BucketCors{Rules: []BucketCorsRule{{
+				AllowedMethods: []string{"GET"},
+				AllowedOrigins: []string{"*"},
+				MaxAgeSeconds:  &neg,
+			}}},
+		},
+	}
+
+	for name, r := range cases {
+		t.Run(name, func(t *testing.T) {
+			var sent bool
+			client := s3ClientFromConfig(aws.Config{
+				Region:      "us-west-2",
+				Credentials: aws.AnonymousCredentials{},
+				HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+					sent = true
+					return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+				}),
+			})
+			r.Bucket = "assets"
+			err := r.reconcile(t.Context(), client, nil)
+			require.Error(t, err)
+			assert.False(t, sent)
+		})
+	}
+}

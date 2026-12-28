@@ -138,6 +138,127 @@ func TestBucketWebsiteRedirectOnly(t *testing.T) {
 	})
 }
 
+func TestBucketValidation(t *testing.T) {
+	schema := testutil.ReadLibrarySchema(t).Resources["bucket"]
+	reg := awss3.Library().Resources["bucket"]
+	cfg := &awscfg.Configuration{Region: new("us-east-1")}
+	type fields = map[string]any
+
+	invalid := map[string]fields{
+		"account-regional missing suffix": {
+			"bucket": "assets", "bucket-namespace": "account-regional",
+		},
+		"account-regional wrong region": {
+			"bucket":           "assets-111122223333-us-west-2-an",
+			"bucket-namespace": "account-regional",
+		},
+		"global reserved suffix": {
+			"bucket": "assets-an", "bucket-namespace": "global",
+		},
+		"omitted namespace reserved suffix": {
+			"bucket": "assets-an",
+		},
+		"acl with bucket owner enforced": {
+			"bucket":             "assets",
+			"acl":                fields{"acl": "private"},
+			"ownership-controls": fields{"object-ownership": "BucketOwnerEnforced"},
+		},
+		"acl without ownership controls": {
+			"bucket": "assets",
+			"acl":    fields{"acl": "private"},
+		},
+		"object acl aws-exec-read": {
+			"bucket":             "assets",
+			"acl":                fields{"acl": "aws-exec-read"},
+			"ownership-controls": fields{"object-ownership": "ObjectWriter"},
+		},
+		"object acl bucket-owner-read": {
+			"bucket":             "assets",
+			"acl":                fields{"acl": "bucket-owner-read"},
+			"ownership-controls": fields{"object-ownership": "ObjectWriter"},
+		},
+		"object acl bucket-owner-full-control": {
+			"bucket":             "assets",
+			"acl":                fields{"acl": "bucket-owner-full-control"},
+			"ownership-controls": fields{"object-ownership": "ObjectWriter"},
+		},
+		"locked with suspended versioning": {
+			"bucket":              "assets",
+			"object-lock-enabled": true,
+			"versioning":          fields{"status": "Suspended"},
+		},
+		"object lock days overflow": {
+			"bucket":              "assets",
+			"object-lock-enabled": true,
+			"object-lock": fields{"rule": fields{
+				"default-retention": fields{"mode": "COMPLIANCE", "days": int64(1<<32 + 1)},
+			}},
+		},
+		"logging email grantee": {
+			"bucket": "assets",
+			"logging": fields{
+				"target-bucket": "logs",
+				"target-prefix": "",
+				"target-grants": []any{fields{
+					"permission": "READ",
+					"grantee": fields{
+						"type":          "AmazonCustomerByEmail",
+						"email-address": "test@example.com",
+					},
+				}},
+			},
+		},
+		"logging false simple-prefix": {
+			"bucket": "assets",
+			"logging": fields{
+				"target-bucket":            "logs",
+				"target-prefix":            "",
+				"target-object-key-format": fields{"simple-prefix": false},
+			},
+		},
+	}
+
+	for name, in := range invalid {
+		t.Run(name, func(t *testing.T) {
+			var r svc.BucketResource
+			require.NoError(t, runtime.Decode(&r, in))
+			errs := testutil.CheckConstraints(t, schema, in)
+			if len(errs) == 0 {
+				require.Error(t, reg.ValidateInputs(t.Context(), &r, cfg))
+			}
+		})
+	}
+
+	valid := map[string]fields{
+		"account-regional matching region": {
+			"bucket":           "assets-111122223333-us-east-1-an",
+			"bucket-namespace": "account-regional",
+		},
+		"bucket acl with object writer": {
+			"bucket":             "assets",
+			"acl":                fields{"acl": "log-delivery-write"},
+			"ownership-controls": fields{"object-ownership": "ObjectWriter"},
+		},
+		"logging true simple-prefix": {
+			"bucket": "assets",
+			"logging": fields{
+				"target-bucket":            "logs",
+				"target-prefix":            "",
+				"target-object-key-format": fields{"simple-prefix": true},
+			},
+		},
+	}
+
+	for name, in := range valid {
+		t.Run(name, func(t *testing.T) {
+			var r svc.BucketResource
+			require.NoError(t, runtime.Decode(&r, in))
+			require.Empty(t, testutil.CheckConstraints(t, schema, in))
+			require.NoError(t, reg.ValidateInputs(t.Context(), &r, cfg))
+		})
+	}
+}
+
 func TestS3Schemas(t *testing.T) {
 	schema := testutil.ReadLibrarySchema(t)
 
@@ -301,6 +422,18 @@ func TestS3Schemas(t *testing.T) {
 				},
 				{
 					Kind:    "predicate",
+					When:    "(input.bucket-namespace == 'account-regional')",
+					Require: "(@core.is-match(input.bucket, '-[0-9]{12}-[a-z0-9-]+-an$'))",
+					Message: "account-regional bucket name must end with -<account-id>-<region>-an",
+				},
+				{
+					Kind:    "predicate",
+					When:    "((input.bucket-namespace == null) || (input.bucket-namespace == 'global'))",
+					Require: "!(@core.is-match(input.bucket, '-an$'))",
+					Message: "global bucket name must not end with -an",
+				},
+				{
+					Kind:    "predicate",
 					When:    "(input.accelerate.status != null)",
 					Require: "(input.accelerate.status == 'Enabled' || input.accelerate.status == 'Suspended')",
 					Message: "accelerate status must be Enabled or Suspended",
@@ -310,6 +443,12 @@ func TestS3Schemas(t *testing.T) {
 					When:    "(input.versioning.status != null)",
 					Require: "(input.versioning.status == 'Enabled' || input.versioning.status == 'Suspended')",
 					Message: "versioning status must be Enabled or Suspended",
+				},
+				{
+					Kind:    "predicate",
+					When:    "((input.object-lock-enabled == true) && (input.versioning.status != null))",
+					Require: "(input.versioning.status == 'Enabled')",
+					Message: "versioning status must be Enabled when object-lock-enabled is true",
 				},
 				{
 					Kind: "predicate",
@@ -329,9 +468,15 @@ func TestS3Schemas(t *testing.T) {
 					When: "(input.acl.acl != null)",
 					Require: "(input.acl.acl == 'private' || input.acl.acl == 'public-read' || " +
 						"input.acl.acl == 'public-read-write' || input.acl.acl == 'authenticated-read' || " +
-						"input.acl.acl == 'aws-exec-read' || input.acl.acl == 'bucket-owner-read' || " +
-						"input.acl.acl == 'bucket-owner-full-control' || input.acl.acl == 'log-delivery-write')",
+						"input.acl.acl == 'log-delivery-write')",
 					Message: "acl must be one of the S3 canned bucket ACLs",
+				},
+				{
+					Kind: "predicate",
+					When: "(input.acl != null)",
+					Require: "(input.ownership-controls.object-ownership == 'BucketOwnerPreferred' || " +
+						"input.ownership-controls.object-ownership == 'ObjectWriter')",
+					Message: "acl requires ownership-controls with BucketOwnerPreferred or ObjectWriter",
 				},
 				{
 					Kind: "predicate",
@@ -382,6 +527,20 @@ func TestS3Schemas(t *testing.T) {
 					Require: "((input.object-lock.rule.default-retention.days != null) || " +
 						"(input.object-lock.rule.default-retention.years != null))",
 					Message: "object-lock retention requires days or years",
+				},
+				{
+					Kind: "predicate",
+					When: "true",
+					Require: "(input.object-lock.rule.default-retention.days >= 1) && " +
+						"(input.object-lock.rule.default-retention.days <= 2147483647)",
+					Message: "object-lock days must be between 1 and 2147483647",
+				},
+				{
+					Kind: "predicate",
+					When: "true",
+					Require: "(input.object-lock.rule.default-retention.years >= 1) && " +
+						"(input.object-lock.rule.default-retention.years <= 2147483647)",
+					Message: "object-lock years must be between 1 and 2147483647",
 				},
 				{
 					Kind: "forbidden-with",
@@ -459,6 +618,14 @@ func TestS3Schemas(t *testing.T) {
 					},
 				},
 				{
+					Kind: "predicate",
+					When: "true",
+					Require: "(@each.value.max-age-seconds >= 0) && " +
+						"(@each.value.max-age-seconds <= 2147483647)",
+					Message: "cors max-age-seconds must be between 0 and 2147483647",
+					ForEach: "input.cors.rules",
+				},
+				{
 					Kind:    "predicate",
 					When:    "true",
 					Require: "(@each.value.status == 'Enabled' || @each.value.status == 'Disabled')",
@@ -505,6 +672,38 @@ func TestS3Schemas(t *testing.T) {
 				{
 					Kind: "predicate",
 					When: "true",
+					Require: "(@each.value.expiration.days >= 1) && " +
+						"(@each.value.expiration.days <= 2147483647)",
+					Message: "expiration days must be between 1 and 2147483647",
+					ForEach: "input.lifecycle.rules",
+				},
+				{
+					Kind: "predicate",
+					When: "true",
+					Require: "(@each.value.noncurrent-version-expiration.noncurrent-days >= 1) && " +
+						"(@each.value.noncurrent-version-expiration.noncurrent-days <= 2147483647)",
+					Message: "noncurrent-days must be between 1 and 2147483647",
+					ForEach: "input.lifecycle.rules",
+				},
+				{
+					Kind: "predicate",
+					When: "true",
+					Require: "(@each.value.noncurrent-version-expiration.newer-noncurrent-versions >= 1) && " +
+						"(@each.value.noncurrent-version-expiration.newer-noncurrent-versions <= 2147483647)",
+					Message: "newer-noncurrent-versions must be between 1 and 2147483647",
+					ForEach: "input.lifecycle.rules",
+				},
+				{
+					Kind: "predicate",
+					When: "true",
+					Require: "(@each.value.abort-incomplete-multipart-upload.days-after-initiation >= 1) && " +
+						"(@each.value.abort-incomplete-multipart-upload.days-after-initiation <= 2147483647)",
+					Message: "days-after-initiation must be between 1 and 2147483647",
+					ForEach: "input.lifecycle.rules",
+				},
+				{
+					Kind: "predicate",
+					When: "true",
 					Require: "(@tr.value.storage-class == 'GLACIER' || " +
 						"@tr.value.storage-class == 'STANDARD_IA' || " +
 						"@tr.value.storage-class == 'ONEZONE_IA' || " +
@@ -536,6 +735,16 @@ func TestS3Schemas(t *testing.T) {
 					},
 				},
 				{
+					Kind:    "predicate",
+					When:    "true",
+					Require: "(@tr.value.days >= 0) && (@tr.value.days <= 2147483647)",
+					Message: "transition days must be between 0 and 2147483647",
+					ForEachLevels: []lang.ForEachSpecLevel{
+						{Name: "@rule", In: "input.lifecycle.rules"},
+						{Name: "@tr", In: "@rule.value.transitions"},
+					},
+				},
+				{
 					Kind: "predicate",
 					When: "true",
 					Require: "(@tr.value.storage-class == 'GLACIER' || " +
@@ -554,6 +763,28 @@ func TestS3Schemas(t *testing.T) {
 				{
 					Kind: "predicate",
 					When: "true",
+					Require: "(@tr.value.noncurrent-days >= 0) && " +
+						"(@tr.value.noncurrent-days <= 2147483647)",
+					Message: "noncurrent transition days must be between 0 and 2147483647",
+					ForEachLevels: []lang.ForEachSpecLevel{
+						{Name: "@rule", In: "input.lifecycle.rules"},
+						{Name: "@tr", In: "@rule.value.noncurrent-version-transitions"},
+					},
+				},
+				{
+					Kind: "predicate",
+					When: "true",
+					Require: "(@tr.value.newer-noncurrent-versions >= 1) && " +
+						"(@tr.value.newer-noncurrent-versions <= 2147483647)",
+					Message: "newer-noncurrent-versions must be between 1 and 2147483647",
+					ForEachLevels: []lang.ForEachSpecLevel{
+						{Name: "@rule", In: "input.lifecycle.rules"},
+						{Name: "@tr", In: "@rule.value.noncurrent-version-transitions"},
+					},
+				},
+				{
+					Kind: "predicate",
+					When: "true",
 					Require: "(@each.value.permission == 'FULL_CONTROL' || @each.value.permission == 'READ' || " +
 						"@each.value.permission == 'WRITE')",
 					Message: "a target grant permission must be FULL_CONTROL, READ, or WRITE",
@@ -563,9 +794,8 @@ func TestS3Schemas(t *testing.T) {
 					Kind: "predicate",
 					When: "(@each.value.grantee.type != null)",
 					Require: "(@each.value.grantee.type == 'CanonicalUser' || " +
-						"@each.value.grantee.type == 'AmazonCustomerByEmail' || " +
 						"@each.value.grantee.type == 'Group')",
-					Message: "a grantee type must be CanonicalUser, AmazonCustomerByEmail, or Group",
+					Message: "a grantee type must be CanonicalUser or Group",
 					ForEach: "input.logging.target-grants",
 				},
 				{
@@ -581,6 +811,12 @@ func TestS3Schemas(t *testing.T) {
 					Require: "((input.logging.target-object-key-format.partitioned-prefix != null) || " +
 						"(input.logging.target-object-key-format.simple-prefix != null))",
 					Message: "target-object-key-format requires partitioned-prefix or simple-prefix",
+				},
+				{
+					Kind:    "predicate",
+					When:    "(input.logging.target-object-key-format.simple-prefix != null)",
+					Require: "(input.logging.target-object-key-format.simple-prefix == true)",
+					Message: "simple-prefix must be true when set",
 				},
 				{
 					Kind: "predicate",

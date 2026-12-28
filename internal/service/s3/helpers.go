@@ -3,6 +3,8 @@ package s3
 import (
 	"context"
 	"errors"
+	"fmt"
+	"math"
 	"net/http"
 	"slices"
 
@@ -96,4 +98,16 @@ func isOperationAborted(err error) bool {
 func isAccessDenied(err error) bool {
 	var apiErr smithy.APIError
 	return errors.As(err, &apiErr) && apiErr.ErrorCode() == "AccessDenied"
+}
+
+func bucketInt32(field string, v *int64, minVal int64) (*int32, error) {
+	if v == nil {
+		return nil, nil
+	}
+	if *v < minVal || *v > math.MaxInt32 {
+		return nil, fmt.Errorf("%s must be between %d and %d, got %d",
+			field, minVal, math.MaxInt32, *v)
+	}
+	n := int32(*v)
+	return &n, nil
 }

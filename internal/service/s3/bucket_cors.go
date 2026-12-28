@@ -56,20 +56,22 @@ func reconcileCors(
 				return err
 			})
 	}
+	rules, err := corsRules(desired.Rules)
+	if err != nil {
+		return err
+	}
 	return bucketConfigPut(ctx, "cors", func(ctx context.Context) error {
 		_, err := client.PutBucketCors(ctx, &s3.PutBucketCorsInput{
 			Bucket: aws.String(bucket),
 			CORSConfiguration: &s3types.CORSConfiguration{
-				CORSRules: corsRules(desired.Rules),
+				CORSRules: rules,
 			},
 		})
 		return err
 	})
 }
 
-// corsRules expands the desired rules into the SDK type, setting each slice and
-// field only when non-empty and the id only when present.
-func corsRules(in []BucketCorsRule) []s3types.CORSRule {
+func corsRules(in []BucketCorsRule) ([]s3types.CORSRule, error) {
 	rules := make([]s3types.CORSRule, 0, len(in))
 	for _, rule := range in {
 		out := s3types.CORSRule{}
@@ -88,8 +90,12 @@ func corsRules(in []BucketCorsRule) []s3types.CORSRule {
 		if headers := ptr.Value(rule.ExposeHeaders); len(headers) > 0 {
 			out.ExposeHeaders = headers
 		}
-		out.MaxAgeSeconds = ptr.Int32(rule.MaxAgeSeconds)
+		maxAge, err := bucketInt32("cors max-age-seconds", rule.MaxAgeSeconds, 0)
+		if err != nil {
+			return nil, err
+		}
+		out.MaxAgeSeconds = maxAge
 		rules = append(rules, out)
 	}
-	return rules
+	return rules, nil
 }

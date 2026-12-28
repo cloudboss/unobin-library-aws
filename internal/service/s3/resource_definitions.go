@@ -2,6 +2,7 @@ package s3
 
 import (
 	"cmp"
+	"context"
 
 	"github.com/cloudboss/unobin/pkg/runtime"
 
@@ -40,6 +41,9 @@ func (r *BucketResource) ResourceDefinition() runtime.ResourceDefinition[BucketR
 	})
 	return runtime.ResourceDefinition[BucketResource, *BucketResourceOutput, *awsCfg]{
 		SchemaVersion: r.SchemaVersion(),
+		Validate: func(ctx context.Context, input BucketResource, cfg *awsCfg) error {
+			return (&input).ValidateInputs(ctx, cfg)
+		},
 		Equality: []runtime.InputEqualityRule[BucketResource]{
 			runtime.EqualBy(namespace, func(prior, desired *string) bool {
 				global := new("global")

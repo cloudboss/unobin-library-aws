@@ -7,8 +7,6 @@ import (
 	s3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/cloudboss/unobin/pkg/runtime"
-
-	"github.com/cloudboss/unobin-library-aws/internal/ptr"
 )
 
 // BucketObjectLock is the bucket's Object Lock default retention rule. It
@@ -48,11 +46,19 @@ func reconcileObjectLock(
 	}
 	if desired != nil {
 		retention := desired.Rule.DefaultRetention
+		days, err := bucketInt32("object-lock days", retention.Days, 1)
+		if err != nil {
+			return err
+		}
+		years, err := bucketInt32("object-lock years", retention.Years, 1)
+		if err != nil {
+			return err
+		}
 		cfg.Rule = &s3types.ObjectLockRule{
 			DefaultRetention: &s3types.DefaultRetention{
 				Mode:  s3types.ObjectLockRetentionMode(retention.Mode),
-				Days:  ptr.Int32(retention.Days),
-				Years: ptr.Int32(retention.Years),
+				Days:  days,
+				Years: years,
 			},
 		}
 	}
