@@ -1,6 +1,8 @@
 package s3
 
 import (
+	"cmp"
+
 	"github.com/cloudboss/unobin/pkg/runtime"
 )
 
@@ -28,11 +30,21 @@ func (r *BucketPolicyResource) ResourceDefinition() runtime.ResourceDefinition[B
 }
 
 func (r *BucketResource) ResourceDefinition() runtime.ResourceDefinition[BucketResource, *BucketResourceOutput, *awsCfg] {
+	namespace := runtime.InputField(func(input *BucketResource) **string {
+		return &input.BucketNamespace
+	})
 	return runtime.ResourceDefinition[BucketResource, *BucketResourceOutput, *awsCfg]{
 		SchemaVersion: r.SchemaVersion(),
+		Equality: []runtime.InputEqualityRule[BucketResource]{
+			runtime.EqualBy(namespace, func(prior, desired *string) bool {
+				global := new("global")
+				return *cmp.Or(prior, global) == *cmp.Or(desired, global)
+			}),
+		},
 		Replace: runtime.Replacement[BucketResource, *BucketResourceOutput, *awsCfg]{
 			Fields: []runtime.AnyInputField[BucketResource]{
 				runtime.InputField(func(input *BucketResource) *string { return &input.Bucket }),
+				namespace,
 				runtime.InputField(func(input *BucketResource) **bool { return &input.ObjectLockEnabled }),
 			},
 		},

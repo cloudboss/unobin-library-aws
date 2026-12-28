@@ -72,6 +72,22 @@ func TestReadS3ServiceSchema(t *testing.T) {
 	require.Empty(t, schema.Actions)
 }
 
+func TestBucketNamespaceReplacement(t *testing.T) {
+	registration := awss3.Library().Resources["bucket"]
+	input := &svc.BucketResource{Bucket: "assets", BucketNamespace: new("global")}
+	prior := map[string]any{"bucket": input.Bucket}
+	equal, err := registration.InputsEqual(input, prior)
+	require.NoError(t, err)
+	require.True(t, equal)
+
+	input.BucketNamespace = new("account-regional")
+	equal, err = registration.InputsEqual(input, prior)
+	require.NoError(t, err)
+	require.False(t, equal)
+	require.Equal(t, []string{"bucket-namespace"}, registration.PendingReplacementReasons(
+		map[string][]string{"bucket-namespace": {"pending"}}, false))
+}
+
 func TestS3Schemas(t *testing.T) {
 	schema := testutil.ReadLibrarySchema(t)
 
@@ -84,7 +100,8 @@ func TestS3Schemas(t *testing.T) {
 				"acl": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
 					{Name: "acl", Type: typecheck.TString()},
 				})),
-				"bucket": typecheck.TString(),
+				"bucket":           typecheck.TString(),
+				"bucket-namespace": typecheck.TOptional(typecheck.TString()),
 				"cors": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
 					{Name: "rules", Type: typecheck.TList(typecheck.TObject([]typecheck.ObjectField{
 						{Name: "id", Type: typecheck.TString(), Optional: true},
@@ -223,6 +240,13 @@ func TestS3Schemas(t *testing.T) {
 				"bucket-regional-domain-name": typecheck.TString(),
 			},
 			Constraints: []lang.ConstraintSpec{
+				{
+					Kind: "predicate",
+					When: "(input.bucket-namespace != null)",
+					Require: "(input.bucket-namespace == 'account-regional' || " +
+						"input.bucket-namespace == 'global')",
+					Message: "bucket-namespace must be account-regional or global",
+				},
 				{
 					Kind:    "predicate",
 					When:    "(input.accelerate.status != null)",

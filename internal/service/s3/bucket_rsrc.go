@@ -35,15 +35,16 @@ const bucketRegionUSEast1 = "us-east-1"
 const bucketDeleteBatch = 1000
 
 // BucketResource manages an S3 bucket and its configuration as one resource, the way
-// CloudFormation models AWS::S3::Bucket. The name and whether Object Lock is
-// enabled are fixed at creation, so a change to either replaces the bucket;
-// tags and every configuration block reconcile in place. Each block is its own
-// S3 operation under the hood -- CreateBucket, then PutBucketVersioning,
-// PutPublicAccessBlock, and the rest -- but they are declared together here. A
-// nil block leaves that facet of the bucket untouched. EmptyOnDestroy is a
-// delete-time switch, not a property of the live bucket.
+// CloudFormation models AWS::S3::Bucket. The name, namespace, and Object Lock
+// setting are fixed at creation. Tags and configuration blocks reconcile in
+// place through separate S3 operations. A nil block leaves that part of the
+// configuration untouched. EmptyOnDestroy applies only at deletion.
+//
+// BucketNamespace defaults to global. For account-regional, supply the full
+// bucket name in the form <prefix>-<12-digit-account-id>-<region>-an.
 type BucketResource struct {
 	Bucket            string                   `ub:"bucket"`
+	BucketNamespace   *string                  `ub:"bucket-namespace"`
 	ObjectLockEnabled *bool                    `ub:"object-lock-enabled"`
 	Tags              *map[string]string       `ub:"tags"`
 	Versioning        *BucketVersioning        `ub:"versioning"`
@@ -74,13 +75,9 @@ type BucketResourceOutput struct {
 
 func (r *BucketResource) SchemaVersion() int { return 1 }
 
-// ReplaceFields lists the inputs S3 fixes when a bucket is created. The name is
-// the bucket's identity and S3 offers no rename, and Object Lock can only be
-// turned on at creation, so a change to either requires a new bucket. Tags are
-// reconciled in place by Update. EmptyOnDestroy never reaches create, so it is
-// not a replace trigger.
+// ReplaceFields lists the inputs that require a new bucket when changed.
 func (r *BucketResource) ReplaceFields() []string {
-	return []string{"bucket", "object-lock-enabled"}
+	return []string{"bucket", "bucket-namespace", "object-lock-enabled"}
 }
 
 // Constraints declares the rules S3 places on the bucket's configuration
@@ -90,6 +87,9 @@ func (r *BucketResource) ReplaceFields() []string {
 // object-lock block's dependence on object-lock-enabled.
 func (r BucketResource) Constraints() []constraint.Constraint {
 	return []constraint.Constraint{
+		constraint.When(constraint.Present(r.BucketNamespace)).
+			Require(constraint.OneOf(r.BucketNamespace, "account-regional", "global")).
+			Message("bucket-namespace must be account-regional or global"),
 		constraint.When(constraint.Present(r.Accelerate.Status)).
 			Require(constraint.OneOf(r.Accelerate.Status, "Enabled", "Suspended")).
 			Message("accelerate status must be Enabled or Suspended"),
@@ -434,6 +434,7 @@ func (r *BucketResource) createInput(
 ) *s3.CreateBucketInput {
 	in := &s3.CreateBucketInput{
 		Bucket:                     aws.String(r.Bucket),
+		BucketNamespace:            s3types.BucketNamespace(ptr.Value(r.BucketNamespace)),
 		ObjectLockEnabledForBucket: r.ObjectLockEnabled,
 	}
 	if !withConfig {
@@ -503,8 +504,7 @@ func (r *BucketResource) Update(
 	if err != nil {
 		return nil, err
 	}
-	// The bucket name and Object Lock are replace-only and EmptyOnDestroy only
-	// affects delete. Tags and the configuration blocks reconcile in place.
+	// Tags and the configuration blocks reconcile in place.
 	if runtime.Changed(ptr.Value(prior.Inputs.Tags), ptr.Value(r.Tags)) {
 		if err := r.syncTags(ctx, client); err != nil {
 			return nil, err
