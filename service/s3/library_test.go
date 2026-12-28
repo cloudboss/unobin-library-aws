@@ -257,6 +257,7 @@ func TestS3Schemas(t *testing.T) {
 				"versioning": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
 					{Name: "status", Type: typecheck.TString()},
 					{Name: "mfa-delete", Type: typecheck.TString(), Optional: true},
+					{Name: "mfa", Type: typecheck.TString(), Optional: true},
 				})),
 				"website": typecheck.TOptional(typecheck.TObject([]typecheck.ObjectField{
 					{Name: "index-document", Type: typecheck.TObject([]typecheck.ObjectField{
@@ -316,6 +317,12 @@ func TestS3Schemas(t *testing.T) {
 					Require: "(input.versioning.mfa-delete == 'Enabled' || " +
 						"input.versioning.mfa-delete == 'Disabled')",
 					Message: "versioning mfa-delete must be Enabled or Disabled",
+				},
+				{
+					Kind:    "predicate",
+					When:    "(input.versioning.mfa-delete != null)",
+					Require: "(@core.length(input.versioning.mfa) >= 1)",
+					Message: "versioning mfa-delete requires mfa",
 				},
 				{
 					Kind: "predicate",

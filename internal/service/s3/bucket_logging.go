@@ -2,6 +2,7 @@ package s3
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	s3 "github.com/aws/aws-sdk-go-v2/service/s3"
@@ -77,7 +78,11 @@ func reconcileLogging(
 			enabled.TargetGrants = loggingTargetGrants(grants)
 		}
 		if desired.TargetObjectKeyFormat != nil {
-			enabled.TargetObjectKeyFormat = loggingKeyFormat(desired.TargetObjectKeyFormat)
+			keyFormat, err := loggingKeyFormat(desired.TargetObjectKeyFormat)
+			if err != nil {
+				return err
+			}
+			enabled.TargetObjectKeyFormat = keyFormat
 		}
 		status.LoggingEnabled = enabled
 	}
@@ -121,17 +126,22 @@ func loggingGrantee(g *BucketLoggingGrantee) *s3types.Grantee {
 	return grantee
 }
 
-// loggingKeyFormat maps the log object key format to its SDK form. PartitionedPrefix
-// rides when set; SimplePrefix becomes an empty object when its flag is true.
-func loggingKeyFormat(f *BucketLoggingTargetObjectKeyFormat) *s3types.TargetObjectKeyFormat {
+func loggingKeyFormat(
+	f *BucketLoggingTargetObjectKeyFormat,
+) (*s3types.TargetObjectKeyFormat, error) {
 	format := &s3types.TargetObjectKeyFormat{}
 	if f.PartitionedPrefix != nil {
 		format.PartitionedPrefix = &s3types.PartitionedPrefix{
 			PartitionDateSource: s3types.PartitionDateSource(f.PartitionedPrefix.PartitionDateSource),
 		}
 	}
-	if f.SimplePrefix != nil && *f.SimplePrefix {
+	if ptr.Value(f.SimplePrefix) {
 		format.SimplePrefix = &s3types.SimplePrefix{}
 	}
-	return format
+	if format.PartitionedPrefix == nil && format.SimplePrefix == nil {
+		return nil, fmt.Errorf(
+			"configure bucket logging: target-object-key-format requires " +
+				"partitioned-prefix or simple-prefix set to true")
+	}
+	return format, nil
 }

@@ -493,3 +493,101 @@ func TestBucketReadUsesBucketRegionForARN(t *testing.T) {
 	assert.Equal(t, "arn:aws-us-gov:s3:::assets", out.Arn)
 	assert.Equal(t, "us-gov-west-1", out.BucketRegion)
 }
+
+func TestBucketVersioningLockAndMFA(t *testing.T) {
+	t.Run("removing versioning on locked bucket does not suspend", func(t *testing.T) {
+		var body string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				b, err := io.ReadAll(req.Body)
+				require.NoError(t, err)
+				body = string(b)
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+		desired := &BucketResource{Bucket: "assets", ObjectLockEnabled: new(true)}
+		prior := *desired
+		prior.Versioning = &BucketVersioning{Status: "Enabled"}
+		require.NoError(t, desired.reconcile(t.Context(), client, &prior))
+		assert.Empty(t, body)
+	})
+
+	t.Run("mfa-delete without mfa fails before request", func(t *testing.T) {
+		var sent bool
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				sent = true
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+		v := &BucketVersioning{Status: "Enabled", MfaDelete: new("Enabled")}
+		err := reconcileVersioning(t.Context(), client, "assets", v, nil)
+		require.ErrorContains(t, err, "mfa")
+		assert.False(t, sent)
+	})
+
+	t.Run("mfa-delete with mfa sends header", func(t *testing.T) {
+		var header string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				header = req.Header.Get("x-amz-mfa")
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+		v := &BucketVersioning{
+			Status:    "Enabled",
+			MfaDelete: new("Enabled"),
+			Mfa:       new("arn:aws:iam::123456789012:mfa/root 123456"),
+		}
+		require.NoError(t, reconcileVersioning(t.Context(), client, "assets", v, nil))
+		assert.Equal(t, "arn:aws:iam::123456789012:mfa/root 123456", header)
+	})
+}
+
+func TestBucketLifecycleWholeBucketFilter(t *testing.T) {
+	var body string
+	client := s3ClientFromConfig(aws.Config{
+		Region:      "us-west-2",
+		Credentials: aws.AnonymousCredentials{},
+		HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+			b, err := io.ReadAll(req.Body)
+			require.NoError(t, err)
+			body = string(b)
+			return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+		}),
+	})
+	cfg := &BucketLifecycle{Rules: []BucketLifecycleRule{{
+		ID:         "expire",
+		Status:     "Enabled",
+		Expiration: &BucketLifecycleExpiration{Days: new(int64(30))},
+	}}}
+	require.NoError(t, reconcileLifecycle(t.Context(), client, "assets", cfg, nil))
+	assert.Contains(t, body, "<Filter></Filter>")
+}
+
+func TestBucketLoggingEmptyFormatRejected(t *testing.T) {
+	var sent bool
+	client := s3ClientFromConfig(aws.Config{
+		Region:      "us-west-2",
+		Credentials: aws.AnonymousCredentials{},
+		HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+			sent = true
+			return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+		}),
+	})
+	logging := &BucketLogging{
+		TargetBucket: "logs",
+		TargetObjectKeyFormat: &BucketLoggingTargetObjectKeyFormat{
+			SimplePrefix: new(false),
+		},
+	}
+	err := reconcileLogging(t.Context(), client, "assets", logging, nil)
+	require.ErrorContains(t, err, "simple-prefix")
+	assert.False(t, sent)
+}

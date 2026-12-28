@@ -161,6 +161,8 @@ func lifecycleRules(in []BucketLifecycleRule) ([]s3types.LifecycleRule, error) {
 		}
 		if rule.Filter != nil {
 			out.Filter = lifecycleFilter(rule.Filter)
+		} else {
+			out.Filter = &s3types.LifecycleRuleFilter{}
 		}
 		if rule.Expiration != nil {
 			expiration, err := lifecycleExpiration(rule.Expiration)

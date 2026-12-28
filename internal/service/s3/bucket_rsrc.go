@@ -99,6 +99,9 @@ func (r BucketResource) Constraints() []constraint.Constraint {
 		constraint.When(constraint.Present(r.Versioning.MfaDelete)).
 			Require(constraint.OneOf(r.Versioning.MfaDelete, "Enabled", "Disabled")).
 			Message("versioning mfa-delete must be Enabled or Disabled"),
+		constraint.When(constraint.Present(r.Versioning.MfaDelete)).
+			Require(constraint.NotEmpty(r.Versioning.Mfa)).
+			Message("versioning mfa-delete requires mfa"),
 		constraint.When(constraint.Present(r.Acl.Acl)).
 			Require(constraint.OneOf(r.Acl.Acl, "private", "public-read",
 				"public-read-write", "authenticated-read", "aws-exec-read",
@@ -344,8 +347,9 @@ func (r *BucketResource) reconcile(
 		!ptr.Value(prior.ObjectLockEnabled) && ptr.Value(r.ObjectLockEnabled)
 	steps := []func() error{
 		func() error {
-			if err := reconcileVersioning(
+			if err := reconcileVersioningWithLock(
 				ctx, client, r.Bucket, r.Versioning, prior.Versioning,
+				ptr.Value(r.ObjectLockEnabled),
 			); err != nil {
 				return err
 			}
