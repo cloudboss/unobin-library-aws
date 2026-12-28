@@ -46,3 +46,15 @@ func reconcileVersioning(
 		return err
 	})
 }
+
+func enableBucketVersioning(ctx context.Context, client *s3.Client, bucket string) error {
+	return bucketConfigPut(ctx, "versioning", func(ctx context.Context) error {
+		_, err := client.PutBucketVersioning(ctx, &s3.PutBucketVersioningInput{
+			Bucket: aws.String(bucket),
+			VersioningConfiguration: &s3types.VersioningConfiguration{
+				Status: s3types.BucketVersioningStatusEnabled,
+			},
+		})
+		return err
+	})
+}

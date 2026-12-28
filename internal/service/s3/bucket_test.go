@@ -2,6 +2,7 @@ package s3
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"testing"
 
@@ -71,6 +72,83 @@ func TestBucketDomainNames(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, c.domain, domain)
 			assert.Equal(t, c.regional, regional)
+		})
+	}
+}
+
+func TestReconcileObjectLockInPlace(t *testing.T) {
+	t.Run("enable on existing bucket", func(t *testing.T) {
+		var calls []string
+		var bodies []string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				calls = append(calls, req.Method+" "+req.URL.RawQuery)
+				b, err := io.ReadAll(req.Body)
+				require.NoError(t, err)
+				bodies = append(bodies, string(b))
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+		prior := &BucketResource{Bucket: "assets"}
+		desired := &BucketResource{Bucket: "assets", ObjectLockEnabled: new(true)}
+		require.NoError(t, desired.reconcile(t.Context(), client, prior))
+		require.Equal(t, []string{"PUT versioning=", "PUT object-lock="}, calls)
+		assert.Contains(t, bodies[0], "<Status>Enabled</Status>")
+		assert.Contains(t, bodies[1], "<ObjectLockEnabled>Enabled</ObjectLockEnabled>")
+		assert.NotContains(t, bodies[1], "<Rule>")
+	})
+
+	t.Run("remove default retention rule", func(t *testing.T) {
+		var body string
+		client := s3ClientFromConfig(aws.Config{
+			Region:      "us-west-2",
+			Credentials: aws.AnonymousCredentials{},
+			HTTPClient: smithyhttp.ClientDoFunc(func(req *http.Request) (*http.Response, error) {
+				b, err := io.ReadAll(req.Body)
+				require.NoError(t, err)
+				body = string(b)
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+			}),
+		})
+		prior := &BucketResource{
+			Bucket:            "assets",
+			ObjectLockEnabled: new(true),
+			ObjectLock: &BucketObjectLock{
+				Rule: BucketObjectLockRule{
+					DefaultRetention: BucketObjectLockDefaultRetention{
+						Mode: "GOVERNANCE",
+						Days: new(int64(7)),
+					},
+				},
+			},
+		}
+		desired := &BucketResource{Bucket: "assets", ObjectLockEnabled: new(true)}
+		require.NoError(t, desired.reconcile(t.Context(), client, prior))
+		assert.Contains(t, body, "<ObjectLockEnabled>Enabled</ObjectLockEnabled>")
+		assert.NotContains(t, body, "<Rule>")
+	})
+}
+
+func TestBucketObjectLockDisabling(t *testing.T) {
+	cases := []struct {
+		name    string
+		prior   *bool
+		desired *bool
+		replace bool
+	}{
+		{"nil to false", nil, new(false), false},
+		{"false to nil", new(false), nil, false},
+		{"nil to true", nil, new(true), false},
+		{"false to true", new(false), new(true), false},
+		{"true to true", new(true), new(true), false},
+		{"true to false", new(true), new(false), true},
+		{"true to nil", new(true), nil, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.replace, bucketObjectLockDisabling(tc.prior, tc.desired))
 		})
 	}
 }

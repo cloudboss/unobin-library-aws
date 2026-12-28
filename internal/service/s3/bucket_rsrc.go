@@ -288,9 +288,10 @@ func (r *BucketResource) Create(ctx context.Context, cfg *awsCfg) (*BucketResour
 			return nil, err
 		}
 	}
-	// The bucket exists; write each configuration block that was declared. A nil
-	// prior means every block is new.
-	if err := r.reconcile(ctx, client, nil); err != nil {
+	// The bucket exists; write each configuration block that was declared.
+	// ObjectLockEnabled was already sent on CreateBucket.
+	createPrior := &BucketResource{ObjectLockEnabled: r.ObjectLockEnabled}
+	if err := r.reconcile(ctx, client, createPrior); err != nil {
 		return nil, err
 	}
 	return r.read(ctx, client, region)
@@ -310,12 +311,25 @@ func (r *BucketResource) reconcile(
 ) error {
 	// A nil prior is a create: substitute a zero bucket so every prior block reads
 	// as absent, and each reconcile sees its block as new.
+	isCreate := prior == nil
 	if prior == nil {
 		prior = &BucketResource{}
 	}
+	enablingObjectLock := !isCreate &&
+		!ptr.Value(prior.ObjectLockEnabled) && ptr.Value(r.ObjectLockEnabled)
 	steps := []func() error{
 		func() error {
-			return reconcileVersioning(ctx, client, r.Bucket, r.Versioning, prior.Versioning)
+			if err := reconcileVersioning(
+				ctx, client, r.Bucket, r.Versioning, prior.Versioning,
+			); err != nil {
+				return err
+			}
+			// Enabling Object Lock on an existing bucket requires versioning to be
+			// enabled first.
+			if enablingObjectLock && r.Versioning == nil {
+				return enableBucketVersioning(ctx, client, r.Bucket)
+			}
+			return nil
 		},
 		func() error {
 			return reconcilePublicAccessBlock(
@@ -347,7 +361,11 @@ func (r *BucketResource) reconcile(
 			return reconcileLifecycle(ctx, client, r.Bucket, r.Lifecycle, prior.Lifecycle)
 		},
 		func() error {
-			return reconcileObjectLock(ctx, client, r.Bucket, r.ObjectLock, prior.ObjectLock)
+			return reconcileObjectLock(
+				ctx, client, r.Bucket,
+				ptr.Value(r.ObjectLockEnabled), ptr.Value(prior.ObjectLockEnabled),
+				r.ObjectLock, prior.ObjectLock,
+			)
 		},
 	}
 	for _, step := range steps {

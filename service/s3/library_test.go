@@ -88,6 +88,27 @@ func TestBucketNamespaceReplacement(t *testing.T) {
 		map[string][]string{"bucket-namespace": {"pending"}}, false))
 }
 
+func TestBucketObjectLockReplacement(t *testing.T) {
+	registration := awss3.Library().Resources["bucket"]
+
+	equal, err := registration.InputsEqual(
+		&svc.BucketResource{Bucket: "assets", ObjectLockEnabled: new(false)},
+		map[string]any{"bucket": "assets"},
+	)
+	require.NoError(t, err)
+	require.True(t, equal)
+
+	equal, err = registration.InputsEqual(
+		&svc.BucketResource{Bucket: "assets", ObjectLockEnabled: new(true)},
+		map[string]any{"bucket": "assets"},
+	)
+	require.NoError(t, err)
+	require.False(t, equal)
+
+	require.Equal(t, []string{"object-lock-enabled"}, registration.PendingReplacementReasons(
+		map[string][]string{"object-lock-enabled": {"pending"}}, false))
+}
+
 func TestS3Schemas(t *testing.T) {
 	schema := testutil.ReadLibrarySchema(t)
 

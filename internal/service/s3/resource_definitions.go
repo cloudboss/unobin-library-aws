@@ -4,6 +4,8 @@ import (
 	"cmp"
 
 	"github.com/cloudboss/unobin/pkg/runtime"
+
+	"github.com/cloudboss/unobin-library-aws/internal/ptr"
 )
 
 func (r *BucketNotificationResource) ResourceDefinition() runtime.ResourceDefinition[BucketNotificationResource, *BucketNotificationResourceOutput, *awsCfg] {
@@ -33,6 +35,9 @@ func (r *BucketResource) ResourceDefinition() runtime.ResourceDefinition[BucketR
 	namespace := runtime.InputField(func(input *BucketResource) **string {
 		return &input.BucketNamespace
 	})
+	objectLock := runtime.InputField(func(input *BucketResource) **bool {
+		return &input.ObjectLockEnabled
+	})
 	return runtime.ResourceDefinition[BucketResource, *BucketResourceOutput, *awsCfg]{
 		SchemaVersion: r.SchemaVersion(),
 		Equality: []runtime.InputEqualityRule[BucketResource]{
@@ -40,15 +45,24 @@ func (r *BucketResource) ResourceDefinition() runtime.ResourceDefinition[BucketR
 				global := new("global")
 				return *cmp.Or(prior, global) == *cmp.Or(desired, global)
 			}),
+			runtime.EqualBy(objectLock, func(prior, desired *bool) bool {
+				return ptr.Value(prior) == ptr.Value(desired)
+			}),
 		},
 		Replace: runtime.Replacement[BucketResource, *BucketResourceOutput, *awsCfg]{
 			Fields: []runtime.AnyInputField[BucketResource]{
 				runtime.InputField(func(input *BucketResource) *string { return &input.Bucket }),
 				namespace,
-				runtime.InputField(func(input *BucketResource) **bool { return &input.ObjectLockEnabled }),
+			},
+			Rules: []runtime.ReplacementRule[BucketResource]{
+				runtime.ReplaceWhen(objectLock, bucketObjectLockDisabling),
 			},
 		},
 	}
+}
+
+func bucketObjectLockDisabling(prior, desired *bool) bool {
+	return ptr.Value(prior) && !ptr.Value(desired)
 }
 
 func (r *ObjectResource) ResourceDefinition() runtime.ResourceDefinition[ObjectResource, *ObjectResourceOutput, *awsCfg] {

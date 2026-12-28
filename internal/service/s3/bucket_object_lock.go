@@ -11,12 +11,9 @@ import (
 	"github.com/cloudboss/unobin-library-aws/internal/ptr"
 )
 
-// BucketObjectLock is the bucket's Object Lock default retention
-// rule. It requires object lock to be enabled on the bucket at creation
-// (object-lock-enabled = true on the bucket). A nil block leaves any existing
-// rule in place -- object lock cannot be turned off once enabled. Mode is
-// GOVERNANCE or COMPLIANCE, and the retention takes exactly one of days or
-// years.
+// BucketObjectLock is the bucket's Object Lock default retention rule. It
+// requires object-lock-enabled to be true on the bucket. Mode is GOVERNANCE or
+// COMPLIANCE, and the retention takes exactly one of days or years.
 type BucketObjectLock struct {
 	Rule BucketObjectLockRule `ub:"rule"`
 }
@@ -31,34 +28,38 @@ type BucketObjectLockDefaultRetention struct {
 	Years *int64 `ub:"years"`
 }
 
-// reconcileObjectLock writes the bucket's Object Lock default
-// retention rule when desired differs from prior. A removed block (desired nil)
-// is a no-op: object lock cannot be disabled once enabled, and S3 has no call to
-// remove a default retention rule. ObjectLockEnabled is always Enabled.
+// reconcileObjectLock writes or clears the bucket's Object Lock configuration.
+// Enabling Object Lock in place or removing a default retention rule sends
+// ObjectLockEnabled: Enabled with a nil Rule.
 func reconcileObjectLock(
 	ctx context.Context, client *s3.Client, bucket string,
+	desiredEnabled, priorEnabled bool,
 	desired, prior *BucketObjectLock,
 ) error {
-	if !runtime.Changed(prior, desired) {
+	if !desiredEnabled {
 		return nil
 	}
-	if desired == nil {
+	enabling := !priorEnabled && desiredEnabled
+	if !enabling && !runtime.Changed(prior, desired) {
 		return nil
 	}
-	retention := desired.Rule.DefaultRetention
+	cfg := &s3types.ObjectLockConfiguration{
+		ObjectLockEnabled: s3types.ObjectLockEnabledEnabled,
+	}
+	if desired != nil {
+		retention := desired.Rule.DefaultRetention
+		cfg.Rule = &s3types.ObjectLockRule{
+			DefaultRetention: &s3types.DefaultRetention{
+				Mode:  s3types.ObjectLockRetentionMode(retention.Mode),
+				Days:  ptr.Int32(retention.Days),
+				Years: ptr.Int32(retention.Years),
+			},
+		}
+	}
 	return bucketConfigPut(ctx, "object lock configuration", func(ctx context.Context) error {
 		_, err := client.PutObjectLockConfiguration(ctx, &s3.PutObjectLockConfigurationInput{
-			Bucket: aws.String(bucket),
-			ObjectLockConfiguration: &s3types.ObjectLockConfiguration{
-				ObjectLockEnabled: s3types.ObjectLockEnabledEnabled,
-				Rule: &s3types.ObjectLockRule{
-					DefaultRetention: &s3types.DefaultRetention{
-						Mode:  s3types.ObjectLockRetentionMode(retention.Mode),
-						Days:  ptr.Int32(retention.Days),
-						Years: ptr.Int32(retention.Years),
-					},
-				},
-			},
+			Bucket:                  aws.String(bucket),
+			ObjectLockConfiguration: cfg,
 		})
 		return err
 	})
