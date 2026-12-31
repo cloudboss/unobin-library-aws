@@ -1,0 +1,98 @@
+factory: {
+  description: 'Sets up ACME certificate issuance through ACM for one DNS name.'
+
+  imports: {
+    acm: 'github.com/cloudboss/unobin-library-aws//service/acm'
+    iam: 'github.com/cloudboss/unobin-library-aws//service/iam'
+  }
+
+  library-configs: {
+    acm: input.aws-config
+    iam: input.aws-config
+  }
+
+  inputs: {
+    aws-config: {
+      type:    library-config('github.com/cloudboss/unobin-library-aws//config')
+      default: {}
+    }
+    domain-name: {
+      type:        string
+      description: 'Exact DNS name for which the ACME client can request certificates'
+    }
+    hosted-zone-id: {
+      type:        optional(string)
+      description: 'Public Route 53 zone ID for automatic CNAME creation'
+    }
+    role-name: {
+      type:        string
+      description: 'Name for the new IAM role that ACM assumes for issuance'
+    }
+  }
+
+  resources: {
+    directory: acm.acme-endpoint {
+      contact: 'REQUIRED'
+    }
+    domain: acm.acme-domain-validation {
+      acme-endpoint-arn: resource.directory.arn
+      domain-name:       input.domain-name
+      hosted-zone-id:    input.hosted-zone-id
+    }
+    issuer: iam.role {
+      role-name: input.role-name
+      assume-role-policy-document: @core.to-json(
+        {
+          Version: '2012-10-17'
+          Statement: [
+            {
+              Effect:    'Allow'
+              Principal: { Service: 'acm-acme.amazonaws.com' }
+              Action:    ['sts:AssumeRole', 'sts:TagSession', 'sts:SetSourceIdentity']
+              Condition: {
+                StringLike: { 'sts:SourceIdentity': 'acm-acme-*' }
+              }
+            },
+          ]
+        },
+      )
+    }
+    issuance: iam.role-policy {
+      role-name:   resource.issuer.role-name
+      policy-name: 'issue-acme-certificate'
+      policy-document: @core.to-json(
+        {
+          Version: '2012-10-17'
+          Statement: [
+            {
+              Effect:   'Allow'
+              Action:   'acm:RequestCertificate'
+              Resource: '*'
+              Condition: {
+                StringEquals:                { 'acm:CertificateKeyPairOrigin': 'ACME' }
+                'ForAllValues:StringEquals': { 'acm:DomainNames': input.domain-name }
+                Null:                        { 'acm:DomainNames': 'false' }
+              }
+            },
+          ]
+        },
+      )
+    }
+    binding: acm.acme-external-account-binding {
+      @depends-on:       [resource.issuance]
+      acme-endpoint-arn: resource.directory.arn
+      role-arn:          resource.issuer.arn
+      expiration:        { type: 'DAYS', value: 7 }
+    }
+  }
+
+  outputs: {
+    endpoint-url:       { value: resource.directory.endpoint-url }
+    validation-arn:     { value: resource.domain.arn }
+    validation-status:  { value: resource.domain.status }
+    cname-name:         { value: resource.domain.resource-record-name }
+    cname-value:        { value: resource.domain.resource-record-value }
+    binding-arn:        { value: resource.binding.arn }
+    binding-expires-at: { value: resource.binding.expires-at }
+  }
+}

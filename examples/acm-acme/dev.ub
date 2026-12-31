@@ -1,0 +1,15 @@
+stack: {
+  factory: {
+    inputs: {
+      aws-config:  { region: 'us-east-1' }
+      domain-name: 'app.example.com'
+      role-name:   'unobin-acme-issuer'
+    }
+  }
+
+  state: local {
+    path: '.unobin/state'
+  }
+
+  encryption: noop {}
+}

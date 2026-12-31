@@ -31,17 +31,24 @@ func TestLibraryRegistersACMLocalKinds(t *testing.T) {
 	require.Equal(t, reflect.TypeFor[*awscfg.Configuration](), lib.Configuration.ValueType())
 
 	require.Equal(t, []string{
+		"acme-domain-validation",
+		"acme-endpoint",
+		"acme-external-account-binding",
 		"certificate",
 		"certificate-validation",
 	}, sortedKeys(lib.Resources))
 	require.Equal(t, []string{
+		"acme-external-account-binding-credentials",
 		"certificate",
 	}, sortedKeys(lib.DataSources))
 	require.Empty(t, sortedKeys(lib.Actions))
 
 	resourceOutputs := map[string]reflect.Type{
-		"certificate":            reflect.TypeFor[*svc.CertificateResourceOutput](),
-		"certificate-validation": reflect.TypeFor[*svc.CertificateValidationResourceOutput](),
+		"acme-domain-validation":        reflect.TypeFor[*svc.ACMEDomainValidationResourceOutput](),
+		"acme-endpoint":                 reflect.TypeFor[*svc.ACMEEndpointResourceOutput](),
+		"acme-external-account-binding": reflect.TypeFor[*svc.ACMEExternalAccountBindingResourceOutput](),
+		"certificate":                   reflect.TypeFor[*svc.CertificateResourceOutput](),
+		"certificate-validation":        reflect.TypeFor[*svc.CertificateValidationResourceOutput](),
 	}
 	for name, outputType := range resourceOutputs {
 		t.Run(name, func(t *testing.T) {
@@ -49,7 +56,9 @@ func TestLibraryRegistersACMLocalKinds(t *testing.T) {
 		})
 	}
 
+	credentials := reflect.TypeFor[*svc.ACMEExternalAccountBindingCredentialsDataSourceOutput]()
 	dataSourceOutputs := map[string]reflect.Type{
+		"acme-external-account-binding-credentials": credentials,
 		"certificate": reflect.TypeFor[*svc.CertificateDataSourceOutput](),
 	}
 	for name, outputType := range dataSourceOutputs {
@@ -70,10 +79,14 @@ func TestReadACMServiceSchema(t *testing.T) {
 	schema := testutil.ReadLibrarySchema(t)
 
 	require.Equal(t, []string{
+		"acme-domain-validation",
+		"acme-endpoint",
+		"acme-external-account-binding",
 		"certificate",
 		"certificate-validation",
 	}, sortedKeys(schema.Resources))
 	require.Equal(t, []string{
+		"acme-external-account-binding-credentials",
 		"certificate",
 	}, sortedKeys(schema.DataSources))
 	require.Empty(t, sortedKeys(schema.Actions))

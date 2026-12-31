@@ -5,13 +5,8 @@ import (
 	acmtypes "github.com/aws/aws-sdk-go-v2/service/acm/types"
 )
 
-// CertificateOptions holds the per-certificate options ACM accepts at request
-// time. The transparency-logging preference controls whether the certificate
-// is recorded in a public certificate transparency log; ACM defaults it to
-// ENABLED when an options block is supplied. The export preference allows the
-// certificate to be exported and is fixed at creation: ACM does not let it
-// change on an existing certificate, so it rides RequestCertificate only and
-// is not resent on update.
+// CertificateOptions sets the export preference at creation. ACM no longer
+// supports opting out of certificate transparency logging.
 type CertificateOptions struct {
 	CertificateTransparencyLoggingPreference *string `ub:"certificate-transparency-logging-preference"`
 	Export                                   *string `ub:"export"`
@@ -24,12 +19,7 @@ func (o *CertificateOptions) to() *acmtypes.CertificateOptions {
 	if o == nil {
 		return nil
 	}
-	out := &acmtypes.CertificateOptions{}
-	if o.CertificateTransparencyLoggingPreference != nil {
-		out.CertificateTransparencyLoggingPreference =
-			acmtypes.CertificateTransparencyLoggingPreference(
-				*o.CertificateTransparencyLoggingPreference)
-	}
+	out := o.toUpdate()
 	if o.Export != nil {
 		out.Export = acmtypes.CertificateExport(*o.Export)
 	}
@@ -46,6 +36,7 @@ func (o *CertificateOptions) toUpdate() *acmtypes.CertificateOptions {
 	}
 	out := &acmtypes.CertificateOptions{}
 	if o.CertificateTransparencyLoggingPreference != nil {
+		//nolint:staticcheck // SA1019: Preserve the existing certificate input on SDK requests.
 		out.CertificateTransparencyLoggingPreference =
 			acmtypes.CertificateTransparencyLoggingPreference(
 				*o.CertificateTransparencyLoggingPreference)

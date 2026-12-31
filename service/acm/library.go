@@ -37,11 +37,21 @@ func Library() *runtime.Library {
 		},
 		Configuration: config.LibraryConfiguration(),
 		Resources: map[string]runtime.ResourceRegistration{
+			"acme-domain-validation": makeResource[
+				svc.ACMEDomainValidationResource, *svc.ACMEDomainValidationResourceOutput](),
+			"acme-endpoint": makeResource[
+				svc.ACMEEndpointResource, *svc.ACMEEndpointResourceOutput](),
+			"acme-external-account-binding": makeResource[
+				svc.ACMEExternalAccountBindingResource,
+				*svc.ACMEExternalAccountBindingResourceOutput](),
 			"certificate": makeResource[svc.CertificateResource, *svc.CertificateResourceOutput](),
 			"certificate-validation": makeResource[
 				svc.CertificateValidationResource, *svc.CertificateValidationResourceOutput](),
 		},
 		DataSources: map[string]runtime.DataSourceRegistration{
+			"acme-external-account-binding-credentials": makeDataSource[
+				svc.ACMEExternalAccountBindingCredentialsDataSource,
+				*svc.ACMEExternalAccountBindingCredentialsDataSourceOutput](),
 			"certificate": makeDataSource[svc.CertificateDataSource, *svc.CertificateDataSourceOutput](),
 		},
 	}
