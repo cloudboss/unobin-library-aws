@@ -18,13 +18,20 @@ import (
 	"github.com/cloudboss/unobin-library-aws/internal/wait"
 )
 
-// ACMEDomainValidationResource returns the DNS record before validation completes.
+// ACMEDomainValidationResource pre-approves a domain for an ACME endpoint.
+// Set `hosted-zone-id` for automatic CNAME creation in Route 53. Otherwise,
+// publish the CNAME using `resource-record-name` and `resource-record-value`.
+// These outputs are available while validation is pending.
+//
+// Wait for `status` to reach `VALID` before requesting a certificate. Keep the CNAME
+// in place for new orders and renewals. Each endpoint needs its own CNAME.
 type ACMEDomainValidationResource struct {
 	ACMEEndpointARN string `ub:"acme-endpoint-arn"`
 	DomainName      string `ub:"domain-name"`
-	// Without a scope, the endpoint can issue only for the exact domain.
+	// By default, only the exact domain is approved. Set subdomains or wildcards
+	// to ENABLED to extend the scope. The IAM role must also allow those names.
 	DomainScope *ACMEDomainScope `ub:"domain-scope"`
-	// Set this for automatic CNAME creation in Route 53.
+	// The public Route 53 hosted zone where ACM creates the validation CNAME.
 	HostedZoneID *string            `ub:"hosted-zone-id"`
 	Tags         *map[string]string `ub:"tags"`
 }

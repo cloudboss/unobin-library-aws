@@ -21,13 +21,18 @@ import (
 )
 
 // ACMEEndpointResource creates an ACME directory for public certificate issuance.
+// Give the client the complete `endpoint-url`. Use `acme-domain-validation` to
+// approve DNS names and `acme-external-account-binding` to register the client.
 type ACMEEndpointResource struct {
-	AuthorizationBehavior string    `ub:"authorization-behavior"`
-	Contact               string    `ub:"contact"`
-	AllowedKeyAlgorithms  *[]string `ub:"allowed-key-algorithms"`
-	// Changes to certificate tags replace the endpoint and its directory URL.
+	AuthorizationBehavior string `ub:"authorization-behavior"`
+	// With REQUIRED, clients must provide a contact email during account registration.
+	Contact string `ub:"contact"`
+	// Restricts the public key algorithms the endpoint accepts in certificate requests.
+	AllowedKeyAlgorithms *[]string `ub:"allowed-key-algorithms"`
+	// Tags for issued certificates. Changing these replaces the endpoint and its directory URL.
 	CertificateTags *map[string]string `ub:"certificate-tags"`
-	Tags            *map[string]string `ub:"tags"`
+	// Tags for the endpoint itself. You can update these in place.
+	Tags *map[string]string `ub:"tags"`
 }
 
 type ACMEEndpointResourceOutput struct {

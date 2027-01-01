@@ -17,13 +17,26 @@ import (
 	"github.com/cloudboss/unobin-library-aws/internal/retry"
 )
 
-// ACMEExternalAccountBindingResource authorizes ACME account registration with an IAM role.
-// Use the credentials data source to retrieve the registration credentials separately.
+// ACMEExternalAccountBindingResource creates an external account binding (EAB)
+// for an ACME endpoint. ACM assumes the specified IAM role when a registered
+// account requests a certificate.
+//
+// Use the `acme-external-account-binding-credentials` data source with `@persist: false`
+// to read the key ID and MAC key as shown in the
+// [registration example](../data-sources/acme-external-account-binding-credentials.md).
+//
+// Expiration, revocation and deletion of the binding prevent new registrations.
+// Existing accounts can still request and renew certificates with their ACME
+// account keys while the domain validation and IAM permissions allow issuance.
 type ACMEExternalAccountBindingResource struct {
-	ACMEEndpointARN string             `ub:"acme-endpoint-arn"`
-	RoleARN         string             `ub:"role-arn"`
-	Expiration      *ACMEExpiration    `ub:"expiration"`
-	Tags            *map[string]string `ub:"tags"`
+	ACMEEndpointARN string `ub:"acme-endpoint-arn"`
+	// The role must trust acm-acme.amazonaws.com and allow acm:RequestCertificate
+	// for the domains the client can request.
+	RoleARN string `ub:"role-arn"`
+	// How long clients can use the binding to register accounts. If omitted,
+	// the binding remains valid until you revoke or delete it.
+	Expiration *ACMEExpiration    `ub:"expiration"`
+	Tags       *map[string]string `ub:"tags"`
 }
 
 type ACMEExpiration struct {
