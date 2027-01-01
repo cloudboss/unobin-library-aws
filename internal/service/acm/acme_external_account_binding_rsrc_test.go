@@ -58,6 +58,27 @@ func TestACMEExternalAccountBinding(t *testing.T) {
 	require.ErrorContains(t, err, "AccessDeniedException")
 }
 
+func TestACMEExternalAccountBindingCreateRetriesAccessDenied(t *testing.T) {
+	const op = "CreateAcmeExternalAccountBinding"
+	const input = `{"AcmeEndpointArn":"` + endpointARN + `","RoleArn":"` + roleARN + `"}`
+	cfg := acmeServer(t,
+		acmeCall{op, input, denied},
+		acmeCall{op, input, `{"ExternalAccountBinding":` + bindingID + `}`},
+	)
+	r := ACMEExternalAccountBindingResource{ACMEEndpointARN: endpointARN, RoleARN: roleARN}
+	out, err := r.Create(t.Context(), cfg)
+	require.NoError(t, err)
+	assert.Equal(t, bindingARN, out.ARN)
+}
+
+func TestACMEExternalAccountBindingCreateDoesNotRetryNotFound(t *testing.T) {
+	cfg := acmeServer(t, acmeCall{"CreateAcmeExternalAccountBinding",
+		`{"AcmeEndpointArn":"` + endpointARN + `","RoleArn":"` + roleARN + `"}`, missing})
+	r := ACMEExternalAccountBindingResource{ACMEEndpointARN: endpointARN, RoleARN: roleARN}
+	_, err := r.Create(t.Context(), cfg)
+	require.ErrorContains(t, err, "ResourceNotFoundException")
+}
+
 func TestACMEExternalAccountBindingMissingARN(t *testing.T) {
 	cfg := acmeServer(t, acmeCall{"CreateAcmeExternalAccountBinding",
 		`{"AcmeEndpointArn":"` + endpointARN + `","RoleArn":"` + roleARN + `"}`, "{}"})

@@ -14,6 +14,7 @@ import (
 	"github.com/cloudboss/unobin/pkg/runtime"
 
 	"github.com/cloudboss/unobin-library-aws/internal/ptr"
+	"github.com/cloudboss/unobin-library-aws/internal/retry"
 )
 
 // ACMEExternalAccountBindingResource authorizes ACME account registration with an IAM role.
@@ -103,7 +104,13 @@ func (r *ACMEExternalAccountBindingResource) Create(
 			Type: types.TimeType(r.Expiration.Type), Value: &r.Expiration.Value,
 		}
 	}
-	resp, err := client.CreateAcmeExternalAccountBinding(ctx, in)
+	// ACM can deny iam:PassRole until a new issuer role has propagated.
+	var resp *acm.CreateAcmeExternalAccountBindingOutput
+	err = retry.OnError(ctx, isAccessDenied, func(ctx context.Context) error {
+		var err error
+		resp, err = client.CreateAcmeExternalAccountBinding(ctx, in)
+		return err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("create ACME external account binding: %w", err)
 	}
@@ -112,6 +119,11 @@ func (r *ACMEExternalAccountBindingResource) Create(
 		return nil, errors.New("ACM returned no external account binding ARN")
 	}
 	return bindingOutput(binding, acmeTags(in.Tags)), nil
+}
+
+func isAccessDenied(err error) bool {
+	var denied *types.AccessDeniedException
+	return errors.As(err, &denied)
 }
 
 func (r *ACMEExternalAccountBindingResource) Read(
