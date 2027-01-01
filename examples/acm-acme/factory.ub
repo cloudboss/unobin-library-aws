@@ -50,7 +50,7 @@ factory: {
               Principal: { Service: 'acm-acme.amazonaws.com' }
               Action:    ['sts:AssumeRole', 'sts:TagSession', 'sts:SetSourceIdentity']
               Condition: {
-                StringLike: { 'sts:SourceIdentity': 'acm-acme-*' }
+                StringLikeIfExists: { 'sts:SourceIdentity': 'acm-acme-*' }
               }
             },
           ]
